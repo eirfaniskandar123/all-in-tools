@@ -62,12 +62,12 @@ test("phone menu lists the tools", async ({ page }) => {
 test("planned tools are not shown anywhere", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#tools").getByText("Soon", { exact: true })).toHaveCount(0);
-  await expect(page.locator("#tools").getByText("HEIC to JPG")).toHaveCount(0);
+  await expect(page.locator("#tools").getByText("Collage")).toHaveCount(0);
   await page.getByRole("banner").getByRole("button", { name: "Convert" }).hover();
   await expect(page.getByRole("link", { name: /Convert to WebP/ }).first()).toBeVisible();
-  await expect(page.getByRole("banner").getByText("Image to PDF")).toHaveCount(0);
+  await expect(page.getByRole("banner").getByText("Upscale image")).toHaveCount(0);
   await expect(page.getByRole("banner").getByText("Soon", { exact: true })).toHaveCount(0);
-  const res = await page.request.get("/heic-to-jpg");
+  const res = await page.request.get("/collage");
   expect(res.status()).toBe(404);
 });
 

@@ -13,6 +13,8 @@ const NAMES: Record<string, string> = {
   "image/bmp": "BMP",
   "image/avif": "AVIF",
   "image/svg+xml": "SVG",
+  "image/heic": "HEIC",
+  "image/heif": "HEIF",
 };
 
 export function acceptLabel(accept: string[]) {
@@ -53,7 +55,7 @@ export function Dropzone({
       tabIndex={-1}
       aria-hidden="true"
       multiple={multiple}
-      accept={[...accept, ...(accept.includes("image/svg+xml") ? [".svg"] : [])].join(",")}
+      accept={[...accept, ...(accept.includes("image/svg+xml") ? [".svg"] : []), ...(accept.includes("image/heic") ? [".heic", ".heif"] : [])].join(",")}
       onChange={(e) => {
         const files = Array.from(e.target.files ?? []);
         if (files.length) onFiles(files);

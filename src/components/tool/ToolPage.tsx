@@ -5,6 +5,7 @@ import { ToolTile } from "@/components/site/ToolTile";
 import { Badge } from "@/components/ui/badge";
 import { SITE_URL } from "@/lib/site";
 import { CATEGORIES, getTool, toolsIn, type ToolDef } from "@/tools/registry";
+import { RecentTracker } from "./RecentTracker";
 
 function jsonLd(tool: ToolDef) {
   const graph: object[] = [
@@ -18,6 +19,13 @@ function jsonLd(tool: ToolDef) {
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
   ];
+  if (tool.howTo?.length) {
+    graph.push({
+      "@type": "HowTo",
+      name: `How to use ${tool.name}`,
+      step: tool.howTo.map((text, i) => ({ "@type": "HowToStep", position: i + 1, text })),
+    });
+  }
   if (tool.faq?.length) {
     graph.push({
       "@type": "FAQPage",
@@ -27,7 +35,70 @@ function jsonLd(tool: ToolDef) {
   return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
 }
 
-/** Shared layout for every tool page: breadcrumb, heading, the tool itself, then how-to, FAQ and related tools. */
+/** How-to steps, the About text and the FAQ for a tool. Also used under Icon Refactor, which has its own layout. */
+export function ToolInfo({ slug }: { slug: string }) {
+  const tool = getTool(slug)!;
+  return (
+    <>
+      {(tool.howTo?.length || tool.details?.length) && (
+        <div className="reveal grid gap-8 pt-4 lg:grid-cols-[1fr_1.4fr]">
+          {tool.howTo && (
+            <section aria-labelledby="how-heading" className="flex flex-col gap-4">
+              <h2 id="how-heading" className="text-xl font-semibold">
+                How to use {tool.name}
+              </h2>
+              <ol className="flex flex-col gap-3">
+                {tool.howTo.map((step, i) => (
+                  <li key={step} className="flex gap-3">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent font-mono text-xs text-accent-foreground">{i + 1}</span>
+                    <span className="pt-0.5 text-sm leading-relaxed text-muted-foreground">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {tool.details && (
+            <section aria-labelledby="about-heading" className="flex flex-col gap-3">
+              <h2 id="about-heading" className="text-xl font-semibold">
+                About {tool.name}
+              </h2>
+              {tool.details.map((p) => (
+                <p key={p.slice(0, 32)} className="max-w-prose text-sm leading-relaxed text-muted-foreground">
+                  {p}
+                </p>
+              ))}
+            </section>
+          )}
+        </div>
+      )}
+      {tool.faq && (
+        <section aria-labelledby="faq-heading" className="reveal flex flex-col gap-3">
+          <h2 id="faq-heading" className="text-xl font-semibold">
+            Questions
+          </h2>
+          <div className="grid items-start gap-3 lg:grid-cols-2">
+            {tool.faq.map((f) => (
+              <details key={f.q} className="group rounded-xl border border-border bg-card px-4 py-3 transition-colors duration-200 open:border-primary/40 hover:border-muted-foreground/40">
+                <summary className="cursor-pointer list-none text-sm font-medium marker:hidden">
+                  <span className="flex items-center justify-between gap-3">
+                    {f.q}
+                    <span aria-hidden="true" className="text-muted-foreground transition-transform duration-300 ease-smooth group-open:rotate-45">
+                      +
+                    </span>
+                  </span>
+                </summary>
+                <p className="pt-2 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(tool) }} />
+    </>
+  );
+}
+
+/** Shared layout for every tool page: breadcrumb, heading, the tool itself, then how-to, About, FAQ and related tools. */
 export function ToolPage({ slug, children, wide }: { slug: string; children: ReactNode; wide?: boolean }) {
   const tool = getTool(slug)!;
   const cat = CATEGORIES.find((c) => c.id === tool.category)!;
@@ -65,47 +136,7 @@ export function ToolPage({ slug, children, wide }: { slug: string; children: Rea
 
         {children}
 
-        {(tool.howTo?.length || tool.faq?.length) && (
-          <div className="reveal grid gap-6 pt-4 lg:grid-cols-[1fr_1.4fr]">
-            {tool.howTo && (
-              <section aria-labelledby="how-heading" className="flex flex-col gap-4">
-                <h2 id="how-heading" className="text-xl font-semibold">
-                  How to {tool.name.toLowerCase()}
-                </h2>
-                <ol className="flex flex-col gap-3">
-                  {tool.howTo.map((step, i) => (
-                    <li key={step} className="flex gap-3">
-                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent font-mono text-xs text-accent-foreground">
-                        {i + 1}
-                      </span>
-                      <span className="pt-0.5 text-sm leading-relaxed text-muted-foreground">{step}</span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            )}
-            {tool.faq && (
-              <section aria-labelledby="faq-heading" className="flex flex-col gap-3">
-                <h2 id="faq-heading" className="text-xl font-semibold">
-                  Questions
-                </h2>
-                {tool.faq.map((f) => (
-                  <details key={f.q} className="group rounded-xl border border-border bg-card px-4 py-3 transition-colors duration-200 open:border-primary/40 hover:border-muted-foreground/40">
-                    <summary className="cursor-pointer list-none text-sm font-medium marker:hidden">
-                      <span className="flex items-center justify-between gap-3">
-                        {f.q}
-                        <span aria-hidden="true" className="text-muted-foreground transition-transform duration-300 ease-smooth group-open:rotate-45">
-                          +
-                        </span>
-                      </span>
-                    </summary>
-                    <p className="pt-2 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
-                  </details>
-                ))}
-              </section>
-            )}
-          </div>
-        )}
+        <ToolInfo slug={slug} />
 
         {more.length > 0 && (
           <section aria-labelledby="more-heading" className="reveal flex flex-col gap-4 pt-4">
@@ -122,7 +153,7 @@ export function ToolPage({ slug, children, wide }: { slug: string; children: Rea
           </section>
         )}
       </div>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(tool) }} />
+      <RecentTracker slug={slug} />
     </div>
   );
 }

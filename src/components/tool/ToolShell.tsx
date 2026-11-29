@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { ToolTile } from "@/components/site/ToolTile";
 import { Button } from "@/components/ui/button";
-import { isSvg, normalizeSvg } from "@/lib/image/decode";
+import { fileType, inspect, isHeic } from "@/lib/image/decode";
 import { downloadBlob, processFile, zipFiles, type Processed } from "@/lib/image/process";
 import { clearHandoff, readHandoff, setHandoff } from "@/lib/store/handoff";
 import { scrollToTop, stagger } from "@/lib/motion";
@@ -15,7 +15,7 @@ import { cn, formatBytes } from "@/lib/utils";
 import { IMAGE_TOOLS } from "@/tools/image-tools";
 import { getTool } from "@/tools/registry";
 import { BeforeAfter } from "./BeforeAfter";
-import { Dropzone } from "./Dropzone";
+import { Dropzone, acceptLabel } from "./Dropzone";
 
 const MAX_FILES = 50;
 const NO_TYPES: string[] = [];
@@ -29,17 +29,6 @@ interface Item {
   height?: number;
   /** Hidden data found (remove-metadata only). null = still scanning. */
   meta?: string[] | null;
-}
-
-async function dimensions(file: File): Promise<{ width: number; height: number }> {
-  if (isSvg(file)) {
-    const { width, height } = normalizeSvg(await file.text());
-    return { width: Math.round(width), height: Math.round(height) };
-  }
-  const b = await createImageBitmap(file);
-  const d = { width: b.width, height: b.height };
-  b.close();
-  return d;
 }
 
 async function scanMetadata(file: File): Promise<string[]> {
@@ -100,8 +89,8 @@ export function ToolShell({ slug }: { slug: string }) {
       const bad: string[] = [];
       const ok: File[] = [];
       for (const f of files) {
-        const type = isSvg(f) ? "image/svg+xml" : f.type;
-        if (!accept.includes(type)) bad.push(`${f.name}: this tool takes ${accept.map((a) => a.split("/")[1].replace("svg+xml", "svg").toUpperCase()).join(", ")}`);
+        const type = fileType(f);
+        if (!accept.includes(type)) bad.push(`${f.name}: this tool takes ${acceptLabel(accept)}`);
         else if (f.size > MAX_BYTES) bad.push(`${f.name}: bigger than 50 MB`);
         else ok.push(f);
       }
@@ -110,7 +99,8 @@ export function ToolShell({ slug }: { slug: string }) {
       const next: Item[] = ok.slice(0, room).map((file) => ({
         id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 7)}`,
         file,
-        url: URL.createObjectURL(file),
+        // HEIC can only be shown after decoding, so its preview arrives with the size.
+        url: isHeic(file) ? "" : URL.createObjectURL(file),
         meta: cfg.scanMetadata ? null : undefined,
       }));
       count.current += next.length;
@@ -118,8 +108,8 @@ export function ToolShell({ slug }: { slug: string }) {
       setPhase("edit");
       setItems((prev) => [...prev, ...next]);
       for (const it of next) {
-        dimensions(it.file)
-          .then((d) => setItems((all) => all.map((x) => (x.id === it.id ? { ...x, ...d } : x))))
+        inspect(it.file)
+          .then(({ preview, ...d }) => setItems((all) => all.map((x) => (x.id === it.id ? { ...x, ...d, url: preview ?? x.url } : x))))
           .catch(() => {
             setRejected((r) => [...r, `${it.file.name}: couldn't read this image`]);
             setItems((all) => all.filter((x) => x.id !== it.id));
@@ -144,12 +134,12 @@ export function ToolShell({ slug }: { slug: string }) {
   const remove = (id: string) =>
     setItems((all) => {
       const it = all.find((x) => x.id === id);
-      if (it) URL.revokeObjectURL(it.url);
+      if (it?.url) URL.revokeObjectURL(it.url);
       return all.filter((x) => x.id !== id);
     });
 
   const reset = () => {
-    items.forEach((it) => URL.revokeObjectURL(it.url));
+    items.forEach((it) => it.url && URL.revokeObjectURL(it.url));
     setItems([]);
     setResults([]);
     setRejected([]);
@@ -259,7 +249,7 @@ export function ToolShell({ slug }: { slug: string }) {
           </ul>
         )}
 
-        {first && sameShape && first.mime !== "image/svg+xml" && (
+        {first && sameShape && first.mime !== "image/svg+xml" && !isHeic(first.original) && (
           <div style={stagger(2)} className="motion-enter">
             <BeforeAfter before={first.original} after={first.blob} name={first.name} />
           </div>
@@ -334,6 +324,7 @@ export function ToolShell({ slug }: { slug: string }) {
 
   // ---------- Upload + settings ----------
   const totalSize = items.reduce((a, it) => a + it.file.size, 0);
+  const files = items.map((it) => it.file);
   return (
     <div className="flex flex-col gap-4">
       {rejected.length > 0 && (
@@ -363,8 +354,14 @@ export function ToolShell({ slug }: { slug: string }) {
               {items.map((it, i) => (
                 <li key={it.id} style={stagger(i)} className="motion-pop overflow-hidden rounded-xl border border-border bg-background">
                   <div className="relative grid aspect-[4/3] place-items-center bg-[conic-gradient(#2a2933_25%,#1c1b22_0_50%,#2a2933_0_75%,#1c1b22_0)] bg-[length:16px_16px]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={it.url} alt="" className="max-h-full max-w-full object-contain" />
+                    {it.url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={it.url} alt="" className="max-h-full max-w-full object-contain" />
+                    ) : (
+                      <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> Opening photo…
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => remove(it.id)}
@@ -407,7 +404,7 @@ export function ToolShell({ slug }: { slug: string }) {
           </section>
 
           <aside aria-label="Settings" style={stagger(1)} className="motion-enter flex min-w-0 flex-[1_1_320px] flex-col overflow-hidden rounded-2xl border border-border bg-card">
-            <cfg.Options value={opts} onChange={setOpts} />
+            <cfg.Options value={opts} onChange={setOpts} files={files} />
             <div className="flex flex-col gap-3 border-t border-border p-5">
               {phase === "working" && (
                 <div className="flex flex-col gap-2" role="status" aria-live="polite">

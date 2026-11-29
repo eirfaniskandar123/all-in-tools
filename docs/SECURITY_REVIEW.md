@@ -92,3 +92,15 @@ The app became PurpleTab: 12 live tools, a shared image pipeline, Theme Studio, 
 | Metadata | Remove metadata re-encodes through canvas, which writes no EXIF/XMP/IPTC. A browser test confirms an EXIF camera field is gone from the output |
 | Privacy | The Privacy Policy now covers Vercel Web Analytics (no cookies, daily-changing anonymous identifier, totals only) and Theme Studio's local storage |
 | Limits | 50 files and 50 MB per file per batch, processed one file at a time to limit memory use |
+
+## Update: 30 November 2026 (8 new tools, PWA)
+
+| Item | Result |
+| --- | --- |
+| Dependencies | `npm audit`: 0 vulnerabilities. New: pdf-lib (MIT) and heic-to (LGPL-3.0, loaded as a separate file only for HEIC photos; see `THIRD_PARTY_NOTICES.md`) |
+| Server surface | Still none. All pages, share images and the manifest are prerendered at build time |
+| CSP | Unchanged. heic-to uses its `csp` build (no `eval`, no WebAssembly) and a `blob:` worker, already allowed by `worker-src blob:`. A browser test loads the decoder and checks there are no CSP violations |
+| Service worker | Same-origin GET only; skips other origins and `/_vercel/`. Pages network-first, build files cache-first, redirected responses never cached. Served with `no-cache`. User images are never fetched, so never cached |
+| Untrusted input | New tools read images only through canvas. Pixel drafts from localStorage are validated (`isValidGrid`: size and `#rrggbb` colours) before use. Hand-offs between tools stay in memory |
+| Output | Blur & pixelate replaces pixels, so hidden areas can't be recovered from the saved file. Remove background, palette and PDF output contain no metadata from the source |
+| Privacy | The Privacy Policy covers the pixel draft, the recently used list and the offline copy of the site's own files |

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AdSlot } from "@/components/AdSlot";
 import { CATEGORIES, toolsIn, toolHref } from "@/tools/registry";
+import { REPO_URL } from "@/lib/site";
+import { InstallApp } from "./InstallApp";
 import { Logo } from "./Logo";
 
 export function Footer() {
@@ -15,7 +17,8 @@ export function Footer() {
           <p className="text-sm leading-relaxed text-muted-foreground">
             Free image and code-theme tools that run in your browser. Your files never leave your device.
           </p>
-          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} PurpleTab · All-in Tools · MIT License</p>
+          <InstallApp />
+          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} PurpleTab · MIT License</p>
         </div>
         {CATEGORIES.map((c) => (
           <nav key={c.id} aria-label={`${c.label} tools`} className="flex flex-col gap-2.5">
@@ -30,6 +33,12 @@ export function Footer() {
         ))}
         <nav aria-label="PurpleTab" className="flex flex-col gap-2.5">
           <p className="text-sm font-semibold">PurpleTab</p>
+          <Link href="/about" className="text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground">
+            About
+          </Link>
+          <Link href="/contact" className="text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground">
+            Contact
+          </Link>
           <Link href="/privacy" className="text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground">
             Privacy Policy
           </Link>
@@ -37,7 +46,7 @@ export function Footer() {
             Terms of Use
           </Link>
           <a
-            href="https://github.com/eirfaniskandar123/purpletab"
+            href={REPO_URL}
             className="text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground"
             rel="noopener noreferrer"
             target="_blank"

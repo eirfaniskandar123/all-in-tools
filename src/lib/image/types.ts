@@ -1,6 +1,23 @@
 export type OutMime = "image/jpeg" | "image/png" | "image/webp";
 
-/** One recipe that covers every standard image tool. Steps run in this order: crop, resize, rotate/flip, encode. */
+export type MarkPosition = "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br" | "tile";
+
+/** A text or logo mark drawn on top of the finished image. */
+export interface Watermark {
+  kind: "text" | "logo";
+  text: string;
+  color: string;
+  /** 0–1 */
+  opacity: number;
+  /** Width of one mark as a fraction of the image width. */
+  size: number;
+  position: MarkPosition;
+  /** Degrees, used by the repeating pattern. */
+  angle: number;
+  logo?: Blob | null;
+}
+
+/** One recipe that covers every standard image tool. Steps run in this order: crop, resize, rotate/flip, watermark, encode. */
 export interface ImageJob {
   /** Crop to an aspect ratio (width / height). Anchor 0–1 picks which part is kept (0.5 = centre). */
   crop?: { ratio: number; anchorX: number; anchorY: number } | null;
@@ -24,6 +41,7 @@ export interface ImageJob {
   background?: string | null;
   /** PNG palette size: 0 or undefined = lossless canvas PNG, 2–256 = quantised (smaller). */
   pngColors?: number;
+  watermark?: Watermark | null;
 }
 
 export interface JobResult {

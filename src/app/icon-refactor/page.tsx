@@ -1,15 +1,18 @@
-import type { Metadata } from "next";
 import IconRefactorApp from "@/components/icon-refactor/IconRefactorApp";
-import { getTool } from "@/tools/registry";
+import { RecentTracker } from "@/components/tool/RecentTracker";
+import { ToolInfo } from "@/components/tool/ToolPage";
+import { toolMetadata } from "@/lib/seo";
 
-const tool = getTool("icon-refactor")!;
-
-export const metadata: Metadata = {
-  title: tool.title,
-  description: tool.description,
-  alternates: { canonical: "/icon-refactor" },
-};
+export const metadata = toolMetadata("icon-refactor");
 
 export default function Page() {
-  return <IconRefactorApp />;
+  return (
+    <>
+      <IconRefactorApp />
+      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 pb-16 sm:px-6">
+        <ToolInfo slug="icon-refactor" />
+      </div>
+      <RecentTracker slug="icon-refactor" />
+    </>
+  );
 }

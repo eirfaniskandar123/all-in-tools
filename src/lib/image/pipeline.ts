@@ -1,5 +1,5 @@
 import UPNG from "upng-js";
-import type { ImageJob, JobResult, OutMime } from "./types";
+import type { ImageJob, JobResult, MarkPosition, OutMime, Watermark } from "./types";
 
 /**
  * The image pipeline. It only uses canvas APIs, so the same code runs on the main thread
@@ -176,12 +176,81 @@ async function encode(env: CanvasEnv, c: AnyCanvas, mime: OutMime, job: ImageJob
   return { blob: smallest, mime, qualityUsed: 0.05, overBudget: smallest.size > limit };
 }
 
+/** Top-left corner of a mark of size w × h for one of the 9 positions. */
+export function markPosition(W: number, H: number, w: number, h: number, position: Exclude<MarkPosition, "tile">, margin: number) {
+  const col = position[1];
+  const row = position[0];
+  const x = col === "l" ? margin : col === "r" ? W - w - margin : (W - w) / 2;
+  const y = row === "t" ? margin : row === "b" ? H - h - margin : (H - h) / 2;
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
+/** Centres for the repeating pattern: a staggered grid that covers the whole (rotated) image. */
+export function tilePositions(W: number, H: number, w: number, h: number) {
+  const diag = Math.hypot(W, H);
+  const stepX = w + Math.max(w * 0.6, 24);
+  const stepY = h + Math.max(h * 2.4, 24);
+  const out: { x: number; y: number }[] = [];
+  let row = 0;
+  for (let y = -diag / 2; y <= diag / 2; y += stepY, row++) {
+    for (let x = -diag / 2 + (row % 2 ? stepX / 2 : 0); x <= diag / 2; x += stepX) out.push({ x, y });
+  }
+  return out;
+}
+
+/** Draw a watermark on a canvas. Shared by the pipeline (worker or main thread) and the live preview. */
+export async function drawWatermark(c: AnyCanvas, wm: Watermark): Promise<void> {
+  const W = c.width;
+  const H = c.height;
+  const x = ctx(c);
+  let w = Math.max(4, W * wm.size);
+  let h: number;
+  let paint: (px: number, py: number) => void;
+
+  if (wm.kind === "logo") {
+    if (!wm.logo) return;
+    const bmp = await createImageBitmap(wm.logo);
+    h = (w * bmp.height) / bmp.width;
+    paint = (px, py) => x.drawImage(bmp, px, py, w, h);
+  } else {
+    const text = wm.text.trim();
+    if (!text) return;
+    x.font = "600 100px sans-serif";
+    const at100 = Math.max(1, x.measureText(text).width);
+    const fs = Math.max(8, (100 * w) / at100);
+    x.font = `600 ${fs}px sans-serif`;
+    w = x.measureText(text).width;
+    h = fs * 1.2;
+    x.textBaseline = "top";
+    paint = (px, py) => {
+      x.shadowColor = "rgba(0,0,0,0.35)";
+      x.shadowBlur = fs * 0.08;
+      x.fillStyle = wm.color;
+      x.fillText(text, px, py + fs * 0.1);
+      x.shadowColor = "transparent";
+    };
+  }
+
+  x.save();
+  x.globalAlpha = Math.min(1, Math.max(0, wm.opacity));
+  if (wm.position === "tile") {
+    x.translate(W / 2, H / 2);
+    x.rotate((wm.angle * Math.PI) / 180);
+    for (const p of tilePositions(W, H, w, h)) paint(p.x - w / 2, p.y - h / 2);
+  } else {
+    const p = markPosition(W, H, w, h, wm.position, Math.round(Math.min(W, H) * 0.03));
+    paint(p.x, p.y);
+  }
+  x.restore();
+}
+
 export async function runJob(src: Source, srcMime: string, job: ImageJob, env: CanvasEnv, vector = false): Promise<JobResult> {
   const mime = resolveMime(job, srcMime);
   const g = planGeometry(src.width, src.height, job);
   const scaled = scaleRegion(env, src, g, vector);
   const background = job.background ?? (mime === "image/jpeg" ? "#FFFFFF" : null);
   const out = orient(env, scaled, job, g, background);
+  if (job.watermark) await drawWatermark(out, job.watermark);
   const enc = await encode(env, out, mime, job);
   return { ...enc, width: out.width, height: out.height, mime: enc.mime, qualityUsed: LOSSY.includes(mime) ? enc.qualityUsed : undefined };
 }

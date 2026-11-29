@@ -1,12 +1,13 @@
 import { Check, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { HomeDrop } from "@/components/home/HomeDrop";
+import { RecentTools } from "@/components/home/RecentTools";
 import { ToolLibrary } from "@/components/home/ToolLibrary";
 import { Button } from "@/components/ui/button";
 import { stagger } from "@/lib/motion";
 import { TOOLS } from "@/tools/registry";
 
-const POINTS = ["Files stay on your device", "Batch up to 50 images", "No sign-up, no watermark"];
+const POINTS = ["Files stay on your device", "Batch up to 50 images", "No sign-up, no watermark", "Works offline"];
 
 const STEPS = [
   { n: "01", title: "Pick a tool", text: "One tool does one job, so there is nothing to learn. Hover a category or search." },
@@ -26,8 +27,8 @@ export default function Home() {
             </span>
             <h1 style={stagger(1)} className="motion-enter text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">Every image tool you need, in one tab.</h1>
             <p style={stagger(2)} className="motion-enter max-w-xl text-lg leading-relaxed text-muted-foreground">
-              Compress, resize, convert and clean images in a few clicks, make app icons, and build colour themes for your code. Your files
-              never leave your device.
+              Compress, convert and clean images in a few clicks, open iPhone photos anywhere, remove backgrounds, draw pixel art profiles
+              and build colour themes for your code. Your files never leave your device.
             </p>
             <div style={stagger(3)} className="motion-enter flex flex-wrap gap-3">
               <Button asChild size="lg">
@@ -52,6 +53,7 @@ export default function Home() {
         </div>
       </section>
 
+      <RecentTools />
       <ToolLibrary />
 
       <section className="border-y border-border bg-surface">

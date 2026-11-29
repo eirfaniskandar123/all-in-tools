@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, Download, FileUp, Info, Plus, Save, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,7 @@ import {
   type Tokens,
 } from "@/lib/theme-studio/palette";
 import { STARTERS, loadThemes, saveThemes, type SavedTheme } from "@/lib/theme-studio/storage";
+import { clearThemeSeed, takeThemeSeed } from "@/lib/store/handoff";
 import { stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -148,9 +149,21 @@ export function ThemeStudio() {
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState("");
 
+  const took = useRef(false);
   useEffect(() => {
+    if (took.current) return;
+    took.current = true;
     const list = loadThemes();
     setThemes(list);
+    // A colour sent from Color palette starts a new, unsaved theme.
+    const seed = takeThemeSeed();
+    if (seed) {
+      clearThemeSeed();
+      setActiveId("");
+      setInput({ ...list[0], name: "From image palette", brand: seed });
+      setHexDraft(seed);
+      return;
+    }
     setActiveId(list[0].id);
     setInput(list[0]);
     setHexDraft(list[0].brand);

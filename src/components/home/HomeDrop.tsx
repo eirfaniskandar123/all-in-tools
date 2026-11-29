@@ -6,13 +6,15 @@ import { useState } from "react";
 import { Dropzone } from "@/components/tool/Dropzone";
 import { ToolTile } from "@/components/site/ToolTile";
 import { Button } from "@/components/ui/button";
-import { isSvg } from "@/lib/image/decode";
+import { fileType } from "@/lib/image/decode";
 import { stagger } from "@/lib/motion";
 import { setHandoff } from "@/lib/store/handoff";
 import { formatBytes } from "@/lib/utils";
-import { LIVE_TOOLS, toolHref } from "@/tools/registry";
+import { HEIC, LIVE_TOOLS, toolHref } from "@/tools/registry";
 
-const ANY_IMAGE = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/avif", "image/svg+xml"];
+const ANY_IMAGE = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/avif", ...HEIC, "image/svg+xml"];
+/** Custom tools that take many files; the other custom tools with `accept` take one image. */
+const MULTI = new Set(["image-to-pdf"]);
 
 /** Drop images first, then pick what to do with them. */
 export function HomeDrop() {
@@ -23,8 +25,10 @@ export function HomeDrop() {
     return <Dropzone accept={ANY_IMAGE} onFiles={setFiles} title="Drop images anywhere" />;
   }
 
-  const types = new Set(files.map((f) => (isSvg(f) ? "image/svg+xml" : f.type)));
-  const fits = LIVE_TOOLS.filter((t) => t.kind === "image" && t.accept && [...types].every((ty) => t.accept!.includes(ty)));
+  const types = new Set(files.map(fileType));
+  const fits = LIVE_TOOLS.filter(
+    (t) => t.accept && (t.kind === "image" || MULTI.has(t.slug) || files.length === 1) && [...types].every((ty) => t.accept!.includes(ty)),
+  ).sort((a, b) => Number(b.slug === "heic-to-jpg") - Number(a.slug === "heic-to-jpg"));
   const size = files.reduce((a, f) => a + f.size, 0);
 
   return (

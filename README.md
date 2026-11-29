@@ -12,17 +12,22 @@ PurpleTab is a free library of simple tools in the style of iLovePDF: compress, 
 
 ## Tools
 
-12 tools are live. The site shows only finished tools; the 12 planned ones are kept in the registry (`PLANNED_TOOLS`) and in [docs/PURPLETAB_PLAN.md](docs/PURPLETAB_PLAN.md), and appear once they are built.
+20 tools are live. The site shows only finished tools; the 5 planned ones are kept in the registry (`PLANNED_TOOLS`) and in [docs/PURPLETAB_PLAN.md](docs/PURPLETAB_PLAN.md), and appear once they are built.
 
 | Category | Tools |
 | --- | --- |
 | **Optimize** | Compress image · Resize image · Crop image |
-| **Convert** | Convert to JPG · Convert to PNG · Convert to WebP · SVG to PNG |
-| **Edit** | Rotate & flip · Remove metadata |
-| **Create** | Icon Refactor |
+| **Convert** | Convert to JPG · Convert to PNG · Convert to WebP · HEIC to JPG · SVG to PNG · Image to PDF |
+| **Edit** | Rotate & flip · Add watermark · Blur & pixelate · Remove metadata · Remove background |
+| **Create** | Pixel Profile Maker · Icon Refactor · Social media sizes · Color palette |
 | **Code** | Theme Studio · Image to Base64 |
 
-Every image tool handles up to 50 files at once, shows a before/after comparison, downloads one file or a ZIP, and can pass its results straight to the next tool ("Continue with").
+Every image tool handles up to 50 files at once, shows a before/after comparison, downloads one file or a ZIP, and can pass its results straight to the next tool ("Continue with"). iPhone photos (HEIC) work in every image tool, not only HEIC to JPG.
+
+- **Pixel Profile Maker**: a 16 × 16 or 32 × 32 pixel editor with mirror drawing, five palettes, undo, ten original starter characters and PNG export at 512 or 1024 px (square or round).
+- **Remove background** works by colour, not AI: it finds the background colour at the edges and clears it, with tolerance, soft edges and click-to-remove. It suits logos, products and screenshots, not busy photos.
+- **Installable and offline**: PurpleTab is a PWA. Tools you have opened keep working without a connection.
+- Each tool page has how-to steps, an About section and an FAQ, plus a share image (`/og/<slug>`) for links.
 
 The logo is a round table with seven chairs around it, which also reads as a paw. Motion follows a small set of rules (quick, eased, staggered, and off when the system asks for reduced motion); see [docs/MOTION.md](docs/MOTION.md).
 
@@ -108,7 +113,7 @@ Publisher ID: `ca-pub-8626316840788846`. Already in the code:
 ### Steps to start earning
 
 1. **Get a custom domain.** AdSense doesn't accept free subdomains such as `*.vercel.app`.
-2. **Connect it in Vercel**: Project → Settings → Domains → Add. Then set `NEXT_PUBLIC_SITE_URL` to the domain (used for the sitemap and search metadata) and redeploy.
+2. **Connect it in Vercel**: Project → Settings → Domains → Add. Then set `NEXT_PUBLIC_SITE_URL` to the domain (used for the sitemap and search metadata) and redeploy. Optionally set `NEXT_PUBLIC_CONTACT_EMAIL` (for example `hello@yourdomain`) to show an email address on the Contact page.
 3. **Add the site in AdSense** (Sites → Add site). Verification uses the meta tag and script, which are already live.
 4. **Check `https://<your-domain>/ads.txt`** shows the line above.
 5. **Enable the consent message** in AdSense → Privacy & messaging → European regulations. This is required for EEA, UK and Swiss visitors.

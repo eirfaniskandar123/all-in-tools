@@ -8,6 +8,7 @@ import {
   FileImage,
   FileText,
   Frame,
+  Grid3x3,
   Image as ImageIcon,
   LayoutDashboard,
   LayoutGrid,
@@ -40,7 +41,7 @@ export interface ToolDef {
   short: string;
   category: Category;
   icon: LucideIcon;
-  /** "live" tools are built; "soon" tools are listed but not clickable yet. */
+  /** "live" tools are built and shown; "soon" tools are planned and hidden from the site. */
   status: "live" | "soon";
   badge?: "popular" | "new";
   /** "image": uses the shared ToolShell at /[slug]. "custom": has its own route folder. */
@@ -50,10 +51,11 @@ export interface ToolDef {
   /** Page <title> and meta description. */
   title?: string;
   description?: string;
-  /** Text under the tool: how-to steps and FAQ (also helps search and AdSense review). */
+  /** Text under the tool: how-to steps, an "About" section and FAQ (helps visitors, search and AdSense review). */
   howTo?: string[];
+  details?: string[];
   faq?: Faq[];
-  /** Tools suggested under "Continue with". */
+  /** Tools suggested under "Continue with" and "Related tools". */
   next?: string[];
 }
 
@@ -69,22 +71,22 @@ export const CATEGORIES: { id: Category; label: string; blurb: string; featured:
     id: "convert",
     label: "Convert",
     blurb: "Change formats for the web, apps and print.",
-    featured: "convert-to-webp",
-    featuredText: "Web-ready images that are often 30% lighter than JPG.",
+    featured: "heic-to-jpg",
+    featuredText: "Open iPhone photos on any phone, PC or website. No app needed.",
   },
   {
     id: "edit",
     label: "Edit",
     blurb: "Quick fixes without a photo editor.",
-    featured: "remove-metadata",
-    featuredText: "Strip GPS location and camera data before you share a photo.",
+    featured: "remove-background",
+    featuredText: "Clear plain backgrounds from logos, products and screenshots in one click.",
   },
   {
     id: "create",
     label: "Create",
     blurb: "Make new assets from your images.",
-    featured: "icon-refactor",
-    featuredText: "App icons, favicons and tab icons from one image.",
+    featured: "pixel-profile-maker",
+    featuredText: "Draw a cute pixel profile picture, or start from one of ten characters.",
   },
   {
     id: "code",
@@ -96,7 +98,10 @@ export const CATEGORIES: { id: Category; label: string; blurb: string; featured:
 ];
 
 const RASTER = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/avif"];
-const ALL_IMAGES = [...RASTER, "image/svg+xml"];
+/** iPhone photos. Decoded in the browser (natively in Safari, with a bundled decoder elsewhere). */
+export const HEIC = ["image/heic", "image/heif"];
+const ALL_IMAGES = [...RASTER, ...HEIC, "image/svg+xml"];
+const PHOTOS = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/avif", ...HEIC];
 
 const PRIVACY_FAQ: Faq = {
   q: "Are my images uploaded?",
@@ -123,6 +128,10 @@ const ALL_TOOLS: ToolDef[] = [
       "Pick a compression level, or set a target size per file.",
       "Download the smaller files one by one or as a ZIP.",
     ],
+    details: [
+      "Big images slow down websites, fill up phone storage and bounce off email size limits. Compressing re-saves each image with settings that remove detail your eyes can't see, so a 4 MB photo often becomes 600 KB and still looks the same.",
+      "JPG and WebP are re-encoded at the quality you choose. PNG keeps its transparency and is reduced to a smaller colour palette, which suits logos, screenshots and illustrations. If a file is already well optimized, PurpleTab keeps the original so nothing ever gets bigger.",
+    ],
     faq: [
       {
         q: "How much smaller will my images get?",
@@ -131,6 +140,10 @@ const ALL_TOOLS: ToolDef[] = [
       {
         q: "How is PNG compressed?",
         a: "PNGs are reduced to a smaller colour palette, which keeps transparency and sharp edges. Choose Light for the closest match to the original.",
+      },
+      {
+        q: "Can I make every file fit under a size limit?",
+        a: "Yes. Turn on Target file size and enter a limit, for example 200 KB for a form upload. PurpleTab lowers the quality step by step until each file fits.",
       },
       PRIVACY_FAQ,
     ],
@@ -149,12 +162,17 @@ const ALL_TOOLS: ToolDef[] = [
     title: "Resize images online by pixels or percentage, free",
     description: "Resize many images at once to exact pixels, a percentage or a maximum size. Free, private, in your browser.",
     howTo: ["Drop your images.", "Choose a size in pixels or a percentage.", "Download the resized images."],
+    details: [
+      "Most websites, forms and marketplaces ask for images of a certain size. Resizing changes the number of pixels, which also makes the file much smaller: halving the width of a photo cuts its pixels by three quarters.",
+      "Set a width, a height or both. With Keep aspect ratio on, images are scaled to fit inside the box without stretching. Large reductions are done in steps, so edges stay crisp instead of jagged.",
+    ],
     faq: [
       {
         q: "Will my images be stretched?",
         a: "Not while Keep aspect ratio is on: the image is scaled to fit inside the size you set. Turn it off to force exact dimensions.",
       },
       { q: "Can it make images bigger?", a: "Yes, but enlarging adds no detail, so big increases can look soft." },
+      { q: "Does it work with iPhone photos?", a: "Yes. HEIC photos are converted in your browser and saved as PNG, or use Convert to JPG for smaller files." },
       PRIVACY_FAQ,
     ],
     next: ["compress-image", "crop-image", "convert-to-webp"],
@@ -171,8 +189,13 @@ const ALL_TOOLS: ToolDef[] = [
     title: "Crop images to 1:1, 4:5, 16:9 and more, free",
     description: "Crop many images at once to a fixed aspect ratio, keeping the part you choose. Free and private.",
     howTo: ["Drop your images.", "Pick a ratio and which part to keep.", "Download the cropped images."],
+    details: [
+      "An aspect ratio is the shape of an image: 1:1 is square, 4:5 is the tall Instagram post, 16:9 is widescreen video. Cropping to a ratio cuts the edges so every image has the same shape, which keeps product grids and galleries tidy.",
+      "Pick which part to keep on the 3 × 3 grid, for example the top for portraits so heads are never cut off. The same crop is applied to every image you add.",
+    ],
     faq: [
       { q: "Which part of the image is kept?", a: "Choose a position on the 3 × 3 grid: centre, a side or a corner." },
+      { q: "Does cropping lower the quality?", a: "No. Cropping only removes pixels at the edges. The rest of the image is saved at high quality." },
       PRIVACY_FAQ,
     ],
     next: ["resize-image", "compress-image"],
@@ -200,18 +223,23 @@ const ALL_TOOLS: ToolDef[] = [
   {
     slug: "convert-to-jpg",
     name: "Convert to JPG",
-    short: "Turn PNG, WebP, AVIF, GIF or SVG into JPG.",
+    short: "Turn PNG, WebP, AVIF, HEIC or SVG into JPG.",
     category: "convert",
     icon: FileImage,
     status: "live",
     badge: "popular",
     kind: "image",
     accept: ALL_IMAGES,
-    title: "Convert PNG, WebP and SVG to JPG online, free",
+    title: "Convert PNG, WebP, HEIC and SVG to JPG online, free",
     description: "Convert images to JPG in your browser. Transparent areas get the background colour you choose.",
     howTo: ["Drop your images.", "Pick the JPG quality and a background colour for transparent areas.", "Download your JPGs."],
+    details: [
+      "JPG is the format every device, app and website accepts, which makes it the safest choice when someone asks you to send a photo. It is also small, because it was designed for photographs.",
+      "JPG has no transparency, so transparent parts of PNG, WebP or SVG files are filled with the background colour you pick. White is the default.",
+    ],
     faq: [
       { q: "What happens to transparent areas?", a: "JPG has no transparency, so they are filled with the background colour you choose (white by default)." },
+      { q: "Which quality should I pick?", a: "90% looks identical to the original for almost every photo. Go lower only if you need very small files." },
       PRIVACY_FAQ,
     ],
     next: ["compress-image", "resize-image"],
@@ -225,10 +253,18 @@ const ALL_TOOLS: ToolDef[] = [
     status: "live",
     kind: "image",
     accept: ALL_IMAGES,
-    title: "Convert JPG, WebP and SVG to PNG online, free",
+    title: "Convert JPG, WebP, HEIC and SVG to PNG online, free",
     description: "Convert images to lossless PNG in your browser. Transparency is kept.",
     howTo: ["Drop your images.", "Download your PNGs. There is nothing to set."],
-    faq: [{ q: "Why is my PNG bigger than the JPG?", a: "PNG is lossless. Use Compress image afterwards to shrink it." }, PRIVACY_FAQ],
+    details: [
+      "PNG is lossless: saving again never adds blur or blocky artefacts. That makes it the right format for screenshots, logos, diagrams and anything you will edit again later.",
+      "PNG also keeps transparency. The trade-off is size: photos saved as PNG are much bigger than JPG, so use Compress image afterwards if the file is too large.",
+    ],
+    faq: [
+      { q: "Why is my PNG bigger than the JPG?", a: "PNG is lossless. Use Compress image afterwards to shrink it." },
+      { q: "Will converting a JPG to PNG improve its quality?", a: "No. It keeps exactly the quality the JPG had, but further edits won't make it worse." },
+      PRIVACY_FAQ,
+    ],
     next: ["compress-image", "resize-image"],
   },
   {
@@ -244,6 +280,10 @@ const ALL_TOOLS: ToolDef[] = [
     title: "Convert images to WebP online, free",
     description: "Convert JPG, PNG and more to WebP for faster websites. Free, private and in your browser.",
     howTo: ["Drop your images.", "Pick a quality.", "Download your WebP files."],
+    details: [
+      "WebP is a modern image format made for the web. At the same visual quality it is usually 25–35% smaller than JPG, and it supports transparency like PNG, so one format covers photos and graphics.",
+      "Smaller images make pages load faster, which visitors notice and search engines reward. Every current browser can show WebP.",
+    ],
     faq: [
       { q: "Do all browsers support WebP?", a: "All current browsers can show WebP images." },
       {
@@ -260,8 +300,28 @@ const ALL_TOOLS: ToolDef[] = [
     short: "Open iPhone photos on any device.",
     category: "convert",
     icon: Smartphone,
-    status: "soon",
+    status: "live",
+    badge: "new",
     kind: "image",
+    accept: HEIC,
+    title: "Convert HEIC to JPG online, free and private",
+    description: "Turn iPhone HEIC photos into JPGs that open everywhere. Convert up to 50 photos at once, right in your browser.",
+    howTo: ["Drop your HEIC or HEIF photos from an iPhone or iPad.", "Pick the JPG quality.", "Download your JPGs one by one or as a ZIP."],
+    details: [
+      "iPhones save photos as HEIC to use less storage. Many Windows PCs, Android phones, websites and upload forms can't open HEIC, so the photo shows as a blank file or gets rejected.",
+      "Converting to JPG fixes that: JPG opens everywhere. The photo is decoded and re-saved inside your browser, the rotation is applied, and nothing is uploaded, which matters for personal photos.",
+    ],
+    faq: [
+      { q: "Why won't my HEIC photo open?", a: "Some devices and websites don't support HEIC. Converting to JPG makes it open everywhere." },
+      {
+        q: "Can I stop my iPhone from saving HEIC?",
+        a: "Yes: Settings → Camera → Formats → Most Compatible. New photos are then saved as JPG, but they take more space.",
+      },
+      { q: "Is the photo's location kept?", a: "No. The converted JPG has no GPS or camera data, so it's safe to share." },
+      { q: "Is converting slow?", a: "Each photo takes a second or two, because the decoding happens on your device instead of a server." },
+      PRIVACY_FAQ,
+    ],
+    next: ["compress-image", "resize-image", "image-to-pdf"],
   },
   {
     slug: "svg-to-png",
@@ -275,7 +335,15 @@ const ALL_TOOLS: ToolDef[] = [
     title: "Convert SVG to PNG at any size, free",
     description: "Render SVG files to sharp PNGs at 1x, 2x, 4x or an exact width. Free and private.",
     howTo: ["Drop your SVG files.", "Pick a scale or an exact width.", "Download sharp PNGs."],
-    faq: [{ q: "Will the PNG be blurry?", a: "No. The SVG is drawn directly at the size you pick, so edges stay sharp." }, PRIVACY_FAQ],
+    details: [
+      "SVG is a vector format: shapes are stored as maths, so they stay sharp at any size. Some apps, documents and social sites don't accept SVG, so you need a PNG.",
+      "PurpleTab draws the SVG directly at the size you choose instead of stretching a small picture, so a 4x export is as crisp as the original.",
+    ],
+    faq: [
+      { q: "Will the PNG be blurry?", a: "No. The SVG is drawn directly at the size you pick, so edges stay sharp." },
+      { q: "Is the background transparent?", a: "Yes. Areas without shapes stay transparent in the PNG." },
+      PRIVACY_FAQ,
+    ],
     next: ["compress-image", "image-to-base64"],
   },
   {
@@ -284,8 +352,24 @@ const ALL_TOOLS: ToolDef[] = [
     short: "Combine images into one PDF with page size and margins.",
     category: "convert",
     icon: FileText,
-    status: "soon",
-    kind: "image",
+    status: "live",
+    badge: "new",
+    kind: "custom",
+    accept: ALL_IMAGES,
+    title: "Convert images to PDF online, free: JPG, PNG and HEIC to PDF",
+    description: "Combine photos, scans and screenshots into one PDF. Choose the page size, orientation and margins. Free and private.",
+    howTo: ["Drop your images and put them in order.", "Choose the page size, orientation and margins.", "Create the PDF and download it."],
+    details: [
+      "A PDF is the easiest way to send several images as one document, for example scanned receipts, signed forms, homework pages or a portfolio. Everyone can open it, and the pages stay in the order you chose.",
+      "Pick A4 or Letter to print, or Fit to image to make each page exactly the size of its picture. Phone photos are turned the right way up automatically, and large photos can be reduced so the PDF stays small enough to email.",
+    ],
+    faq: [
+      { q: "Can I change the order of the pages?", a: "Yes. Use the arrows on each image to move it up or down before you create the PDF." },
+      { q: "How big will the PDF be?", a: "Choose Smaller file for email and uploads, or Best quality for printing. The size is shown before you download." },
+      { q: "Can I add iPhone photos?", a: "Yes. HEIC photos are converted in your browser and added like any other image." },
+      PRIVACY_FAQ,
+    ],
+    next: ["compress-image", "heic-to-jpg"],
   },
 
   // ---------- Edit ----------
@@ -301,6 +385,10 @@ const ALL_TOOLS: ToolDef[] = [
     title: "Rotate and flip images online, free",
     description: "Rotate images by 90°, 180° or 270° and flip them, in bulk and in your browser.",
     howTo: ["Drop your images.", "Pick a rotation and flip.", "Download the fixed images."],
+    details: [
+      "Phones often save photos sideways and store the correct rotation as a hidden note in the file. Some apps read that note and some don't, so the same photo can look right on your phone and sideways on a website.",
+      "PurpleTab turns the pixels themselves, so the photo looks right everywhere. Flipping mirrors the image, which is handy for selfies and scanned documents.",
+    ],
     faq: [
       {
         q: "My photo shows sideways in some apps but not others. Why?",
@@ -316,8 +404,30 @@ const ALL_TOOLS: ToolDef[] = [
     short: "Text or logo, with position and opacity.",
     category: "edit",
     icon: Droplet,
-    status: "soon",
+    status: "live",
     kind: "image",
+    accept: PHOTOS,
+    title: "Add a watermark to photos online, free: text or logo",
+    description: "Add a text or logo watermark to many photos at once. Choose the position, size, opacity or a repeating pattern. Free and private.",
+    howTo: [
+      "Drop the photos you want to protect.",
+      "Type your text or choose a logo, then set the position, size and opacity.",
+      "Download the watermarked photos one by one or as a ZIP.",
+    ],
+    details: [
+      "A watermark shows who a photo belongs to. Photographers, shops and creators use one so their pictures aren't reused without credit, and so customers can find them again.",
+      "A small mark in a corner keeps the photo clean. The repeating pattern covers the whole image, which is harder to crop out, for example on ID copies you send to a landlord or a bank.",
+    ],
+    faq: [
+      { q: "Will the watermark be the same size on every photo?", a: "It scales with each photo's width, so it looks the same on small and large images." },
+      { q: "Can I use my logo?", a: "Yes. Choose Logo and pick a PNG with a transparent background for the best result." },
+      {
+        q: "Should I watermark copies of my ID?",
+        a: "It's a good idea. Use the repeating pattern with text like “Copy for rental application only”, so the copy can't be reused elsewhere.",
+      },
+      PRIVACY_FAQ,
+    ],
+    next: ["compress-image", "resize-image"],
   },
   {
     slug: "add-border",
@@ -334,8 +444,26 @@ const ALL_TOOLS: ToolDef[] = [
     short: "Hide faces, number plates or private details.",
     category: "edit",
     icon: EyeOff,
-    status: "soon",
-    kind: "image",
+    status: "live",
+    kind: "custom",
+    accept: PHOTOS,
+    title: "Blur or pixelate part of a photo online, free",
+    description: "Hide faces, number plates, names and other private details. Draw boxes to blur or pixelate them. Free and private.",
+    howTo: [
+      "Drop a photo or screenshot.",
+      "Drag boxes over what you want to hide, and choose blur or pixelate.",
+      "Download the photo with those areas hidden.",
+    ],
+    details: [
+      "Before you post a photo or share a screenshot, it often shows more than you meant to: a child's face, a car's number plate, an address, a phone number or a bank balance.",
+      "Draw a box over each detail. Pixelate turns it into large blocks, and blur smears it. Use a high strength for anything sensitive, so the text can't be read back. The hidden areas are permanent in the saved file.",
+    ],
+    faq: [
+      { q: "Can someone undo the blur?", a: "Not from the saved file: the original pixels are replaced. Use a high strength so nothing can be guessed." },
+      { q: "Can I hide the whole image?", a: "Yes. Turn on Whole image, for example to make a blurred background." },
+      PRIVACY_FAQ,
+    ],
+    next: ["compress-image", "add-watermark"],
   },
   {
     slug: "remove-metadata",
@@ -354,6 +482,10 @@ const ALL_TOOLS: ToolDef[] = [
       "Click Remove metadata.",
       "Download clean copies that are safe to share.",
     ],
+    details: [
+      "Photos carry hidden data called EXIF: the camera and phone model, the date and time, and often the exact GPS location where the photo was taken. Anyone who gets the original file can read it.",
+      "Removing it before you sell something online, send a photo to a stranger or post a picture of your home keeps where you live private. PurpleTab shows what each photo contains first, then saves a clean copy.",
+    ],
     faq: [
       {
         q: "What is removed?",
@@ -370,14 +502,67 @@ const ALL_TOOLS: ToolDef[] = [
   {
     slug: "remove-background",
     name: "Remove background",
-    short: "Cut out the subject in one click.",
+    short: "Clear plain backgrounds from logos, products and screenshots.",
     category: "edit",
     icon: Scissors,
-    status: "soon",
-    kind: "image",
+    status: "live",
+    badge: "new",
+    kind: "custom",
+    accept: PHOTOS,
+    title: "Remove a plain background from an image, free: transparent PNG",
+    description:
+      "Make the background of logos, product photos and screenshots transparent. Works best on plain or single-colour backgrounds. Free and private.",
+    howTo: [
+      "Drop an image with a plain background, such as a logo on white or a product on a single colour.",
+      "PurpleTab finds the background colour and removes it. Adjust the tolerance, or click any spot that's left.",
+      "Download a PNG with a transparent background, or with a new colour.",
+    ],
+    details: [
+      "This tool removes backgrounds by colour. It looks at the edges of the image to find the background colour, then clears every connected area of that colour. It works well for logos, signatures, icons, screenshots and product photos on white or green screens.",
+      "It doesn't use AI, so it can't separate a person or a pet from a busy scene, and fine hair may need a lower tolerance. Because nothing is uploaded, it's safe for unreleased logos and private documents.",
+    ],
+    faq: [
+      {
+        q: "Why is some of my subject removed too?",
+        a: "Parts of the subject are close to the background colour. Lower the tolerance, or turn off Remove this colour everywhere.",
+      },
+      { q: "Some background is left. What do I do?", a: "Click on it in the preview. Each click removes that area too, and Undo click brings it back." },
+      { q: "Does it work on portraits?", a: "Only when the person is in front of a plain wall or a green screen. Busy backgrounds need an AI tool." },
+      PRIVACY_FAQ,
+    ],
+    next: ["compress-image", "icon-refactor"],
   },
 
   // ---------- Create ----------
+  {
+    slug: "pixel-profile-maker",
+    name: "Pixel Profile Maker",
+    short: "Draw a pixel art profile picture, or start from a cute character.",
+    category: "create",
+    icon: Grid3x3,
+    status: "live",
+    badge: "new",
+    kind: "custom",
+    title: "Pixel Profile Maker: draw a pixel art profile picture, free",
+    description:
+      "Colour a pixel grid to make your own profile picture for Discord, Instagram or WhatsApp. Start from ten cute characters, then download a sharp PNG.",
+    howTo: [
+      "Start from a cute character, or clear the canvas to draw your own.",
+      "Pick colours from the palette and click or drag on the grid. Turn on Mirror to draw both sides of a face at once.",
+      "Download a sharp PNG at 512 or 1024 px, square or round.",
+    ],
+    details: [
+      "Pixel art is drawn one square at a time on a small grid, the way old video game characters were. At 16 × 16 there are only 256 pixels, so even simple shapes read clearly as a profile picture, even when it's shown tiny next to a comment.",
+      "The download is enlarged without smoothing, so every pixel stays a crisp square at any size. Your drawing is saved in this browser while you work, so you can close the tab and continue later.",
+    ],
+    faq: [
+      { q: "Which size should I draw at?", a: "16 × 16 is quick and bold. 32 × 32 gives room for eyes, hair and small details." },
+      { q: "Can I use the characters for my profile?", a: "Yes. They were drawn for PurpleTab and you may use and change them freely." },
+      { q: "Which download size should I pick?", a: "512 px suits every profile picture. 1024 px is good for printing stickers." },
+      { q: "Is my drawing saved?", a: "Yes, in this browser only. It isn't uploaded. Clearing the site's data removes it." },
+    ],
+    next: ["icon-refactor", "color-palette"],
+  },
   {
     slug: "icon-refactor",
     name: "Icon Refactor",
@@ -389,6 +574,21 @@ const ALL_TOOLS: ToolDef[] = [
     title: "Icon Refactor: app icons, favicons and tab icons from one image",
     description:
       "Turn one image into icons for iOS and Android apps, favicons, tab bars, toolbars, notifications and avatars, with code snippets and a ZIP.",
+    howTo: [
+      "Upload one logo or image, ideally a square of 1024 px or an SVG.",
+      "Choose where the icons will be used: iOS, Android, website favicon, tab bar and more.",
+      "Adjust padding, colours and shape, then download a ZIP with every size and the code to use them.",
+    ],
+    details: [
+      "Every platform wants icons in different sizes and shapes: iOS app icons need a solid background, Android has adaptive icons with a safe zone, browsers want a favicon.ico and a touch icon. Making them by hand takes an afternoon.",
+      "Icon Refactor makes all of them from one image, checks that small sizes stay readable, and gives you the HTML, manifest and project folders to drop them into.",
+    ],
+    faq: [
+      { q: "What image works best?", a: "A square SVG or PNG of at least 1024 px with some empty space around the logo." },
+      { q: "Do I get a favicon.ico?", a: "Yes, with the 16, 32 and 48 px sizes inside, plus the HTML to add it to your site." },
+      PRIVACY_FAQ,
+    ],
+    next: ["pixel-profile-maker", "remove-background"],
   },
   {
     slug: "social-media-sizes",
@@ -396,8 +596,27 @@ const ALL_TOOLS: ToolDef[] = [
     short: "Instagram, YouTube, X and LinkedIn sizes in one export.",
     category: "create",
     icon: LayoutGrid,
-    status: "soon",
-    kind: "image",
+    status: "live",
+    kind: "custom",
+    accept: PHOTOS,
+    title: "Resize an image for Instagram, YouTube, X, Facebook and LinkedIn, free",
+    description:
+      "Make every social media size from one image: Instagram posts and stories, YouTube thumbnails and banners, X, Facebook and LinkedIn. One ZIP, free and private.",
+    howTo: [
+      "Drop one image.",
+      "Tick the sizes you need, and choose Fill (crop) or Fit (add a background).",
+      "Download every size in one ZIP, or one by one.",
+    ],
+    details: [
+      "Each network uses different shapes: a square or 4:5 Instagram post, a 9:16 story, a 16:9 YouTube thumbnail and very wide banners for X and LinkedIn. Uploading the wrong shape gets your picture cropped by the app, often through someone's head.",
+      "Fill crops the image to each shape around the part you choose. Fit keeps the whole image and fills the empty space with a blurred copy or a colour, which suits logos and posters.",
+    ],
+    faq: [
+      { q: "Are the sizes up to date?", a: "They follow each network's recommended upload sizes. Profile and banner images are shown smaller by the apps, so keep text away from the edges." },
+      { q: "Which should I use, Fill or Fit?", a: "Fill for photos, so the shape is covered. Fit for logos, posters and text, so nothing is cut off." },
+      PRIVACY_FAQ,
+    ],
+    next: ["compress-image", "add-watermark"],
   },
   {
     slug: "collage",
@@ -414,8 +633,26 @@ const ALL_TOOLS: ToolDef[] = [
     short: "Pull the main colours from an image with HEX and RGB codes.",
     category: "create",
     icon: Palette,
-    status: "soon",
-    kind: "image",
+    status: "live",
+    kind: "custom",
+    accept: ALL_IMAGES,
+    title: "Get a colour palette from an image, free: HEX, RGB and CSS",
+    description: "Find the main colours in any photo or logo. Copy HEX, RGB and HSL codes, or export them for CSS, Tailwind and SCSS. Free and private.",
+    howTo: [
+      "Drop a photo, logo or screenshot.",
+      "Choose how many colours you want.",
+      "Copy a colour code, export the palette as code, or open it in Theme Studio.",
+    ],
+    details: [
+      "A colour palette is the small set of colours that gives an image its look. Designers pull palettes from photos to match a brand, a website or a presentation to a picture they like.",
+      "PurpleTab groups similar colours and sorts them by how much of the image they cover, so the first colour is the most common. Copy codes one by one, export the whole palette for CSS, Tailwind or SCSS, or send a colour to Theme Studio to build a full theme from it.",
+    ],
+    faq: [
+      { q: "Why don't I see a small accent colour?", a: "Small areas get grouped with nearby colours. Choose more colours, for example 12, to bring them out." },
+      { q: "Can I build a website theme from it?", a: "Yes. Click Use in Theme Studio on any colour to make it the brand colour of a new theme." },
+      PRIVACY_FAQ,
+    ],
+    next: ["theme-studio", "pixel-profile-maker"],
   },
 
   // ---------- Code ----------
@@ -431,6 +668,21 @@ const ALL_TOOLS: ToolDef[] = [
     title: "Theme Studio: colour themes for Tailwind, Bootstrap, shadcn, Flutter and SwiftUI",
     description:
       "Build a colour theme once, preview it in light and dark, check contrast, and export it for Tailwind, Bootstrap, shadcn/ui, CSS, SCSS, Flutter, SwiftUI, Jetpack Compose and Android.",
+    howTo: [
+      "Pick a brand colour, a neutral grey, corner radius and font.",
+      "Check the light and dark preview and the contrast results.",
+      "Copy the code for your framework, or save the theme to come back to it.",
+    ],
+    details: [
+      "A good UI theme is more than one brand colour: it needs a full scale of tints, readable text on every background, and matching light and dark modes. Theme Studio generates all of it from one colour using the OKLCH colour space, so every shade looks evenly spaced.",
+      "The same theme exports to 12 formats, so a web app in Tailwind and a mobile app in Flutter or SwiftUI can share exactly the same colours.",
+    ],
+    faq: [
+      { q: "Which frameworks are supported?", a: "Tailwind v4 and v3, Bootstrap 5 (SCSS or CSS), shadcn/ui, CSS variables, SCSS, design tokens (JSON), Flutter, SwiftUI, Jetpack Compose and Android XML." },
+      { q: "Can I import an existing theme?", a: "Yes. Paste CSS, SCSS, Tailwind or Bootstrap code that sets a primary colour, and Theme Studio rebuilds it." },
+      { q: "Where are my themes saved?", a: "In this browser only. They are never uploaded." },
+    ],
+    next: ["color-palette", "image-to-base64"],
   },
   {
     slug: "svg-optimizer",
@@ -451,6 +703,16 @@ const ALL_TOOLS: ToolDef[] = [
     kind: "custom",
     title: "Image to Base64: data URI, CSS and HTML snippets",
     description: "Convert an image to a Base64 data URI and copy it as CSS, HTML or JSON. Free and in your browser.",
+    howTo: ["Drop an image, ideally a small icon or logo.", "Pick the snippet you need: data URI, CSS, HTML, JSON or Markdown.", "Copy it into your code."],
+    details: [
+      "Base64 turns an image into plain text, so it can live inside HTML, CSS, JSON or an email template instead of a separate file. That saves a network request for tiny images such as icons.",
+      "The text is about a third bigger than the original file, so Base64 is best for images under about 20 KB. For larger images a normal file loads faster.",
+    ],
+    faq: [
+      { q: "Why is the Base64 text bigger than the file?", a: "Base64 uses 4 characters for every 3 bytes, so it's about 33% larger." },
+      PRIVACY_FAQ,
+    ],
+    next: ["svg-to-png", "compress-image"],
   },
 ];
 
