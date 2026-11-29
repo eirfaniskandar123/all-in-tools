@@ -4,7 +4,7 @@
 
 Image tools share one page (upload → settings → result), so a new one is two small changes.
 
-1. **Registry** (`src/tools/registry.ts`): add or update the entry. Set `status: "live"`, `kind: "image"`, `accept`, `title`, `description`, `howTo`, `faq` and `next`.
+1. **Registry** (`src/tools/registry.ts`): add or update the entry. Planned tools are already listed with `status: "soon"` and stay hidden; set `status: "live"`, `kind: "image"`, `accept`, `title`, `description`, `howTo`, `faq` and `next`.
 2. **Recipe and settings** (`src/tools/image-tools.tsx`): add an `ImageToolConfig` and register it in `IMAGE_TOOLS` under the same slug:
 
 ```tsx
@@ -32,6 +32,7 @@ Set `kind: "custom"` in the registry, add `src/app/<slug>/page.tsx`, and wrap th
 ## Checklist (definition of done)
 
 - Works on a phone and with the keyboard only
+- Uses the shared motion classes and tokens (see [MOTION.md](MOTION.md)) and works with reduced motion
 - Handles many files (image tools)
 - Page title, description, how-to and FAQ in the registry
 - A Playwright test of the main flow in `e2e/tools.spec.ts`, and unit tests for any new maths

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { scrollToTop } from "@/lib/motion";
 import { Header, HelpPanel } from "./Header";
 import { EditStep } from "./steps/EditStep";
 import { ExportStep } from "./steps/ExportStep";
@@ -41,7 +42,7 @@ export default function IconRefactorApp() {
 
   const go = (s: number) => {
     setStep(Math.min(s, maxStep));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop();
   };
 
   const toggle = (id: string) =>

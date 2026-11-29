@@ -103,7 +103,7 @@ const PRIVACY_FAQ: Faq = {
   a: "No. PurpleTab processes every file in your browser. Nothing is sent to a server, and files are cleared when you close the tab.",
 };
 
-export const TOOLS: ToolDef[] = [
+const ALL_TOOLS: ToolDef[] = [
   // ---------- Optimize ----------
   {
     slug: "compress-image",
@@ -454,7 +454,11 @@ export const TOOLS: ToolDef[] = [
   },
 ];
 
-export const LIVE_TOOLS = TOOLS.filter((t) => t.status === "live");
+/** Tools shown on the site. */
+export const TOOLS = ALL_TOOLS.filter((t) => t.status === "live");
+export const LIVE_TOOLS = TOOLS;
+/** Planned tools (roadmap). Not listed anywhere on the site until they are built. */
+export const PLANNED_TOOLS = ALL_TOOLS.filter((t) => t.status === "soon");
 
 export function getTool(slug: string): ToolDef | undefined {
   return TOOLS.find((t) => t.slug === slug);

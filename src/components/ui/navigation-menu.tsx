@@ -27,26 +27,26 @@ function NavigationMenuTrigger({ className, children, ...props }: React.Componen
   return (
     <NavigationMenuPrimitive.Trigger
       className={cn(
-        "group inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground",
+        "group inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground",
         className,
       )}
       {...props}
     >
       {children}
-      <ChevronDown aria-hidden="true" className="size-3.5 transition-transform group-data-[state=open]:rotate-180" />
+      <ChevronDown aria-hidden="true" className="size-3.5 transition-transform duration-300 ease-smooth group-data-[state=open]:rotate-180" />
     </NavigationMenuPrimitive.Trigger>
   );
 }
 
 function NavigationMenuContent({ className, ...props }: React.ComponentProps<typeof NavigationMenuPrimitive.Content>) {
-  return <NavigationMenuPrimitive.Content className={cn("w-full", className)} {...props} />;
+  return <NavigationMenuPrimitive.Content className={cn("nav-content absolute inset-x-0 top-0 w-full", className)} {...props} />;
 }
 
 function NavigationMenuViewport({ className, ...props }: React.ComponentProps<typeof NavigationMenuPrimitive.Viewport>) {
   return (
     <NavigationMenuPrimitive.Viewport
       className={cn(
-        "absolute inset-x-0 top-full z-40 border-b border-border bg-card shadow-[0_40px_80px_-30px_var(--glow)]",
+        "nav-viewport absolute inset-x-0 top-full z-40 overflow-hidden border-b border-border bg-card shadow-[0_40px_80px_-30px_var(--glow)]",
         className,
       )}
       {...props}

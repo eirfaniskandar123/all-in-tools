@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { CATEGORIES, TOOLS, type Category } from "@/tools/registry";
 import { ToolCard } from "./ToolCard";
@@ -23,7 +24,7 @@ export function ToolLibrary() {
   ];
 
   return (
-    <section id="tools" aria-labelledby="tools-heading" className="mx-auto flex max-w-6xl scroll-mt-6 flex-col gap-6 px-4 pb-20 pt-6 sm:px-6">
+    <section id="tools" aria-labelledby="tools-heading" className="reveal mx-auto flex max-w-6xl scroll-mt-6 flex-col gap-6 px-4 pb-20 pt-6 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h2 id="tools-heading" className="text-3xl font-semibold tracking-tight">
@@ -52,7 +53,7 @@ export function ToolLibrary() {
             aria-pressed={cat === t.id}
             onClick={() => setCat(t.id)}
             className={cn(
-              "inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition",
+              "inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 ease-smooth active:scale-[0.97]",
               cat === t.id
                 ? "bg-card text-foreground shadow-[0_0_0_1px_var(--border),0_4px_16px_-6px_var(--glow)]"
                 : "text-muted-foreground hover:text-foreground",
@@ -66,8 +67,8 @@ export function ToolLibrary() {
 
       {shown.length ? (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
-          {shown.map((t) => (
-            <li key={t.slug}>
+          {shown.map((t, i) => (
+            <li key={t.slug} className="motion-enter" style={stagger(i)}>
               <ToolCard tool={t} />
             </li>
           ))}

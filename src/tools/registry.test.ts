@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, LIVE_TOOLS, TOOLS, getTool } from "./registry";
+import { CATEGORIES, LIVE_TOOLS, PLANNED_TOOLS, TOOLS, getTool } from "./registry";
 
 describe("tool registry", () => {
   it("has unique slugs that are safe in URLs", () => {
@@ -26,6 +26,12 @@ describe("tool registry", () => {
 
   it("only suggests live tools in Continue with", () => {
     for (const t of TOOLS) for (const n of t.next ?? []) expect(getTool(n)?.status, `${t.slug} → ${n}`).toBe("live");
+  });
+
+  it("never shows planned tools on the site", () => {
+    expect(TOOLS.every((t) => t.status === "live")).toBe(true);
+    expect(PLANNED_TOOLS).toHaveLength(12);
+    for (const p of PLANNED_TOOLS) expect(getTool(p.slug)).toBeUndefined();
   });
 
   it("ships the Phase 1 set", () => {

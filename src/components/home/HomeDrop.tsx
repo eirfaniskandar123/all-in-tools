@@ -7,6 +7,7 @@ import { Dropzone } from "@/components/tool/Dropzone";
 import { ToolTile } from "@/components/site/ToolTile";
 import { Button } from "@/components/ui/button";
 import { isSvg } from "@/lib/image/decode";
+import { stagger } from "@/lib/motion";
 import { setHandoff } from "@/lib/store/handoff";
 import { formatBytes } from "@/lib/utils";
 import { LIVE_TOOLS, toolHref } from "@/tools/registry";
@@ -40,19 +41,19 @@ export function HomeDrop() {
         </Button>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2">
-        {fits.map((t) => (
-          <li key={t.slug}>
+        {fits.map((t, i) => (
+          <li key={t.slug} className="motion-enter" style={stagger(i)}>
             <button
               type="button"
               onClick={() => {
                 setHandoff(files);
                 router.push(toolHref(t));
               }}
-              className="flex w-full items-center gap-3 rounded-xl border border-border bg-background p-3 text-left transition hover:border-primary hover:bg-muted"
+              className="group flex w-full items-center gap-3 rounded-xl border border-border bg-background p-3 text-left transition-[border-color,background-color,transform] duration-200 ease-smooth hover:border-primary hover:bg-muted active:scale-[0.98]"
             >
               <ToolTile icon={t.icon} size="sm" />
               <span className="text-sm font-semibold">{t.name}</span>
-              <ArrowRight aria-hidden="true" className="ml-auto size-4 text-muted-foreground" />
+              <ArrowRight aria-hidden="true" className="ml-auto size-4 text-muted-foreground transition-transform duration-200 ease-smooth group-hover:translate-x-1 group-hover:text-primary" />
             </button>
           </li>
         ))}

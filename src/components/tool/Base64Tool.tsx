@@ -4,6 +4,7 @@ import { Check, Copy, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { clearHandoff, readHandoff } from "@/lib/store/handoff";
+import { stagger } from "@/lib/motion";
 import { formatBytes } from "@/lib/utils";
 import { Dropzone } from "./Dropzone";
 
@@ -19,10 +20,10 @@ function readAsDataUrl(file: File): Promise<string> {
   });
 }
 
-function CopyBlock({ label, value }: { label: string; value: string }) {
+function CopyBlock({ label, value, index }: { label: string; value: string; index: number }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+    <div style={stagger(index)} className="motion-enter flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">{label}</h2>
         <Button
@@ -86,7 +87,7 @@ export function Base64Tool() {
   const bigger = Math.round((dataUrl.length / file.size - 1) * 100);
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4">
+      <div className="motion-enter flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={dataUrl} alt="" className="size-16 rounded-lg bg-surface object-contain" />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -111,12 +112,12 @@ export function Base64Tool() {
         </p>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
-        <CopyBlock label="Data URI" value={dataUrl} />
-        <CopyBlock label="CSS background" value={`background-image: url("${dataUrl}");`} />
-        <CopyBlock label="HTML image" value={`<img src="${dataUrl}" alt="">`} />
-        <CopyBlock label="Base64 only" value={base64} />
-        <CopyBlock label="JSON" value={JSON.stringify({ name: file.name, type: file.type, data: base64 })} />
-        <CopyBlock label="Markdown" value={`![${file.name}](${dataUrl})`} />
+        <CopyBlock index={0} label="Data URI" value={dataUrl} />
+        <CopyBlock index={1} label="CSS background" value={`background-image: url("${dataUrl}");`} />
+        <CopyBlock index={2} label="HTML image" value={`<img src="${dataUrl}" alt="">`} />
+        <CopyBlock index={3} label="Base64 only" value={base64} />
+        <CopyBlock index={4} label="JSON" value={JSON.stringify({ name: file.name, type: file.type, data: base64 })} />
+        <CopyBlock index={5} label="Markdown" value={`![${file.name}](${dataUrl})`} />
       </div>
     </div>
   );

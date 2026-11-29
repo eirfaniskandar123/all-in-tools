@@ -21,7 +21,19 @@ function photo(w, h) {
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-const shot = (name, full = false) => page.screenshot({ path: `${out}/${name}.png`, fullPage: full });
+// Wait for entrance animations (page, cards, menus) to finish so shots show the settled state.
+const settle = () =>
+  page.evaluate(() =>
+    Promise.all(
+      document.getAnimations()
+        .filter((x) => x.effect?.getTiming().iterations !== Infinity && !(x.timeline && !(x.timeline instanceof DocumentTimeline)))
+        .map((x) => x.finished.catch(() => {})),
+    ),
+  );
+const shot = async (name, full = false) => {
+  await settle();
+  return page.screenshot({ path: `${out}/${name}.png`, fullPage: full });
+};
 
 await page.goto(base + "/");
 await shot("01-home");

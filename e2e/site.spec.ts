@@ -58,3 +58,34 @@ test("phone menu lists the tools", async ({ page }) => {
   await page.getByRole("dialog").getByRole("link", { name: "Crop image" }).click();
   await expect(page).toHaveURL(/\/crop-image$/);
 });
+
+test("planned tools are not shown anywhere", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#tools").getByText("Soon", { exact: true })).toHaveCount(0);
+  await expect(page.locator("#tools").getByText("HEIC to JPG")).toHaveCount(0);
+  await page.getByRole("banner").getByRole("button", { name: "Convert" }).hover();
+  await expect(page.getByRole("link", { name: /Convert to WebP/ }).first()).toBeVisible();
+  await expect(page.getByRole("banner").getByText("Image to PDF")).toHaveCount(0);
+  await expect(page.getByRole("banner").getByText("Soon", { exact: true })).toHaveCount(0);
+  const res = await page.request.get("/heic-to-jpg");
+  expect(res.status()).toBe(404);
+});
+
+test("featured card animates on hover", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("button", { name: "Code" }).hover();
+  const card = page.locator(".featured-card").first();
+  await expect(card).toBeVisible();
+  const arrow = card.locator(".feat-arrow");
+  const before = await arrow.evaluate((el) => getComputedStyle(el).transform);
+  await card.hover();
+  await expect.poll(() => arrow.evaluate((el) => getComputedStyle(el).transform)).not.toBe(before);
+  await expect.poll(() => card.evaluate((el) => getComputedStyle(el).transform)).not.toBe("none");
+});
+
+test("reduced motion turns animations off", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const ms = await page.locator(".motion-page").evaluate((el) => parseFloat(getComputedStyle(el).animationDuration) * 1000);
+  expect(ms).toBeLessThan(1);
+});

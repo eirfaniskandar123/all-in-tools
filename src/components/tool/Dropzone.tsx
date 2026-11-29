@@ -64,6 +64,7 @@ export function Dropzone({
 
   return (
     <div
+      data-over={over}
       onDragOver={(e) => {
         e.preventDefault();
         setOver(true);
@@ -76,8 +77,8 @@ export function Dropzone({
         if (files.length) onFiles(files);
       }}
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed text-center transition-colors",
-        over ? "border-primary bg-accent" : "border-[color-mix(in_srgb,var(--primary)_35%,var(--border))] bg-surface",
+        "dropzone flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed text-center transition-[border-color,background-color,transform] duration-300 ease-smooth",
+        over ? "scale-[1.01] border-primary bg-accent" : "border-[color-mix(in_srgb,var(--primary)_35%,var(--border))] bg-surface",
         compact ? "flex-row flex-wrap p-4 text-sm" : "min-h-72 p-10",
       )}
     >
@@ -92,7 +93,7 @@ export function Dropzone({
         </>
       ) : (
         <>
-          <span className="grid size-16 place-items-center rounded-full bg-accent text-accent-foreground shadow-[0_0_32px_var(--glow)]">
+          <span className="drop-icon grid size-16 place-items-center rounded-full bg-accent text-accent-foreground shadow-[0_0_32px_var(--glow)]">
             <CloudUpload aria-hidden="true" className="size-7" />
           </span>
           <p className="text-lg font-semibold">{title}</p>

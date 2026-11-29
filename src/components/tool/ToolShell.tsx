@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { isSvg, normalizeSvg } from "@/lib/image/decode";
 import { downloadBlob, processFile, zipFiles, type Processed } from "@/lib/image/process";
 import { clearHandoff, readHandoff, setHandoff } from "@/lib/store/handoff";
+import { scrollToTop, stagger } from "@/lib/motion";
 import { cn, formatBytes } from "@/lib/utils";
 import { IMAGE_TOOLS } from "@/tools/image-tools";
 import { getTool } from "@/tools/registry";
@@ -166,7 +167,7 @@ export function ToolShell({ slug }: { slug: string }) {
     }
     setResults(out);
     setPhase("done");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop();
   }
 
   const totals = useMemo(() => {
@@ -203,8 +204,8 @@ export function ToolShell({ slug }: { slug: string }) {
     const next = (tool.next ?? []).map(getTool).filter((t) => t && t.status === "live" && t.kind === "image");
     return (
       <div className="fade-in flex flex-col gap-8">
-        <section className="flex flex-col items-center gap-4 text-center">
-          <span className="grid size-16 place-items-center rounded-full bg-success-background text-success shadow-[0_0_40px_var(--glow)]">
+        <section className="motion-enter flex flex-col items-center gap-4 text-center">
+          <span className="motion-pop grid size-16 place-items-center rounded-full bg-success-background text-success shadow-[0_0_40px_var(--glow)]">
             <ShieldCheck aria-hidden="true" className="size-8" />
           </span>
           <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -230,7 +231,7 @@ export function ToolShell({ slug }: { slug: string }) {
         </section>
 
         {(fellBack || kept > 0 || over > 0 || failed.length > 0) && (
-          <ul className="flex flex-col gap-2 text-sm">
+          <ul style={stagger(1)} className="motion-enter flex flex-col gap-2 text-sm">
             {fellBack && (
               <li className="flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-amber-200">
                 <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -258,17 +259,21 @@ export function ToolShell({ slug }: { slug: string }) {
           </ul>
         )}
 
-        {first && sameShape && first.mime !== "image/svg+xml" && <BeforeAfter before={first.original} after={first.blob} name={first.name} />}
+        {first && sameShape && first.mime !== "image/svg+xml" && (
+          <div style={stagger(2)} className="motion-enter">
+            <BeforeAfter before={first.original} after={first.blob} name={first.name} />
+          </div>
+        )}
 
-        <section aria-labelledby="files-heading" className="overflow-hidden rounded-xl border border-border bg-card">
+        <section aria-labelledby="files-heading" style={stagger(3)} className="motion-enter overflow-hidden rounded-xl border border-border bg-card">
           <h3 id="files-heading" className="border-b border-border px-5 py-3.5 text-sm font-semibold">
             Files
           </h3>
           <ul>
-            {totals.ok.map((r) => {
+            {totals.ok.map((r, i) => {
               const pct = r.original.size ? Math.round((1 - r.blob.size / r.original.size) * 100) : 0;
               return (
-                <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-5 py-3 last:border-0">
+                <li key={r.id} style={stagger(i + 4)} className="motion-enter flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-5 py-3 transition-colors duration-200 last:border-0 hover:bg-muted/40">
                   <span className="flex min-w-0 flex-[1_1_220px] flex-col">
                     <span className="truncate text-sm font-medium">{r.name}</span>
                     <span className="font-mono text-xs text-muted-foreground">
@@ -299,7 +304,7 @@ export function ToolShell({ slug }: { slug: string }) {
         </section>
 
         {next.length > 0 && (
-          <section aria-labelledby="next-heading" className="flex flex-col gap-3">
+          <section aria-labelledby="next-heading" style={stagger(5)} className="motion-enter flex flex-col gap-3">
             <div>
               <h3 id="next-heading" className="text-lg font-semibold">
                 Continue with these images
@@ -312,11 +317,11 @@ export function ToolShell({ slug }: { slug: string }) {
                   key={t!.slug}
                   type="button"
                   onClick={() => continueWith(t!.slug)}
-                  className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-left transition hover:-translate-y-0.5 hover:border-primary hover:shadow-[0_0_0_1px_var(--primary),0_16px_40px_-14px_var(--glow)]"
+                  className="motion-lift group flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-left"
                 >
                   <ToolTile icon={t!.icon} />
                   <span className="font-semibold">{t!.name}</span>
-                  <ArrowRight aria-hidden="true" className="ml-auto size-4 text-muted-foreground" />
+                  <ArrowRight aria-hidden="true" className="ml-auto size-4 text-muted-foreground transition-transform duration-200 ease-smooth group-hover:translate-x-1 group-hover:text-primary" />
                 </button>
               ))}
             </div>
@@ -342,7 +347,7 @@ export function ToolShell({ slug }: { slug: string }) {
         <Dropzone accept={accept} onFiles={addFiles} />
       ) : (
         <div className="flex flex-wrap items-start gap-6">
-          <section aria-label="Your files" className="flex min-w-0 flex-[999_1_560px] flex-col gap-4 rounded-2xl border border-border bg-card p-5">
+          <section aria-label="Your files" className="motion-enter flex min-w-0 flex-[999_1_560px] flex-col gap-4 rounded-2xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-semibold">
@@ -355,8 +360,8 @@ export function ToolShell({ slug }: { slug: string }) {
               </Button>
             </div>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
-              {items.map((it) => (
-                <li key={it.id} className="overflow-hidden rounded-xl border border-border bg-background">
+              {items.map((it, i) => (
+                <li key={it.id} style={stagger(i)} className="motion-pop overflow-hidden rounded-xl border border-border bg-background">
                   <div className="relative grid aspect-[4/3] place-items-center bg-[conic-gradient(#2a2933_25%,#1c1b22_0_50%,#2a2933_0_75%,#1c1b22_0)] bg-[length:16px_16px]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={it.url} alt="" className="max-h-full max-w-full object-contain" />
@@ -365,7 +370,7 @@ export function ToolShell({ slug }: { slug: string }) {
                       onClick={() => remove(it.id)}
                       disabled={phase === "working"}
                       aria-label={`Remove ${it.file.name}`}
-                      className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg bg-card/90 text-muted-foreground hover:text-foreground"
+                      className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg bg-card/90 text-muted-foreground transition-[color,transform] duration-200 hover:scale-110 hover:text-foreground active:scale-95"
                     >
                       <X className="size-4" />
                     </button>
@@ -401,7 +406,7 @@ export function ToolShell({ slug }: { slug: string }) {
             <Dropzone accept={accept} onFiles={addFiles} compact />
           </section>
 
-          <aside aria-label="Settings" className="flex min-w-0 flex-[1_1_320px] flex-col overflow-hidden rounded-2xl border border-border bg-card">
+          <aside aria-label="Settings" style={stagger(1)} className="motion-enter flex min-w-0 flex-[1_1_320px] flex-col overflow-hidden rounded-2xl border border-border bg-card">
             <cfg.Options value={opts} onChange={setOpts} />
             <div className="flex flex-col gap-3 border-t border-border p-5">
               {phase === "working" && (
@@ -414,7 +419,7 @@ export function ToolShell({ slug }: { slug: string }) {
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full bg-primary transition-[width]"
+                      className="h-full rounded-full bg-primary shadow-[0_0_12px_var(--glow)] transition-[width] duration-300 ease-smooth"
                       style={{ width: `${(progress.done / Math.max(1, progress.total)) * 100}%` }}
                     />
                   </div>

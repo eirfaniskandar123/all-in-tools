@@ -144,6 +144,7 @@
   --radius-xl: calc(var(--radius) + 4px);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ease-smooth: var(--motion-ease-out);
 }
 
 @layer base {
@@ -217,31 +218,6 @@
   border-radius: 22.5%;
 }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.fade-in {
-  animation: fade-in 0.25s ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fade-in {
-    animation: none;
-  }
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-  }
-}
-
 .legal h2 {
   margin-bottom: 0.5rem;
   font-size: 1.125rem;
@@ -264,4 +240,297 @@
   background: var(--muted);
   padding: 1px 5px;
   font-size: 0.9em;
+}
+
+/* ==========================================================================
+   Motion. Principles and usage: docs/MOTION.md
+   ========================================================================== */
+:root {
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* things arriving, hover */
+  --motion-ease-in: cubic-bezier(0.55, 0, 1, 0.45); /* things leaving */
+  --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* moving or resizing in place */
+  --motion-fast: 120ms; /* press, colour */
+  --motion-base: 200ms; /* hover, small controls */
+  --motion-panel: 300ms; /* menus, sheets, panels */
+  --motion-slow: 460ms; /* page and section entrances */
+  --motion-stagger: 45ms; /* gap between items in a list */
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in-kf {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out-kf {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Page entrance (src/app/template.tsx re-mounts on every navigation). */
+.motion-page {
+  animation: enter-up var(--motion-slow) var(--motion-ease-out) both;
+}
+/* Section or list item entrance. Set --i on items for a stagger. */
+.motion-enter,
+.fade-in {
+  animation: enter-up var(--motion-slow) var(--motion-ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 12) * var(--motion-stagger));
+}
+.motion-pop {
+  animation: pop-in var(--motion-panel) var(--motion-ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 12) * var(--motion-stagger));
+}
+
+/* Reveal on scroll (no JavaScript). Browsers without scroll-driven animations just show the content. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: enter-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+}
+
+/* Hover lift for cards and tiles. */
+.motion-lift {
+  transition:
+    transform var(--motion-base) var(--motion-ease-out),
+    box-shadow var(--motion-base) var(--motion-ease-out),
+    border-color var(--motion-base) var(--motion-ease-out),
+    background-color var(--motion-base) var(--motion-ease-out);
+}
+.motion-lift:hover {
+  transform: translateY(-3px);
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 1px var(--primary),
+    0 18px 44px -16px var(--glow);
+}
+.motion-lift:active {
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: var(--motion-fast);
+}
+
+/* Featured card in the mega menu: light sweeps across, glow moves in, arrow nudges. */
+.featured-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    transform var(--motion-panel) var(--motion-ease-out),
+    border-color var(--motion-panel) var(--motion-ease-out),
+    box-shadow var(--motion-panel) var(--motion-ease-out);
+}
+.featured-card::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  transform: translate(35%, -35%) scale(0.8);
+  opacity: 0.7;
+  transition:
+    transform 600ms var(--motion-ease-out),
+    opacity 600ms var(--motion-ease-out);
+}
+.featured-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.09) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+.featured-card:hover,
+.featured-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--primary) 60%, var(--border));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent),
+    0 24px 60px -24px var(--glow);
+}
+.featured-card:hover::before,
+.featured-card:focus-visible::before {
+  transform: translate(0, 0) scale(1.15);
+  opacity: 1;
+}
+.featured-card:hover::after,
+.featured-card:focus-visible::after {
+  transform: translateX(120%);
+  transition: transform 900ms var(--motion-ease-out);
+}
+.featured-card .feat-arrow {
+  transition: transform var(--motion-panel) var(--motion-ease-out);
+}
+.featured-card:hover .feat-arrow,
+.featured-card:focus-visible .feat-arrow {
+  transform: translateX(5px);
+}
+.featured-card .feat-badge {
+  transition: box-shadow var(--motion-panel) var(--motion-ease-out);
+}
+.featured-card:hover .feat-badge {
+  box-shadow: 0 0 18px var(--glow);
+}
+
+/* Mega menu: panel drops in, height follows the content, content slides the way you moved. */
+.nav-viewport {
+  height: var(--radix-navigation-menu-viewport-height);
+  transition: height var(--motion-panel) var(--motion-ease-in-out);
+}
+.nav-viewport[data-state="open"] {
+  animation: nav-open var(--motion-panel) var(--motion-ease-out);
+}
+.nav-viewport[data-state="closed"] {
+  animation: nav-close var(--motion-base) var(--motion-ease-in) forwards;
+}
+@keyframes nav-open {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes nav-close {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.nav-content[data-motion="from-end"] {
+  animation: nav-from-right var(--motion-panel) var(--motion-ease-out);
+}
+.nav-content[data-motion="from-start"] {
+  animation: nav-from-left var(--motion-panel) var(--motion-ease-out);
+}
+.nav-content[data-motion="to-end"] {
+  animation: nav-to-right var(--motion-base) var(--motion-ease-in) forwards;
+}
+.nav-content[data-motion="to-start"] {
+  animation: nav-to-left var(--motion-base) var(--motion-ease-in) forwards;
+}
+@keyframes nav-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+@keyframes nav-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+@keyframes nav-to-right {
+  to {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+@keyframes nav-to-left {
+  to {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+.nav-content .mega-item {
+  animation: enter-up var(--motion-panel) var(--motion-ease-out) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+
+/* Phone menu sheet. */
+.sheet-overlay[data-state="open"] {
+  animation: fade-in-kf var(--motion-panel) var(--motion-ease-out);
+}
+.sheet-overlay[data-state="closed"] {
+  animation: fade-out-kf var(--motion-base) var(--motion-ease-in) forwards;
+}
+.sheet-panel[data-state="open"] {
+  animation: sheet-in var(--motion-panel) var(--motion-ease-out);
+}
+.sheet-panel[data-state="closed"] {
+  animation: sheet-out var(--motion-base) var(--motion-ease-in) forwards;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Logo: chairs hop in turn on hover. */
+.logo-chair {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.logo:hover .logo-chair {
+  animation: chair-hop 520ms var(--motion-ease-out);
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes chair-hop {
+  40% {
+    transform: translateY(-2px) scale(1.12);
+  }
+}
+
+/* Drop zones: the icon floats up while a file is over it or on hover. */
+.dropzone .drop-icon {
+  transition: transform var(--motion-panel) var(--motion-ease-out), box-shadow var(--motion-panel) var(--motion-ease-out);
+}
+.dropzone:hover .drop-icon,
+.dropzone[data-over="true"] .drop-icon {
+  transform: translateY(-4px) scale(1.04);
+  box-shadow: 0 0 44px var(--glow);
+}
+
+/* Theme Studio preview: colours cross-fade when the theme or mode changes. */
+.theme-preview,
+.theme-preview * {
+  transition:
+    background-color var(--motion-panel) var(--motion-ease-in-out),
+    color var(--motion-panel) var(--motion-ease-in-out),
+    border-color var(--motion-panel) var(--motion-ease-in-out),
+    border-radius var(--motion-panel) var(--motion-ease-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    animation: none !important;
+  }
+  .motion-lift:hover,
+  .featured-card:hover {
+    transform: none;
+  }
 }

@@ -1,6 +1,17 @@
 import { cn } from "@/lib/utils";
 
-/** PurpleTab mark: a round table (oval top, one leg, round base). */
+/** Seven chairs in an arc above a round table (seen from above), so the mark also reads as a paw with seven toes. */
+const CHAIRS: [number, number, number][] = [
+  [3.97, 16.84, 2.1],
+  [6.31, 11.83, 2.3],
+  [10.61, 8.34, 2.4],
+  [16, 7.1, 2.5],
+  [21.39, 8.34, 2.4],
+  [25.69, 11.83, 2.3],
+  [28.03, 16.84, 2.1],
+];
+
+/** PurpleTab mark: a round table with seven chairs, shaped like a paw. */
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   return (
     <svg
@@ -8,20 +19,27 @@ export function LogoMark({ size = 32, className }: { size?: number; className?: 
       height={size}
       viewBox="0 0 32 32"
       aria-hidden="true"
-      className={cn("shrink-0 drop-shadow-[0_0_10px_var(--glow)]", className)}
+      className={cn("logo-mark shrink-0 drop-shadow-[0_0_10px_var(--glow)]", className)}
     >
-      <rect x="14" y="13.5" width="4" height="10" rx="1" style={{ fill: "color-mix(in srgb, var(--primary) 55%, #000)" }} />
-      <ellipse cx="16" cy="25" rx="7" ry="2.5" style={{ fill: "color-mix(in srgb, var(--primary) 70%, #000)" }} />
-      <path d="M3 9.5v2.5a13 4.5 0 0 0 26 0V9.5Z" style={{ fill: "color-mix(in srgb, var(--primary) 55%, #000)" }} />
-      <ellipse cx="16" cy="9.5" rx="13" ry="4.5" style={{ fill: "var(--primary)" }} />
-      <ellipse cx="13" cy="8.3" rx="6.5" ry="1.4" fill="#fff" opacity="0.28" />
+      {CHAIRS.map(([cx, cy, r], i) => (
+        <circle
+          key={i}
+          className="logo-chair"
+          style={{ fill: "color-mix(in srgb, var(--primary) 70%, #fff)", ["--i" as string]: i }}
+          cx={cx}
+          cy={cy}
+          r={r}
+        />
+      ))}
+      <circle cx="16" cy="19.4" r="7.8" style={{ fill: "var(--primary)" }} />
+      <circle cx="16" cy="19.4" r="5.2" fill="none" stroke="#fff" strokeOpacity="0.18" strokeWidth="1" />
     </svg>
   );
 }
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn("flex items-center gap-2.5 text-lg font-semibold tracking-tight", className)}>
+    <span className={cn("logo flex items-center gap-2.5 text-lg font-semibold tracking-tight", className)}>
       <LogoMark />
       PurpleTab
     </span>

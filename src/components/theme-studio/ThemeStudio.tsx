@@ -22,6 +22,7 @@ import {
   type Tokens,
 } from "@/lib/theme-studio/palette";
 import { STARTERS, loadThemes, saveThemes, type SavedTheme } from "@/lib/theme-studio/storage";
+import { stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const BRANDS = [
@@ -67,7 +68,7 @@ function Preview({ m, radius, font }: { m: Tokens; radius: number; font: string 
   } as CSSProperties;
   const r = "rounded-[var(--x-r)]";
   return (
-    <div style={vars} className="grid gap-5 bg-[var(--x-bg)] p-6 text-[var(--x-fg)] sm:grid-cols-2">
+    <div style={vars} className="theme-preview grid gap-5 bg-[var(--x-bg)] p-6 text-[var(--x-fg)] sm:grid-cols-2">
       <div className={cn("flex flex-col gap-4 border border-[var(--x-border)] bg-[var(--x-card)] p-5", "rounded-[calc(var(--x-r)+4px)]")}>
         <div>
           <p className="text-base font-semibold">Create project</p>
@@ -220,7 +221,7 @@ export function ThemeStudio() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start gap-6">
-        <aside aria-label="Theme settings" className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+        <aside aria-label="Theme settings" className="motion-enter flex min-w-0 flex-[1_1_300px] flex-col gap-4">
           <div className="overflow-hidden rounded-2xl border border-border bg-card">
             <Panel
               title="My themes"
@@ -242,7 +243,7 @@ export function ThemeStudio() {
                         setHexDraft(t.brand);
                       }}
                       className={cn(
-                        "flex min-w-0 flex-1 items-center gap-2.5 rounded-lg border p-2.5 text-left",
+                        "flex min-w-0 flex-1 items-center gap-2.5 rounded-lg border p-2.5 text-left transition-[background-color,border-color] duration-200 ease-smooth",
                         t.id === activeId ? "border-primary/50 bg-accent" : "border-transparent hover:bg-muted",
                       )}
                     >
@@ -306,7 +307,7 @@ export function ThemeStudio() {
                     aria-pressed={input.brand.toLowerCase() === b.hex}
                     onClick={() => update({ brand: b.hex })}
                     className={cn(
-                      "size-9 rounded-full border-2 border-card ring-1 ring-border transition",
+                      "size-9 rounded-full border-2 border-card ring-1 ring-border transition-[transform,box-shadow] duration-200 ease-smooth hover:scale-110 active:scale-95",
                       input.brand.toLowerCase() === b.hex && "ring-2 ring-primary shadow-[0_0_16px_var(--glow)]",
                     )}
                     style={{ background: b.hex }}
@@ -361,7 +362,7 @@ export function ThemeStudio() {
           </div>
         </aside>
 
-        <section aria-label="Live preview" className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+        <section aria-label="Live preview" style={stagger(1)} className="motion-enter flex min-w-0 flex-[999_1_560px] flex-col gap-4">
           <div className="overflow-hidden rounded-2xl border border-border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
               <h2 className="text-sm font-semibold">Live preview</h2>
@@ -387,7 +388,7 @@ export function ThemeStudio() {
             <ul className="grid grid-cols-6 gap-2 sm:grid-cols-11">
               {STEPS.map((s) => (
                 <li key={s} className="flex min-w-0 flex-col gap-1.5">
-                  <span className="h-11 rounded-md ring-1 ring-white/5" style={{ background: theme.scale[s] }} title={theme.scale[s]} />
+                  <span className="h-11 rounded-md ring-1 ring-white/5 transition-[background-color,transform] duration-300 ease-smooth hover:-translate-y-1" style={{ background: theme.scale[s] }} title={theme.scale[s]} />
                   <span className="text-center font-mono text-[11px] text-muted-foreground">{s}</span>
                 </li>
               ))}
@@ -417,7 +418,7 @@ export function ThemeStudio() {
         </section>
       </div>
 
-      <section aria-labelledby="export-heading" className="overflow-hidden rounded-2xl border border-border bg-card">
+      <section aria-labelledby="export-heading" style={stagger(2)} className="motion-enter overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex flex-col gap-4 border-b border-border px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="export-heading" className="font-semibold">
@@ -460,7 +461,7 @@ export function ThemeStudio() {
                       setCopied(false);
                     }}
                     className={cn(
-                      "h-8 rounded-md px-2.5 text-[13px] font-medium transition",
+                      "h-8 rounded-md px-2.5 text-[13px] font-medium transition-[background-color,color,transform] duration-200 ease-smooth active:scale-95",
                       e.id === exportId ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -475,7 +476,7 @@ export function ThemeStudio() {
             {exporter.where}
           </p>
         </div>
-        <pre className="max-h-[480px] overflow-auto bg-surface p-5 font-mono text-[13px] leading-relaxed">
+        <pre key={exportId} className="motion-enter max-h-[480px] overflow-auto bg-surface p-5 font-mono text-[13px] leading-relaxed">
           <code>{code}</code>
         </pre>
       </section>

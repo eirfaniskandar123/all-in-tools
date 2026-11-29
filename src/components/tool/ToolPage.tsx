@@ -52,7 +52,7 @@ export function ToolPage({ slug, children, wide }: { slug: string; children: Rea
           </span>
         </nav>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="motion-enter flex flex-wrap items-center gap-4">
           <ToolTile icon={tool.icon} size="lg" />
           <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-1">
             <h1 className="flex flex-wrap items-center gap-3 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -66,7 +66,7 @@ export function ToolPage({ slug, children, wide }: { slug: string; children: Rea
         {children}
 
         {(tool.howTo?.length || tool.faq?.length) && (
-          <div className="grid gap-6 pt-4 lg:grid-cols-[1fr_1.4fr]">
+          <div className="reveal grid gap-6 pt-4 lg:grid-cols-[1fr_1.4fr]">
             {tool.howTo && (
               <section aria-labelledby="how-heading" className="flex flex-col gap-4">
                 <h2 id="how-heading" className="text-xl font-semibold">
@@ -90,11 +90,11 @@ export function ToolPage({ slug, children, wide }: { slug: string; children: Rea
                   Questions
                 </h2>
                 {tool.faq.map((f) => (
-                  <details key={f.q} className="group rounded-xl border border-border bg-card px-4 py-3">
+                  <details key={f.q} className="group rounded-xl border border-border bg-card px-4 py-3 transition-colors duration-200 open:border-primary/40 hover:border-muted-foreground/40">
                     <summary className="cursor-pointer list-none text-sm font-medium marker:hidden">
                       <span className="flex items-center justify-between gap-3">
                         {f.q}
-                        <span aria-hidden="true" className="text-muted-foreground transition group-open:rotate-45">
+                        <span aria-hidden="true" className="text-muted-foreground transition-transform duration-300 ease-smooth group-open:rotate-45">
                           +
                         </span>
                       </span>
@@ -108,7 +108,7 @@ export function ToolPage({ slug, children, wide }: { slug: string; children: Rea
         )}
 
         {more.length > 0 && (
-          <section aria-labelledby="more-heading" className="flex flex-col gap-4 pt-4">
+          <section aria-labelledby="more-heading" className="reveal flex flex-col gap-4 pt-4">
             <h2 id="more-heading" className="text-xl font-semibold">
               Related tools
             </h2>

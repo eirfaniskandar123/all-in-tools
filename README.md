@@ -12,17 +12,19 @@ PurpleTab is a free library of simple tools in the style of iLovePDF: compress, 
 
 ## Tools
 
-12 tools are live. 12 more are listed as "Soon" and are planned in [docs/PURPLETAB_PLAN.md](docs/PURPLETAB_PLAN.md).
+12 tools are live. The site shows only finished tools; the 12 planned ones are kept in the registry (`PLANNED_TOOLS`) and in [docs/PURPLETAB_PLAN.md](docs/PURPLETAB_PLAN.md), and appear once they are built.
 
-| Category | Live | Soon |
-| --- | --- | --- |
-| **Optimize** | Compress image · Resize image · Crop image | Adjust quality · Upscale image |
-| **Convert** | Convert to JPG · Convert to PNG · Convert to WebP · SVG to PNG | HEIC to JPG · Image to PDF |
-| **Edit** | Rotate & flip · Remove metadata | Add watermark · Add border · Blur & pixelate · Remove background |
-| **Create** | Icon Refactor | Social media sizes · Collage · Color palette |
-| **Code** | Theme Studio · Image to Base64 | SVG optimizer |
+| Category | Tools |
+| --- | --- |
+| **Optimize** | Compress image · Resize image · Crop image |
+| **Convert** | Convert to JPG · Convert to PNG · Convert to WebP · SVG to PNG |
+| **Edit** | Rotate & flip · Remove metadata |
+| **Create** | Icon Refactor |
+| **Code** | Theme Studio · Image to Base64 |
 
 Every image tool handles up to 50 files at once, shows a before/after comparison, downloads one file or a ZIP, and can pass its results straight to the next tool ("Continue with").
+
+The logo is a round table with seven chairs around it, which also reads as a paw. Motion follows a small set of rules (quick, eased, staggered, and off when the system asks for reduced motion); see [docs/MOTION.md](docs/MOTION.md).
 
 **Theme Studio** builds one colour theme and exports it for **Tailwind v4, Tailwind v3, Bootstrap 5 (SCSS or CSS), shadcn/ui, CSS variables, SCSS, design tokens (JSON), Flutter, SwiftUI, Jetpack Compose and Android XML**. See [docs/THEME_STUDIO.md](docs/THEME_STUDIO.md).
 

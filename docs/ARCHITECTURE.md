@@ -15,7 +15,7 @@ PurpleTab is a statically built Next.js app. There is no server code: every tool
 
 ## The tool registry
 
-`src/tools/registry.ts` lists all 24 tools with their slug, name, category, icon, status (`live` or `soon`), badge, accepted file types, page title and description, how-to steps, FAQ and "Continue with" suggestions. The home library, mega menu, mobile menu, footer, sitemap and tool pages are all built from it, so a new tool shows up everywhere at once.
+`src/tools/registry.ts` lists all 24 tools with their slug, name, category, icon, status (`live` or `soon`), badge, accepted file types, page title and description, how-to steps, FAQ and "Continue with" suggestions. The home library, mega menu, mobile menu, footer, sitemap and tool pages are all built from `TOOLS`, which holds only live tools, so a new tool shows up everywhere at once. Planned tools stay in `PLANNED_TOOLS` and are not shown or routed until their status becomes `live`. Motion rules and classes are described in [MOTION.md](MOTION.md).
 
 ## Standard image tools
 
