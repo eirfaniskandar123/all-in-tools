@@ -98,9 +98,13 @@ Click a mock-up to show that placement in the big preview.
 
 ## 4 · Export
 
-**Output table:** every file with its folder, pixel size, format and file size. File sizes over the target are shown in red.
+**Summary tiles** at the top: number of files, placements, total size, and how much smaller WebP is than PNG. If you set a target size and files go over it, the last tile shows how many instead.
 
-**Formats** (*from Image All-in*): PNG, WebP, SVG, ICO, AVIF. Each placement only uses the formats its platform supports:
+**Files**, grouped by placement. Each group shows its thumbnail, platform, ZIP folder, file count and total size. Click a group to expand it, or use **Expand all**. Inside a group, every file shows its name, pixel size, format and file size (red if over the target). The **format chips** (All · PNG · WebP · SVG · ICO) filter the list.
+
+The **options panel** on the right has sections for Formats, Compression, Extra sizes, File naming and **ZIP contents**, a folder tree with file counts.
+
+**Formats** (*from Image All-in*): PNG, WebP, SVG, ICO, AVIF, each shown as a card with a one-line explanation. Each placement only uses the formats its platform supports:
 
 - iOS app icons are always PNG.
 - ICO is made only for Favicon and holds 16, 32 and 48 px.
@@ -114,11 +118,9 @@ Click a mock-up to show that placement in the big preview.
 
 **Extra sizes** (*from Image All-in*): add any W × H. They go into `custom/`.
 
-**File naming:** the default `{name}` keeps each platform's standard names (`ic_launcher.png`, `tab-icon@2x.png`, …). Available tokens: `{name}` `{placement}` `{size}` `{w}` `{h}` `{scale}` `{format}`. Example: `{placement}-{size}@{scale}`.
+**File naming:** the default `{name}` keeps each platform's standard names (`ic_launcher.png`, `tab-icon@2x.png`, …). Click a token chip to insert it: `{name}` `{placement}` `{size}` `{scale}` `{format}` (`{w}` and `{h}` also work). An **Example** line shows the resulting path live, and **Reset** restores `{name}`.
 
-**Size report:** the total size of all outputs, how much smaller WebP is than PNG, and (for raster uploads) before → after.
-
-**Code snippets:**
+**Code snippets:** tabs appear only for the code your placements need, each with a **Where** line saying where to paste it.
 
 - **HTML**: favicon `<link>` tags. `site.webmanifest` is included in the ZIP.
 - **Android XML**: the `AndroidManifest.xml` icon attributes and the notification `setSmallIcon` call.
@@ -144,3 +146,5 @@ README.txt
 ## Privacy
 
 All processing uses the browser's Canvas API. No image ever leaves your computer.
+
+The site is free and shows Google AdSense ads in clearly labelled "Advertisement" spaces (below the code snippets on the Export step, and above the footer). Ad providers never receive your images. See the Privacy Policy at `/privacy`.

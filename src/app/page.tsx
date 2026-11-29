@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { AdSlot } from "@/components/AdSlot";
 import { Header, HelpPanel } from "@/components/Header";
 import { EditStep } from "@/components/steps/EditStep";
 import { ExportStep } from "@/components/steps/ExportStep";
@@ -118,6 +119,9 @@ export default function Home() {
           />
         )}
       </main>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <AdSlot id="footer" className="mt-16" />
+      </div>
       <footer className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-6 pb-10 pt-4 text-center text-xs text-slate-400">
         <p>Icon Refactor · All-in Tools · Runs entirely in your browser. Images are never uploaded.</p>
         <nav className="flex gap-4">

@@ -61,7 +61,16 @@ export default function Terms() {
       </section>
 
       <section>
-        <h2>6. No warranty</h2>
+        <h2>6. Advertising</h2>
+        <p>
+          The Service is free and is supported by advertising provided by Google AdSense and its partners. Ads are shown
+          in labelled spaces and are the responsibility of the advertiser. We do not endorse advertised products or
+          services. How ad data is handled is described in the <Link href="/privacy">Privacy Policy</Link>.
+        </p>
+      </section>
+
+      <section>
+        <h2>7. No warranty</h2>
         <p>
           The Service is provided <strong>&quot;as is&quot; and &quot;as available&quot;</strong>, without warranties of
           any kind, express or implied, including fitness for a particular purpose, accuracy or non-infringement. Platform
@@ -71,7 +80,7 @@ export default function Terms() {
       </section>
 
       <section>
-        <h2>7. Limitation of liability</h2>
+        <h2>8. Limitation of liability</h2>
         <p>
           To the maximum extent permitted by law, the All-in Tools project and its contributors are not liable for any
           indirect, incidental or consequential damages, or for any loss of data, revenue or business, arising from your
@@ -80,7 +89,7 @@ export default function Terms() {
       </section>
 
       <section>
-        <h2>8. Changes</h2>
+        <h2>9. Changes</h2>
         <p>
           We may update the Service or these terms at any time. The &quot;Last updated&quot; date shows the latest
           version. Continued use after a change means you accept the updated terms.
@@ -88,7 +97,7 @@ export default function Terms() {
       </section>
 
       <section>
-        <h2>9. Contact</h2>
+        <h2>10. Contact</h2>
         <p>Questions about these terms can be raised with the All-in Tools team through the project repository.</p>
       </section>
     </LegalPage>

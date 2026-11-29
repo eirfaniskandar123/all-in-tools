@@ -101,11 +101,38 @@ docs/                   Documentation (see below)
 
 ## Security, privacy and legal
 
-- Images are processed **only in your browser**. There are no uploads, cookies, analytics or third-party requests.
+- Images are processed **only in your browser** and are never uploaded or shared, including with advertisers.
+- The only third party is **Google AdSense** (ads in labelled spots). The CSP allows Google's ad domains and nothing else.
 - Strict security headers (CSP and others) are set in `next.config.ts`.
 - `npm audit`: 0 known vulnerabilities.
 - Pages: [Terms of Use](src/app/terms/page.tsx) (`/terms`) · [Privacy Policy](src/app/privacy/page.tsx) (`/privacy`)
 - [SECURITY.md](SECURITY.md) · [Security review](docs/SECURITY_REVIEW.md) · [LICENSE](LICENSE) (MIT) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+## Monetisation (Google AdSense)
+
+Publisher ID: `ca-pub-8626316840788846`. Already in the code:
+
+- the `<meta name="google-adsense-account">` tag and the AdSense script (`src/app/layout.tsx`, configured in `src/lib/ads.ts`)
+- `public/ads.txt`: `google.com, pub-8626316840788846, DIRECT, f08c47fec0942fa0`
+- two fixed, labelled ad spots (`src/components/AdSlot.tsx`): below the code snippets on the Export step, and above the footer on every page. **They stay hidden until their ad unit IDs are set.**
+- the CSP allows Google's ad domains, and the Privacy Policy and Terms describe the advertising
+
+### Steps to start earning
+
+1. **Get a custom domain** (e.g. `iconrefactor.com`). AdSense doesn't accept free subdomains such as `icon-refactor.vercel.app`.
+2. **Connect it in Vercel**: Project → Settings → Domains → Add, then follow the DNS instructions.
+3. **Add the site in AdSense** (Sites → Add site) with the custom domain. Verification uses the meta tag and script, which are already live.
+4. **Check `https://<your-domain>/ads.txt`** shows the line above.
+5. **Enable the consent message** in AdSense → Privacy & messaging → European regulations (GDPR). This is required for EEA, UK and Swiss visitors.
+6. **Wait for approval**. This usually takes a few days to a few weeks.
+7. After approval, **create 2 Display ad units** (Ads → By ad unit → Display ads), "Export" and "Footer". Copy their `data-ad-slot` numbers.
+8. In Vercel → Settings → Environment Variables (Production), set:
+   - `NEXT_PUBLIC_ADSENSE_SLOT_EXPORT` = the Export unit's slot number
+   - `NEXT_PUBLIC_ADSENSE_SLOT_FOOTER` = the Footer unit's slot number
+
+   Then **redeploy**. The ad spots appear automatically.
+
+Policy reminders: never click your own ads or ask others to, and keep ads away from buttons (the spots are placed for this).
 
 ## Tech stack
 

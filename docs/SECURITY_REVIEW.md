@@ -12,7 +12,7 @@
 | File upload handling | ✅ Processed client-side only. Type and size limits apply. SVG is sandboxed in `<img>` |
 | XSS | ✅ No `dangerouslySetInnerHTML`, `innerHTML` or `eval`. User strings are rendered as text by React |
 | HTTP security headers | ✅ CSP, XFO, nosniff, Referrer-Policy, Permissions-Policy, COOP, HSTS; X-Powered-By removed |
-| Privacy | ✅ No uploads, cookies, analytics or third-party requests. Privacy Policy published at `/privacy` |
+| Privacy | ✅ No uploads. The only third party is Google AdSense (cookies for ads, with EEA/UK consent via Google's CMP). Disclosed in the Privacy Policy at `/privacy` |
 | Terms | ✅ Terms of Use at `/terms`: user content responsibility, acceptable use, no warranty, liability limit, trademarks |
 | Licensing | ✅ MIT `LICENSE`. All dependencies are MIT/ISC compatible (JSZip used under MIT). `THIRD_PARTY_NOTICES.md` |
 | Trademarks | ✅ Apple/Google marks used descriptively only, with a non-affiliation disclaimer. Sample logo is original |
@@ -64,3 +64,16 @@ Recent files (max 5, each under 1.5 MB) are stored in `localStorage` on the user
 2. Enable GitHub Dependabot alerts and secret scanning on the repository.
 3. When moving to the library or monorepo phase, consider nonce-based CSP and Subresource Integrity.
 4. Add a contact email or a GitHub Security Advisory link once the team has one.
+
+## Update: 29 November 2026 (Google AdSense)
+
+| Item | Result |
+| --- | --- |
+| Scripts | Only `pagead2.googlesyndication.com` (AdSense, publisher `ca-pub-8626316840788846`), loaded `afterInteractive` with `crossorigin="anonymous"` |
+| CSP | `script-src`, `connect-src` and `frame-src` were extended with Google ad domains only (`*.googlesyndication.com`, `*.google.com`, `*.gstatic.com`, `*.doubleclick.net`, `*.adtrafficquality.google`, `www.googletagservices.com`), and `img-src` with `https:` (ad creatives). `object-src 'none'`, `frame-ancestors 'none'`, `base-uri` and `form-action` are unchanged |
+| COOP | `same-origin` → `same-origin-allow-popups`, so ad clicks can open a new tab |
+| Image privacy | Unchanged. Ads run in cross-origin iframes and cannot read page memory, canvases or `blob:` URLs |
+| Consent | EEA/UK/CH consent must be enabled in AdSense → Privacy & messaging (Google certified CMP). Documented in the README |
+| ads.txt | `/ads.txt` is served from `public/` |
+| Legal | The Privacy Policy has an Advertising section (cookies, personalisation, Google partner-sites link, opt-out links, consent). The Terms have an Advertising clause |
+| Dependencies | `npm audit`: 0 vulnerabilities. No new npm packages |

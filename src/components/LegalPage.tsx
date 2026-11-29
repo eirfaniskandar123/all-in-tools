@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { AdSlot } from "./AdSlot";
 import type { ReactNode } from "react";
 
-export const LEGAL_UPDATED = "27 November 2026";
+export const LEGAL_UPDATED = "29 November 2026";
 
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -21,6 +22,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">{title}</h1>
         <p className="mt-2 text-sm text-slate-500">Last updated: {LEGAL_UPDATED}</p>
         <div className="legal mt-8 space-y-6 text-[15px] leading-relaxed text-slate-700">{children}</div>
+        <AdSlot id="footer" className="mt-12" />
       </main>
     </div>
   );

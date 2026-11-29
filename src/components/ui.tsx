@@ -192,3 +192,29 @@ export function Checkbox({
 /** Transparent-background checkerboard. */
 export const checker =
   "bg-[conic-gradient(#e2e8f0_25%,#fff_0_50%,#e2e8f0_0_75%,#fff_0)] bg-[length:16px_16px]";
+
+/** Titled section inside a panel card (used by the Edit tools and Export options). */
+export function PanelSection({
+  icon,
+  title,
+  aside,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-4 border-t border-slate-100 px-5 py-4 first:border-t-0">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <span className="grid h-6 w-6 place-items-center rounded-lg bg-slate-100 text-slate-600">{icon}</span>
+          {title}
+        </h3>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}

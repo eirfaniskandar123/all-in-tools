@@ -1,11 +1,10 @@
 "use client";
 
 import { Crop, Droplet, PaintBucket, Scaling } from "lucide-react";
-import type { ReactNode } from "react";
 import { effectiveSettings } from "@/lib/render";
 import type { EditSettings, Preset } from "@/lib/types";
 import { Swatch } from "../preset-ui";
-import { Card, Segmented, Slider, Toggle, checker, cx } from "../ui";
+import { Card, PanelSection, Segmented, Slider, Toggle, checker, cx } from "../ui";
 
 const SWATCHES: { color: string | null; name: string }[] = [
   { color: null, name: "Transparent" },
@@ -14,18 +13,6 @@ const SWATCHES: { color: string | null; name: string }[] = [
   { color: "#2563EB", name: "Blue" },
   { color: "#F59E0B", name: "Amber" },
 ];
-
-function ToolSection({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-4 border-t border-slate-100 px-5 py-4 first:border-t-0">
-      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-        <span className="grid h-6 w-6 place-items-center rounded-lg bg-slate-100 text-slate-600">{icon}</span>
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
 
 /** How each selected placement will be coloured, so locked platform rules are visible. */
 function tintFor(p: Preset, edit: EditSettings): { color?: string; label: string; locked?: boolean } {
@@ -55,7 +42,7 @@ export function ToolsPanel({
 
   return (
     <Card className="overflow-hidden">
-      <ToolSection icon={<Crop className="h-3.5 w-3.5" />} title="Framing">
+      <PanelSection icon={<Crop className="h-3.5 w-3.5" />} title="Framing">
         <Segmented
           value={edit.fit}
           onChange={(fit) => onEdit({ fit })}
@@ -68,14 +55,14 @@ export function ToolsPanel({
           {edit.fit === "fit" ? "Shows the whole image inside the icon." : "Covers the whole icon; edges may be cropped."}
         </p>
         <Slider label="Zoom" min={0.5} max={2} step={0.01} value={edit.zoom} display={`${Math.round(edit.zoom * 100)}%`} onChange={(zoom) => onEdit({ zoom })} />
-      </ToolSection>
+      </PanelSection>
 
-      <ToolSection icon={<Scaling className="h-3.5 w-3.5" />} title="Spacing & shape">
+      <PanelSection icon={<Scaling className="h-3.5 w-3.5" />} title="Spacing & shape">
         <Slider label="Padding" min={0} max={0.3} step={0.01} value={edit.padding} display={`${Math.round(edit.padding * 100)}%`} onChange={(padding) => onEdit({ padding })} />
         <Slider label="Corner radius" min={0} max={0.5} step={0.01} value={edit.radius} display={`${Math.round(edit.radius * 100)}%`} onChange={(radius) => onEdit({ radius })} />
-      </ToolSection>
+      </PanelSection>
 
-      <ToolSection icon={<PaintBucket className="h-3.5 w-3.5" />} title="Background">
+      <PanelSection icon={<PaintBucket className="h-3.5 w-3.5" />} title="Background">
         <div className="flex flex-wrap items-center gap-2">
           {SWATCHES.map((s) => (
             <button
@@ -110,9 +97,9 @@ export function ToolsPanel({
         <p className="text-xs text-slate-500">
           Selected: <span className="font-medium text-slate-700">{bgLabel}</span>
         </p>
-      </ToolSection>
+      </PanelSection>
 
-      <ToolSection icon={<Droplet className="h-3.5 w-3.5" />} title="Tint">
+      <PanelSection icon={<Droplet className="h-3.5 w-3.5" />} title="Tint">
         <div className="flex items-center justify-between">
           <Toggle checked={!!edit.tint} onChange={(on) => onEdit({ tint: on ? "#111827" : null })} label="Monochrome" />
           {edit.tint && (
@@ -147,7 +134,7 @@ export function ToolsPanel({
             </ul>
           </div>
         )}
-      </ToolSection>
+      </PanelSection>
     </Card>
   );
 }

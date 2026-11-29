@@ -9,6 +9,8 @@ Icon Refactor ships with the following runtime dependencies. Each is used under 
 | [jszip](https://github.com/Stuk/jszip) | 3.10.2 | MIT or GPL-3.0-or-later (dual) | ZIP creation. **Used under the MIT option.** |
 | [lucide-react](https://github.com/lucide-icons/lucide) | 1.82.0 | ISC | UI icons |
 
+Third-party service: **Google AdSense** (advertising). It is loaded from Google's servers at runtime and is not bundled in this repository. It is used under the [AdSense Terms](https://www.google.com/adsense/terms) and disclosed in the Privacy Policy.
+
 Build-time only (not shipped to users): TypeScript (Apache-2.0), Tailwind CSS (MIT), PostCSS (MIT), ESLint (MIT).
 
 The sample logo (`public/samples/sample-logo.svg`) is original artwork created for this project and is covered by the project's MIT License.
