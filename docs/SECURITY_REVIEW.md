@@ -104,3 +104,4 @@ The app became PurpleTab: 12 live tools, a shared image pipeline, Theme Studio, 
 | Untrusted input | New tools read images only through canvas. Pixel drafts from localStorage are validated (`isValidGrid`: size and `#rrggbb` colours) before use. Hand-offs between tools stay in memory |
 | Output | Blur & pixelate replaces pixels, so hidden areas can't be recovered from the saved file. Remove background, palette and PDF output contain no metadata from the source |
 | Privacy | The Privacy Policy covers the pixel draft, the recently used list and the offline copy of the site's own files |
+| Security review | Commit 711716d reviewed before merge (service worker, OG route, storage and hand-off data flows, HEIC decoder, downloads): no findings |
