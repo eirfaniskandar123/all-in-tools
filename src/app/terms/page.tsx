@@ -2,21 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Terms of Use · Icon Refactor" };
+export const metadata: Metadata = {
+  title: "Terms of Use",
+  description: "The terms for using PurpleTab, a free set of image and code-theme tools.",
+  alternates: { canonical: "/terms" },
+};
 
 export default function Terms() {
   return (
     <LegalPage title="Terms of Use">
       <p>
-        These terms apply to your use of Icon Refactor (&quot;the Service&quot;), an open-source tool by the All-in
+        These terms apply to your use of PurpleTab (&quot;the Service&quot;), an open-source set of tools by the All-in
         Tools project. By using the Service you agree to these terms. If you do not agree, do not use it.
       </p>
 
       <section>
         <h2>1. What the Service does</h2>
         <p>
-          Icon Refactor converts an image you choose into icon files (resizing, format conversion and compression). All
-          processing happens in your own web browser. Your images are not uploaded to or stored on our servers. See the{" "}
+          PurpleTab provides tools that work on files you choose: compressing, resizing, cropping, converting and cleaning images,
+          making icons, and generating colour themes as code. All processing happens in your own web browser. Your files are not
+          uploaded to or stored on our servers. See the{" "}
           <Link href="/privacy">Privacy Policy</Link>.
         </p>
       </section>
@@ -25,7 +30,7 @@ export default function Terms() {
         <h2>2. Your content and responsibility</h2>
         <ul>
           <li>
-            You keep all rights to the images you use and the files you generate. We claim no ownership of them.
+            You keep all rights to the files you use and the files and code you generate. We claim no ownership of them.
           </li>
           <li>
             You must only use images you own or have permission to use. You are responsible for making sure your use,
@@ -47,7 +52,7 @@ export default function Terms() {
         <h2>4. Open-source licence</h2>
         <p>
           The source code is released under the MIT License. Third-party components are used under their own licences
-          (MIT, ISC), listed in <code>THIRD_PARTY_NOTICES.md</code> in the project repository.
+          (MIT, ISC, Apache-2.0), listed in <code>THIRD_PARTY_NOTICES.md</code> in the project repository.
         </p>
       </section>
 
@@ -55,8 +60,8 @@ export default function Terms() {
         <h2>5. Trademarks</h2>
         <p>
           Apple, iOS, iPadOS and Xcode are trademarks of Apple Inc. Android and Google Play are trademarks of Google LLC.
-          Other names may be trademarks of their respective owners. Icon Refactor is not affiliated with, endorsed or
-          sponsored by any of them. Platform names are used only to describe compatibility.
+          Other names may be trademarks of their respective owners. PurpleTab is not affiliated with, endorsed or
+          sponsored by any of them, nor by the makers of Tailwind CSS, Bootstrap, shadcn/ui or Flutter. Platform names are used only to describe compatibility.
         </p>
       </section>
 

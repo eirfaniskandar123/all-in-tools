@@ -1,0 +1,128 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ToolCard } from "@/components/home/ToolCard";
+import { ToolTile } from "@/components/site/ToolTile";
+import { Badge } from "@/components/ui/badge";
+import { SITE_URL } from "@/lib/site";
+import { CATEGORIES, getTool, toolsIn, type ToolDef } from "@/tools/registry";
+
+function jsonLd(tool: ToolDef) {
+  const graph: object[] = [
+    {
+      "@type": "WebApplication",
+      name: tool.name,
+      description: tool.description ?? tool.short,
+      url: `${SITE_URL}/${tool.slug}`,
+      applicationCategory: tool.category === "code" ? "DeveloperApplication" : "MultimediaApplication",
+      operatingSystem: "Any (web browser)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    },
+  ];
+  if (tool.faq?.length) {
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: tool.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    });
+  }
+  return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+}
+
+/** Shared layout for every tool page: breadcrumb, heading, the tool itself, then how-to, FAQ and related tools. */
+export function ToolPage({ slug, children, wide }: { slug: string; children: ReactNode; wide?: boolean }) {
+  const tool = getTool(slug)!;
+  const cat = CATEGORIES.find((c) => c.id === tool.category)!;
+  const related = (tool.next ?? []).map(getTool).filter((t): t is ToolDef => !!t && t.status === "live");
+  const more = related.length ? related : toolsIn(tool.category).filter((t) => t.slug !== slug && t.status === "live").slice(0, 3);
+
+  return (
+    <div className="relative">
+      <div aria-hidden="true" className="glow-top opacity-60" />
+      <div className={`relative mx-auto flex flex-col gap-8 px-4 pb-16 pt-8 sm:px-6 ${wide ? "max-w-7xl" : "max-w-6xl"}`}>
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/" className="hover:text-foreground">
+            All tools
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link href="/#tools" className="hover:text-foreground">
+            {cat.label}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" className="text-foreground">
+            {tool.name}
+          </span>
+        </nav>
+
+        <div className="motion-enter flex flex-wrap items-center gap-4">
+          <ToolTile icon={tool.icon} size="lg" />
+          <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-1">
+            <h1 className="flex flex-wrap items-center gap-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+              {tool.name}
+              {tool.badge === "new" && <Badge variant="new">New</Badge>}
+            </h1>
+            <p className="text-muted-foreground">{tool.description ?? tool.short}</p>
+          </div>
+        </div>
+
+        {children}
+
+        {(tool.howTo?.length || tool.faq?.length) && (
+          <div className="reveal grid gap-6 pt-4 lg:grid-cols-[1fr_1.4fr]">
+            {tool.howTo && (
+              <section aria-labelledby="how-heading" className="flex flex-col gap-4">
+                <h2 id="how-heading" className="text-xl font-semibold">
+                  How to {tool.name.toLowerCase()}
+                </h2>
+                <ol className="flex flex-col gap-3">
+                  {tool.howTo.map((step, i) => (
+                    <li key={step} className="flex gap-3">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent font-mono text-xs text-accent-foreground">
+                        {i + 1}
+                      </span>
+                      <span className="pt-0.5 text-sm leading-relaxed text-muted-foreground">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+            {tool.faq && (
+              <section aria-labelledby="faq-heading" className="flex flex-col gap-3">
+                <h2 id="faq-heading" className="text-xl font-semibold">
+                  Questions
+                </h2>
+                {tool.faq.map((f) => (
+                  <details key={f.q} className="group rounded-xl border border-border bg-card px-4 py-3 transition-colors duration-200 open:border-primary/40 hover:border-muted-foreground/40">
+                    <summary className="cursor-pointer list-none text-sm font-medium marker:hidden">
+                      <span className="flex items-center justify-between gap-3">
+                        {f.q}
+                        <span aria-hidden="true" className="text-muted-foreground transition-transform duration-300 ease-smooth group-open:rotate-45">
+                          +
+                        </span>
+                      </span>
+                    </summary>
+                    <p className="pt-2 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+                  </details>
+                ))}
+              </section>
+            )}
+          </div>
+        )}
+
+        {more.length > 0 && (
+          <section aria-labelledby="more-heading" className="reveal flex flex-col gap-4 pt-4">
+            <h2 id="more-heading" className="text-xl font-semibold">
+              Related tools
+            </h2>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {more.map((t) => (
+                <li key={t.slug}>
+                  <ToolCard tool={t} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(tool) }} />
+    </div>
+  );
+}

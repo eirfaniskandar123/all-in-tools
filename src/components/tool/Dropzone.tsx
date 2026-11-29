@@ -1,0 +1,110 @@
+"use client";
+
+import { CloudUpload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const NAMES: Record<string, string> = {
+  "image/jpeg": "JPG",
+  "image/png": "PNG",
+  "image/webp": "WebP",
+  "image/gif": "GIF",
+  "image/bmp": "BMP",
+  "image/avif": "AVIF",
+  "image/svg+xml": "SVG",
+};
+
+export function acceptLabel(accept: string[]) {
+  return accept.map((a) => NAMES[a] ?? a).join(", ");
+}
+
+/** File picker with drag and drop and paste (Ctrl/Cmd + V). */
+export function Dropzone({
+  accept,
+  onFiles,
+  compact,
+  multiple = true,
+  title = "Drop images here",
+}: {
+  accept: string[];
+  onFiles: (files: File[]) => void;
+  compact?: boolean;
+  multiple?: boolean;
+  title?: string;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const files = Array.from(e.clipboardData?.files ?? []);
+      if (files.length) onFiles(files);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [onFiles]);
+
+  const pick = (
+    <input
+      ref={input}
+      type="file"
+      className="sr-only"
+      tabIndex={-1}
+      aria-hidden="true"
+      multiple={multiple}
+      accept={[...accept, ...(accept.includes("image/svg+xml") ? [".svg"] : [])].join(",")}
+      onChange={(e) => {
+        const files = Array.from(e.target.files ?? []);
+        if (files.length) onFiles(files);
+        e.target.value = "";
+      }}
+    />
+  );
+
+  return (
+    <div
+      data-over={over}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        const files = Array.from(e.dataTransfer.files);
+        if (files.length) onFiles(files);
+      }}
+      className={cn(
+        "dropzone flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed text-center transition-[border-color,background-color,transform] duration-300 ease-smooth",
+        over ? "scale-[1.01] border-primary bg-accent" : "border-[color-mix(in_srgb,var(--primary)_35%,var(--border))] bg-surface",
+        compact ? "flex-row flex-wrap p-4 text-sm" : "min-h-72 p-10",
+      )}
+    >
+      {pick}
+      {compact ? (
+        <>
+          <CloudUpload aria-hidden="true" className="size-5 text-muted-foreground" />
+          <span className="text-muted-foreground">Drop more files, paste with Ctrl + V, or</span>
+          <Button variant="outline" size="sm" onClick={() => input.current?.click()}>
+            Browse
+          </Button>
+        </>
+      ) : (
+        <>
+          <span className="drop-icon grid size-16 place-items-center rounded-full bg-accent text-accent-foreground shadow-[0_0_32px_var(--glow)]">
+            <CloudUpload aria-hidden="true" className="size-7" />
+          </span>
+          <p className="text-lg font-semibold">{title}</p>
+          <p className="text-sm text-muted-foreground">
+            {acceptLabel(accept)} · {multiple ? "up to 50 files, 50 MB each" : "one file, up to 50 MB"} · or paste with Ctrl + V
+          </p>
+          <Button className="mt-2" onClick={() => input.current?.click()}>
+            Choose {multiple ? "images" : "an image"}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}

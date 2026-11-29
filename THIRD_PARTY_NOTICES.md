@@ -1,18 +1,26 @@
 # Third-party notices
 
-Icon Refactor ships with the following runtime dependencies. Each is used under its own licence.
+PurpleTab ships with the following runtime dependencies. Each is used under its own licence.
 
-| Package | Version | Licence | Notes |
-| --- | --- | --- | --- |
-| [next](https://github.com/vercel/next.js) | 15.5.29 | MIT | Framework |
-| [react](https://github.com/facebook/react), react-dom | 19.1.0 | MIT | UI library |
-| [jszip](https://github.com/Stuk/jszip) | 3.10.2 | MIT or GPL-3.0-or-later (dual) | ZIP creation. **Used under the MIT option.** |
-| [lucide-react](https://github.com/lucide-icons/lucide) | 1.82.0 | ISC | UI icons |
+| Package | Licence | Used for |
+| --- | --- | --- |
+| [next](https://github.com/vercel/next.js), [react](https://github.com/facebook/react), react-dom | MIT | Framework and UI |
+| [@radix-ui/*](https://github.com/radix-ui/primitives) (navigation-menu, dialog, slot, switch, slider, label) | MIT | Accessible UI building blocks (mega menu, mobile menu, controls) |
+| [class-variance-authority](https://github.com/joe-bell/cva) | Apache-2.0 | Component variants |
+| [clsx](https://github.com/lukeed/clsx), [tailwind-merge](https://github.com/dcastil/tailwind-merge) | MIT | Class names |
+| [lucide-react](https://github.com/lucide-icons/lucide) | ISC | Icons |
+| [jszip](https://github.com/Stuk/jszip) | MIT or GPL-3.0-or-later (dual) | ZIP downloads. **Used under the MIT option.** |
+| [upng-js](https://github.com/photopea/UPNG.js) + [pako](https://github.com/nodeca/pako) | MIT (pako: MIT and Zlib) | PNG compression with a colour palette |
+| [culori](https://github.com/Evercoder/culori) | MIT | Colour maths (OKLCH, contrast) in Theme Studio |
+| [exifr](https://github.com/MikeKovarik/exifr) | MIT | Reading photo metadata in Remove metadata |
+| [@vercel/analytics](https://github.com/vercel/analytics) | MIT | Cookieless visitor statistics |
 
-Third-party service: **Google AdSense** (advertising). It is loaded from Google's servers at runtime and is not bundled in this repository. It is used under the [AdSense Terms](https://www.google.com/adsense/terms) and disclosed in the Privacy Policy.
+Fonts: [Geist and Geist Mono](https://github.com/vercel/geist-font) (SIL Open Font License 1.1), self-hosted through `next/font`.
 
-Build-time only (not shipped to users): TypeScript (Apache-2.0), Tailwind CSS (MIT), PostCSS (MIT), ESLint (MIT).
+Third-party services loaded at runtime (not bundled): **Google AdSense** (advertising, under the [AdSense Terms](https://www.google.com/adsense/terms)) and **Vercel Web Analytics**. Both are disclosed in the Privacy Policy.
 
-The sample logo (`public/samples/sample-logo.svg`) is original artwork created for this project and is covered by the project's MIT License.
+Build and test only (not shipped to users): TypeScript (Apache-2.0), Tailwind CSS (MIT), PostCSS (MIT), ESLint (MIT), Vitest (MIT), Playwright (Apache-2.0).
 
-Platform names (Apple, iOS, iPadOS, Xcode, Android, Google Play) are trademarks of their respective owners. They are used only to describe compatibility. This project is not affiliated with or endorsed by those companies.
+The PurpleTab round-table logo and the sample logo (`public/samples/sample-logo.svg`) are original artwork for this project, covered by the project's MIT License.
+
+Names such as Apple, iOS, Xcode, Android, Google Play, Tailwind CSS, Bootstrap, shadcn/ui, Flutter, SwiftUI and Jetpack Compose are trademarks of their respective owners. They are used only to describe compatibility. PurpleTab is not affiliated with or endorsed by them.
