@@ -30,11 +30,28 @@ describe("tool registry", () => {
 
   it("never shows planned tools on the site", () => {
     expect(TOOLS.every((t) => t.status === "live")).toBe(true);
-    expect(PLANNED_TOOLS).toHaveLength(12);
+    expect(PLANNED_TOOLS.map((t) => t.slug).sort()).toEqual(["add-border", "adjust-quality", "collage", "svg-optimizer", "upscale-image"]);
     for (const p of PLANNED_TOOLS) expect(getTool(p.slug)).toBeUndefined();
   });
 
-  it("ships the Phase 1 set", () => {
+  it("gives every live tool how-to steps, an About text and questions", () => {
+    for (const t of LIVE_TOOLS) {
+      expect(t.howTo?.length, t.slug).toBeGreaterThanOrEqual(2);
+      expect(t.details?.length, t.slug).toBeGreaterThanOrEqual(2);
+      expect(t.faq?.length, t.slug).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("has a route for every custom tool and an image recipe for every image tool", async () => {
+    const { existsSync, readFileSync } = await import("node:fs");
+    const recipes = readFileSync("src/tools/image-tools.tsx", "utf8").split("export const IMAGE_TOOLS")[1];
+    for (const t of LIVE_TOOLS) {
+      if (t.kind === "image") expect(recipes.includes(`"${t.slug}":`), t.slug).toBe(true);
+      else expect(existsSync(`src/app/${t.slug}/page.tsx`), t.slug).toBe(true);
+    }
+  });
+
+  it("ships the current set of 20 tools", () => {
     expect(LIVE_TOOLS.map((t) => t.slug).sort()).toEqual(
       [
         "compress-image",
@@ -49,6 +66,14 @@ describe("tool registry", () => {
         "icon-refactor",
         "theme-studio",
         "image-to-base64",
+        "heic-to-jpg",
+        "image-to-pdf",
+        "add-watermark",
+        "blur-image",
+        "remove-background",
+        "pixel-profile-maker",
+        "social-media-sizes",
+        "color-palette",
       ].sort(),
     );
   });

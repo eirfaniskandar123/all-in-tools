@@ -27,13 +27,13 @@ If the tool needs a processing step the pipeline doesn't have (watermark, border
 
 ## A tool with its own screen
 
-Set `kind: "custom"` in the registry, add `src/app/<slug>/page.tsx`, and wrap the screen in `<ToolPage slug="...">` so it gets the breadcrumb, heading and footer content. Theme Studio and Image to Base64 are examples.
+Set `kind: "custom"` in the registry, add `src/app/<slug>/page.tsx` with `export const metadata = toolMetadata("<slug>")`, and wrap the screen in `<ToolPage slug="...">` so it gets the breadcrumb, heading, how-to, About, FAQ, related tools and a share image. For a tool that works on one image, use `useSingleImage`, `ImageIntake`, `FileBar` and `ContinueWith` from `src/components/tool/SingleImage.tsx` (Remove background and Color palette are examples). Set `accept` in the registry so the home drop zone can offer the tool.
 
 ## Checklist (definition of done)
 
 - Works on a phone and with the keyboard only
 - Uses the shared motion classes and tokens (see [MOTION.md](MOTION.md)) and works with reduced motion
 - Handles many files (image tools)
-- Page title, description, how-to and FAQ in the registry
-- A Playwright test of the main flow in `e2e/tools.spec.ts`, and unit tests for any new maths
-- New libraries: check the licence (MIT, Apache-2.0, BSD, ISC are fine; avoid GPL/AGPL) and add them to `THIRD_PARTY_NOTICES.md`
+- Page title, description, how-to (2+ steps), About text (2 paragraphs, `details`) and FAQ in the registry. A unit test checks this
+- A Playwright test of the main flow in `e2e/tools.spec.ts` or `e2e/new-tools.spec.ts`, and unit tests for any new maths
+- New libraries: check the licence (MIT, Apache-2.0, BSD, ISC are fine; LGPL only as a separately loaded file, like heic-to; avoid GPL/AGPL) and add them to `THIRD_PARTY_NOTICES.md`

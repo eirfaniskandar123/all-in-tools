@@ -1,18 +1,21 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import type { ImageJob, OutMime } from "@/lib/image/types";
+import { fileToCanvas } from "@/lib/image/decode";
+import { drawWatermark } from "@/lib/image/pipeline";
+import type { ImageJob, MarkPosition, OutMime, Watermark } from "@/lib/image/types";
 import { cn } from "@/lib/utils";
 
 /** Settings panel + recipe for each tool that uses the shared ToolShell. */
 export interface ImageToolConfig<O> {
   defaults: O;
-  Options: (p: { value: O; onChange: (v: O) => void }) => ReactNode;
+  /** Settings panel. `files` are the images added so far (for live previews). */
+  Options: (p: { value: O; onChange: (v: O) => void; files: File[] }) => ReactNode;
   job: (o: O) => ImageJob;
   /** Added to output file names, e.g. "-compressed". */
   suffix?: string;
@@ -474,6 +477,224 @@ const removeMetadata: ImageToolConfig<Record<string, never>> = {
   ),
 };
 
+// ---------- HEIC to JPG ----------
+const heicToJpg: ImageToolConfig<{ quality: number }> = {
+  defaults: { quality: 0.9 },
+  action: "Convert",
+  job: (o) => ({ format: "image/jpeg", quality: o.quality }),
+  Options: ({ value: o, onChange }) => (
+    <>
+      <Section title="JPG quality" hint="90% looks the same as the original photo and is about half the size of the HEIC file.">
+        <QualitySlider value={o.quality} onChange={(quality) => onChange({ quality })} />
+      </Section>
+      <Section
+        title="What you get"
+        hint="A JPG that opens on every phone, computer and website. The photo is turned the right way up, and its location and camera data are left out."
+      />
+    </>
+  ),
+};
+
+// ---------- Add watermark ----------
+interface WatermarkOpts {
+  kind: "text" | "logo";
+  text: string;
+  color: string;
+  opacity: number;
+  size: number;
+  position: Exclude<MarkPosition, "tile">;
+  tile: boolean;
+  angle: number;
+  logo: File | null;
+}
+
+const toWatermark = (o: WatermarkOpts): Watermark => ({
+  kind: o.kind,
+  text: o.text,
+  color: o.color,
+  opacity: o.opacity,
+  size: o.size,
+  position: o.tile ? "tile" : o.position,
+  angle: o.angle,
+  logo: o.kind === "logo" ? o.logo : null,
+});
+
+/** The first image with the current watermark, drawn with the same code as the export. */
+function WatermarkPreview({ file, wm }: { file?: File; wm: Watermark }) {
+  const base = useRef<HTMLCanvasElement | null>(null);
+  const view = useRef<HTMLCanvasElement>(null);
+  const [ready, setReady] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    base.current = null;
+    if (file)
+      fileToCanvas(file, 640)
+        .then((c) => {
+          if (!alive) return;
+          base.current = c;
+          setReady((n) => n + 1);
+        })
+        .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [file]);
+
+  useEffect(() => {
+    const src = base.current;
+    const out = view.current;
+    if (!src || !out) return;
+    out.width = src.width;
+    out.height = src.height;
+    out.getContext("2d")!.drawImage(src, 0, 0);
+    drawWatermark(out, wm).catch(() => {});
+  }, [wm, ready]);
+
+  if (!file) return null;
+  return (
+    <div className="grid place-items-center overflow-hidden rounded-lg border border-border bg-[conic-gradient(#2a2933_25%,#1c1b22_0_50%,#2a2933_0_75%,#1c1b22_0)] bg-[length:16px_16px]">
+      <canvas ref={view} aria-label="Preview of the watermark on your first image" className="max-h-64 max-w-full" />
+    </div>
+  );
+}
+
+const POSITIONS: Exclude<MarkPosition, "tile">[] = ["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"];
+const POSITION_NAMES: Record<string, string> = { t: "top", m: "middle", b: "bottom", l: "left", c: "centre", r: "right" };
+
+function WatermarkOptions({ value: o, onChange, files }: { value: WatermarkOpts; onChange: (v: WatermarkOpts) => void; files: File[] }) {
+  const logoInput = useRef<HTMLInputElement>(null);
+  const [logoUrl, setLogoUrl] = useState("");
+  useEffect(() => {
+    if (!o.logo) return setLogoUrl("");
+    const u = URL.createObjectURL(o.logo);
+    setLogoUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [o.logo]);
+  const wm = toWatermark(o);
+
+  return (
+    <>
+      <Section title="Preview" hint={files.length > 1 ? `Showing your first image. The same mark goes on all ${files.length}.` : undefined}>
+        <WatermarkPreview file={files[0]} wm={wm} />
+      </Section>
+      <Section title="Watermark">
+        <Segmented
+          label="Watermark type"
+          value={o.kind}
+          options={[
+            { value: "text", label: "Text" },
+            { value: "logo", label: "Logo" },
+          ]}
+          onChange={(kind) => onChange({ ...o, kind })}
+        />
+        {o.kind === "text" ? (
+          <div className="flex items-end gap-3">
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Label htmlFor="wm-text" className="text-xs text-muted-foreground">
+                Text
+              </Label>
+              <Input id="wm-text" value={o.text} maxLength={80} onChange={(e) => onChange({ ...o, text: e.target.value })} />
+            </div>
+            <input
+              type="color"
+              aria-label="Text colour"
+              value={o.color}
+              onChange={(e) => onChange({ ...o, color: e.target.value })}
+              className="size-11 cursor-pointer rounded-md border border-border bg-transparent"
+            />
+          </div>
+        ) : (
+          <div className="flex items-center gap-3">
+            <input
+              ref={logoInput}
+              type="file"
+              accept="image/png,image/webp,image/jpeg,image/svg+xml"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onChange({ ...o, logo: f });
+                e.target.value = "";
+              }}
+            />
+            <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-[conic-gradient(#2a2933_25%,#1c1b22_0_50%,#2a2933_0_75%,#1c1b22_0)] bg-[length:10px_10px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {logoUrl ? <img src={logoUrl} alt="" className="max-h-full max-w-full object-contain" /> : null}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-sm font-medium">{o.logo ? o.logo.name : "No logo yet"}</span>
+              <span className="text-xs text-muted-foreground">A PNG with a transparent background works best.</span>
+            </span>
+            <button type="button" onClick={() => logoInput.current?.click()} className="h-9 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted">
+              {o.logo ? "Change" : "Choose logo"}
+            </button>
+          </div>
+        )}
+      </Section>
+      <Section title="Size and opacity">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">Size</span>
+            <Value>{Math.round(o.size * 100)}% of width</Value>
+          </div>
+          <Slider aria-label="Size" min={5} max={80} step={1} value={[Math.round(o.size * 100)]} onValueChange={([v]) => onChange({ ...o, size: v / 100 })} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">Opacity</span>
+            <Value>{Math.round(o.opacity * 100)}%</Value>
+          </div>
+          <Slider aria-label="Opacity" min={10} max={100} step={1} value={[Math.round(o.opacity * 100)]} onValueChange={([v]) => onChange({ ...o, opacity: v / 100 })} />
+        </div>
+      </Section>
+      <Section title="Position">
+        <SwitchRow
+          id="wm-tile"
+          label="Repeat across the image"
+          hint="A diagonal pattern that is hard to crop out"
+          checked={o.tile}
+          onChange={(tile) => onChange({ ...o, tile, size: tile && o.size > 0.3 ? 0.2 : o.size })}
+        />
+        {o.tile ? (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-medium">Angle</span>
+              <Value>{o.angle}°</Value>
+            </div>
+            <Slider aria-label="Angle" min={-60} max={60} step={5} value={[o.angle]} onValueChange={([angle]) => onChange({ ...o, angle })} />
+          </div>
+        ) : (
+          <div className="grid w-36 grid-cols-3 gap-1.5" role="group" aria-label="Watermark position">
+            {POSITIONS.map((p) => {
+              const on = o.position === p;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  aria-label={`${POSITION_NAMES[p[0]]} ${POSITION_NAMES[p[1]]}`}
+                  aria-pressed={on}
+                  onClick={() => onChange({ ...o, position: p })}
+                  className={cn("size-11 rounded-md border", on ? "border-primary bg-primary shadow-[0_0_14px_var(--glow)]" : "border-border bg-muted hover:bg-border")}
+                />
+              );
+            })}
+          </div>
+        )}
+      </Section>
+    </>
+  );
+}
+
+const watermark: ImageToolConfig<WatermarkOpts> = {
+  defaults: { kind: "text", text: "© Your name", color: "#ffffff", opacity: 0.6, size: 0.3, position: "br", tile: false, angle: -30, logo: null },
+  action: "Watermark",
+  suffix: "-watermarked",
+  job: (o) => ({ format: "same", quality: 0.92, watermark: toWatermark(o) }),
+  Options: WatermarkOptions,
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const IMAGE_TOOLS: Record<string, ImageToolConfig<any>> = {
   "compress-image": compress,
@@ -485,4 +706,6 @@ export const IMAGE_TOOLS: Record<string, ImageToolConfig<any>> = {
   "svg-to-png": svgToPng,
   "rotate-image": rotate,
   "remove-metadata": removeMetadata,
+  "heic-to-jpg": heicToJpg,
+  "add-watermark": watermark,
 };

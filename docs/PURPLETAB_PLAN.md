@@ -63,11 +63,11 @@ Estimates assume one developer full time.
 **Phase 1: Launch with 12 live tools (2 weeks)**
 Compress, Resize, Crop, Convert to JPG, Convert to PNG, Convert to WebP, SVG to PNG, Rotate & flip, Remove metadata, Image to Base64, Theme Studio, and Icon Refactor.
 
-**Phase 2: 9 more tools (about 3 weeks)**
-HEIC to JPG, Image to PDF, Adjust quality, Add watermark, Add border, Blur & pixelate, Social media sizes, Color palette, SVG optimizer.
+**Phase 2: done (30 November 2026)**
+Pixel Profile Maker, HEIC to JPG (and HEIC in every image tool), Image to PDF, Add watermark, Blur & pixelate, Remove background (by colour, no AI), Social media sizes and Color palette. Also: About and Contact pages, share images, how-to/About/FAQ on every tool, offline install (PWA) and recently used tools.
 
-**Phase 3: Heavier features (3–4 weeks)**
-Upscale and Remove background (AI, in the browser), Collage, WebP/AVIF WASM encoders for Safari, offline install (PWA), more languages.
+**Still planned**
+Adjust quality, Add border, SVG optimizer, Collage, Upscale (AI), an optional AI "Photo mode" for Remove background, WebP/AVIF WASM encoders for Safari, more languages (for example Bahasa Melayu), and for Pixel Profile Maker: photo to pixel art, an avatar builder, 64 × 64, SVG and GIF export.
 
 ## Team split (after Phase 0)
 

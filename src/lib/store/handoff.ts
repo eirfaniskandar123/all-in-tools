@@ -16,3 +16,19 @@ export function readHandoff(): File[] {
 export function clearHandoff() {
   pending = { files: [], at: 0 };
 }
+
+/** A colour sent to Theme Studio ("Use in Theme Studio" in Color palette). In memory only, read once. */
+let themeSeed: { hex: string; at: number } | null = null;
+
+export function setThemeSeed(hex: string) {
+  themeSeed = { hex, at: Date.now() };
+}
+
+export function takeThemeSeed(): string | null {
+  const s = themeSeed && Date.now() - themeSeed.at < 15000 ? themeSeed.hex : null;
+  return s;
+}
+
+export function clearThemeSeed() {
+  themeSeed = null;
+}

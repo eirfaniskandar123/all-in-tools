@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, ImageIcon, Sparkles, UploadCloud, XCircle 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { formatBytes, loadSource } from "@/lib/icon-refactor/render";
+import { clearHandoff, readHandoff } from "@/lib/store/handoff";
 import type { Source } from "@/lib/icon-refactor/types";
 import { Button, Card, checker, cx } from "../ui";
 
@@ -64,6 +65,19 @@ export function UploadStep({
   const [recent, setRecent] = useState<Recent[]>([]);
 
   useEffect(() => setRecent(readRecent()), []);
+
+  // An image handed over from another tool (for example Pixel Profile Maker).
+  const took = useRef(false);
+  useEffect(() => {
+    if (took.current) return;
+    took.current = true;
+    const handed = readHandoff();
+    if (handed.length) {
+      clearHandoff();
+      handle(handed[0], handed[0].name);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handle(file: Blob, name: string, remember = true) {
     setError(null);

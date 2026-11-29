@@ -1,15 +1,8 @@
-import type { Metadata } from "next";
 import { Base64Tool } from "@/components/tool/Base64Tool";
 import { ToolPage } from "@/components/tool/ToolPage";
-import { getTool } from "@/tools/registry";
+import { toolMetadata } from "@/lib/seo";
 
-const tool = getTool("image-to-base64")!;
-
-export const metadata: Metadata = {
-  title: tool.title,
-  description: tool.description,
-  alternates: { canonical: "/image-to-base64" },
-};
+export const metadata = toolMetadata("image-to-base64");
 
 export default function Page() {
   return (

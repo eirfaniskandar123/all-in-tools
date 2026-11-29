@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 
 export const metadata: Metadata = {
@@ -35,6 +36,10 @@ export default function Privacy() {
             Remove metadata reads the hidden data in your photos (such as GPS location) only to show it to you on your screen. It is
             not stored or sent anywhere.
           </li>
+          <li>
+            iPhone photos (HEIC) are decoded by a converter that is part of PurpleTab and runs in your browser. Remove background,
+            Color palette, Blur &amp; pixelate, Image to PDF and the other tools work the same way: on your device only.
+          </li>
         </ul>
       </section>
 
@@ -47,9 +52,20 @@ export default function Privacy() {
           <li>
             <strong>Theme Studio</strong> keeps the themes you save (name, colours, radius and font).
           </li>
+          <li>
+            <strong>Pixel Profile Maker</strong> keeps your current drawing and recently used colours, so you can continue later.
+          </li>
+          <li>
+            The home page remembers the <strong>tools you used recently</strong> (just their names), so you can open them again
+            quickly. You can clear this list on the home page.
+          </li>
+          <li>
+            For <strong>offline use</strong> and the installable app, your browser keeps a copy of PurpleTab&apos;s own pages, code and
+            icons. Your images are never part of this copy.
+          </li>
         </ul>
         <p>
-          Both use your browser&apos;s local storage. This data stays on your device and is never sent to us. You can remove it at any
+          All of this uses your browser&apos;s storage. This data stays on your device and is never sent to us. You can remove it at any
           time by clearing this site&apos;s data in your browser settings.
         </p>
       </section>
@@ -146,8 +162,8 @@ export default function Privacy() {
       <section>
         <h2>8. Changes and contact</h2>
         <p>
-          If this policy changes, the &quot;Last updated&quot; date above will change. Questions can be raised with the PurpleTab team
-          through the project repository on GitHub.
+          If this policy changes, the &quot;Last updated&quot; date above will change. Questions are welcome through the{" "}
+          <Link href="/contact">Contact</Link> page.
         </p>
       </section>
     </LegalPage>

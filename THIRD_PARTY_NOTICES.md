@@ -14,6 +14,10 @@ PurpleTab ships with the following runtime dependencies. Each is used under its 
 | [culori](https://github.com/Evercoder/culori) | MIT | Colour maths (OKLCH, contrast) in Theme Studio |
 | [exifr](https://github.com/MikeKovarik/exifr) | MIT | Reading photo metadata in Remove metadata |
 | [@vercel/analytics](https://github.com/vercel/analytics) | MIT | Cookieless visitor statistics |
+| [pdf-lib](https://github.com/Hopding/pdf-lib) | MIT | Creating PDFs in Image to PDF |
+| [heic-to](https://github.com/hoppergee/heic-to), which bundles [libheif](https://github.com/strukturag/libheif) and [libde265](https://github.com/strukturag/libde265) | **LGPL-3.0** | Opening iPhone (HEIC) photos in browsers that can't open them natively |
+
+**About the LGPL-3.0 component.** heic-to is not linked into PurpleTab's own code. It is loaded as a separate, unmodified JavaScript file only when someone adds a HEIC photo, so it can be replaced with another version. Its source code and licence are available from the links above. The rest of PurpleTab stays under the MIT License.
 
 Fonts: [Geist and Geist Mono](https://github.com/vercel/geist-font) (SIL Open Font License 1.1), self-hosted through `next/font`.
 
@@ -21,6 +25,6 @@ Third-party services loaded at runtime (not bundled): **Google AdSense** (advert
 
 Build and test only (not shipped to users): TypeScript (Apache-2.0), Tailwind CSS (MIT), PostCSS (MIT), ESLint (MIT), Vitest (MIT), Playwright (Apache-2.0).
 
-The PurpleTab round-table logo and the sample logo (`public/samples/sample-logo.svg`) are original artwork for this project, covered by the project's MIT License.
+The PurpleTab round-table logo, the sample logo (`public/samples/sample-logo.svg`) and the ten Pixel Profile Maker characters (`src/lib/pixel/templates.ts`) are original artwork for this project, covered by the project's MIT License.
 
-Names such as Apple, iOS, Xcode, Android, Google Play, Tailwind CSS, Bootstrap, shadcn/ui, Flutter, SwiftUI and Jetpack Compose are trademarks of their respective owners. They are used only to describe compatibility. PurpleTab is not affiliated with or endorsed by them.
+Names such as Apple, iPhone, iOS, Xcode, Android, Instagram, Facebook, X, YouTube, LinkedIn, TikTok, Pinterest, WhatsApp, Discord, Google Play, Tailwind CSS, Bootstrap, shadcn/ui, Flutter, SwiftUI and Jetpack Compose are trademarks of their respective owners. They are used only to describe compatibility. PurpleTab is not affiliated with or endorsed by them.

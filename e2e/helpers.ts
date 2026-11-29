@@ -59,3 +59,22 @@ export function jpegWithExif(jpeg: Buffer, make: string): Buffer {
   marker.writeUInt16BE(payload.length + 2, 2);
   return Buffer.concat([jpeg.subarray(0, 2), marker, payload, jpeg.subarray(2)]);
 }
+
+/** An opaque PNG: a plain background with a solid box in the middle (for background removal and palettes). */
+export function pngWithBox(name: string, w = 400, h = 300, bg = [255, 255, 255], box = [220, 30, 60]) {
+  const rgba = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const inside = x > w * 0.3 && x < w * 0.7 && y > h * 0.3 && y < h * 0.7;
+      const c = inside ? box : bg;
+      rgba.set([c[0], c[1], c[2], 255], (y * w + x) * 4);
+    }
+  }
+  return { name, mimeType: "image/png", buffer: Buffer.from(UPNG.encode([rgba.buffer], w, h, 0)) };
+}
+
+/** Decode a downloaded PNG into width, height and RGBA bytes. */
+export function readPng(buf: Buffer) {
+  const img = UPNG.decode(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
+  return { width: img.width, height: img.height, rgba: new Uint8Array(UPNG.toRGBA8(img)[0]) };
+}

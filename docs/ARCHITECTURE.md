@@ -8,14 +8,16 @@ PurpleTab is a statically built Next.js app. There is no server code: every tool
 | --- | --- |
 | `/` | Home: drop zone ("What do you want to do?"), searchable tool library with category tabs |
 | `/[tool]` | Every standard image tool, generated from the registry at build time (`generateStaticParams`, `dynamicParams = false`) |
-| `/icon-refactor`, `/theme-studio`, `/image-to-base64` | Tools with their own screens (`kind: "custom"` in the registry) |
-| `/privacy`, `/terms`, `/sitemap.xml`, `/robots.txt` | Legal and search |
+| `/icon-refactor`, `/theme-studio`, `/image-to-base64`, `/pixel-profile-maker`, `/image-to-pdf`, `/blur-image`, `/remove-background`, `/color-palette`, `/social-media-sizes` | Tools with their own screens (`kind: "custom"` in the registry) |
+| `/about`, `/contact`, `/privacy`, `/terms` | About, contact and legal pages |
+| `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/og/[slug]` | Search, the installable-app manifest, and 1200 × 630 share images (one per tool, built at deploy time with `next/og`) |
+| `/offline` | Shown by the service worker when a page that was never opened can't load offline |
 
 `src/app/layout.tsx` adds the navbar, footer, Geist fonts (self-hosted via `next/font`), the AdSense tag and Vercel Web Analytics, and sets `<html class="dark">`.
 
 ## The tool registry
 
-`src/tools/registry.ts` lists all 24 tools with their slug, name, category, icon, status (`live` or `soon`), badge, accepted file types, page title and description, how-to steps, FAQ and "Continue with" suggestions. The home library, mega menu, mobile menu, footer, sitemap and tool pages are all built from `TOOLS`, which holds only live tools, so a new tool shows up everywhere at once. Planned tools stay in `PLANNED_TOOLS` and are not shown or routed until their status becomes `live`. Motion rules and classes are described in [MOTION.md](MOTION.md).
+`src/tools/registry.ts` lists all 25 tools (20 live, 5 planned) with their slug, name, category, icon, status (`live` or `soon`), badge, accepted file types, page title and description, how-to steps, an About text (`details`), FAQ and "Continue with" suggestions. `ToolInfo` in `src/components/tool/ToolPage.tsx` renders the how-to, About and FAQ plus HowTo/FAQ structured data. The home library, mega menu, mobile menu, footer, sitemap and tool pages are all built from `TOOLS`, which holds only live tools, so a new tool shows up everywhere at once. Planned tools stay in `PLANNED_TOOLS` and are not shown or routed until their status becomes `live`. Motion rules and classes are described in [MOTION.md](MOTION.md).
 
 ## Standard image tools
 
@@ -60,6 +62,27 @@ Each tool turns its settings into one `ImageJob` (`src/lib/image/types.ts`):
 ### Remove metadata
 
 Before processing, `exifr` reads only privacy-relevant blocks (EXIF, GPS, XMP, IPTC; not PNG/JPEG headers or colour profiles) to show what each photo contains. Re-encoding through canvas writes no metadata, and the EXIF rotation is applied to the pixels first. The browser test checks a JPEG with an EXIF camera make comes out without it.
+
+## Tools with their own screens
+
+| Tool | Component | Logic (unit-tested) |
+| --- | --- | --- |
+| Pixel Profile Maker | `PixelMaker.tsx` | `src/lib/pixel/editor.ts` (paint, mirror, fill, line, resample), `templates.ts` (10 characters, palettes). Draft in localStorage |
+| Image to PDF | `ImageToPdf.tsx` | `src/lib/pdf/layout.ts` (page size, orientation, margins); PDFs are written with pdf-lib, loaded on demand |
+| Blur & pixelate | `BlurTool.tsx` | `src/lib/image/obscure.ts` (scale down and up, no canvas `filter`, so it works in every browser) |
+| Remove background | `RemoveBgTool.tsx` | `src/lib/image/background.ts` (border colour detection, flood fill with tolerance, soft edges, de-tinting) |
+| Color palette | `PaletteTool.tsx` | `src/lib/image/palette.ts` (k-means in OKLab, CSS/Tailwind/SCSS/JSON export). "Use in Theme Studio" passes the colour with `setThemeSeed` |
+| Social media sizes | `SocialSizesTool.tsx` | `src/lib/image/social.ts` (presets, cover and contain maths) |
+
+One-image tools share `useSingleImage`, `ImageIntake`, `FileBar` and `ContinueWith` from `SingleImage.tsx`. Add watermark and HEIC to JPG use the standard shell; the watermark is a pipeline step (`drawWatermark`) that also draws the live preview.
+
+## iPhone photos (HEIC)
+
+`decode()` in `src/lib/image/decode.ts` tries the browser first (Safari opens HEIC natively), then loads `heic-to/csp` on demand. That build needs no `eval` or WebAssembly, so the CSP did not need loosening. `fileType()` recognises HEIC by extension too, because Windows and Android often report an empty type. `inspect()` makes a small JPG preview for thumbnails.
+
+## Offline and install (PWA)
+
+`src/app/manifest.ts` and `public/icons/` make the site installable. `public/sw.js` (registered by `InstallApp` in the footer, production only) caches PurpleTab's own pages network-first and `/_next/static` files cache-first. It ignores other origins (ads, analytics) and never sees user images, which are never fetched. `/sw.js` is served with `no-cache` so updates arrive straight away. Recently used tools are kept in localStorage (`src/lib/store/recent.ts`).
 
 ## Theme Studio
 
