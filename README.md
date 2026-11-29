@@ -112,7 +112,7 @@ docs/                   Documentation (see below)
 
 Publisher ID: `ca-pub-8626316840788846`. Already in the code:
 
-- the `<meta name="google-adsense-account">` tag and the AdSense script (`src/app/layout.tsx`, configured in `src/lib/ads.ts`)
+- the `<meta name="google-adsense-account">` tag and the AdSense `<script async>` snippet in `<head>` (`src/app/layout.tsx`, configured in `src/lib/ads.ts`)
 - `public/ads.txt`: `google.com, pub-8626316840788846, DIRECT, f08c47fec0942fa0`
 - two fixed, labelled ad spots (`src/components/AdSlot.tsx`): below the code snippets on the Export step, and above the footer on every page. **They stay hidden until their ad unit IDs are set.**
 - the CSP allows Google's ad domains, and the Privacy Policy and Terms describe the advertising

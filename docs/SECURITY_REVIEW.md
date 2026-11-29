@@ -69,7 +69,7 @@ Recent files (max 5, each under 1.5 MB) are stored in `localStorage` on the user
 
 | Item | Result |
 | --- | --- |
-| Scripts | Only `pagead2.googlesyndication.com` (AdSense, publisher `ca-pub-8626316840788846`), loaded `afterInteractive` with `crossorigin="anonymous"` |
+| Scripts | Only `pagead2.googlesyndication.com` (AdSense, publisher `ca-pub-8626316840788846`), as an `async` script in `<head>` with `crossorigin="anonymous"` |
 | CSP | `script-src`, `connect-src` and `frame-src` were extended with Google ad domains only (`*.googlesyndication.com`, `*.google.com`, `*.gstatic.com`, `*.doubleclick.net`, `*.adtrafficquality.google`, `www.googletagservices.com`), and `img-src` with `https:` (ad creatives). `object-src 'none'`, `frame-ancestors 'none'`, `base-uri` and `form-action` are unchanged |
 | COOP | `same-origin` → `same-origin-allow-popups`, so ad clicks can open a new tab |
 | Image privacy | Unchanged. Ads run in cross-origin iframes and cannot read page memory, canvases or `blob:` URLs |
