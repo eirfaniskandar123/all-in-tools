@@ -1,135 +1,79 @@
-"use client";
-
+import { Check, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { AdSlot } from "@/components/AdSlot";
-import { Header, HelpPanel } from "@/components/Header";
-import { EditStep } from "@/components/steps/EditStep";
-import { ExportStep } from "@/components/steps/ExportStep";
-import { PlacementStep } from "@/components/steps/PlacementStep";
-import { UploadStep } from "@/components/steps/UploadStep";
-import { DEFAULT_EXPORT, planFiles } from "@/lib/export";
-import { CUSTOM_ID, resolvePresets } from "@/lib/presets";
-import { DEFAULT_EDIT } from "@/lib/render";
-import type { EditSettings, ExportSettings, Size, Source } from "@/lib/types";
+import { HomeDrop } from "@/components/home/HomeDrop";
+import { ToolLibrary } from "@/components/home/ToolLibrary";
+import { Button } from "@/components/ui/button";
+import { TOOLS } from "@/tools/registry";
+
+const POINTS = ["Files stay on your device", "Batch up to 50 images", "No sign-up, no watermark"];
+
+const STEPS = [
+  { n: "01", title: "Pick a tool", text: "One tool does one job, so there is nothing to learn. Hover a category or search." },
+  { n: "02", title: "Drop your files", text: "Sensible defaults are already set. Change only what you need." },
+  { n: "03", title: "Download or continue", text: "Get one file or a ZIP, or send the result straight into the next tool." },
+];
 
 export default function Home() {
-  const [step, setStep] = useState(0);
-  const [help, setHelp] = useState(false);
-  const [source, setSource] = useState<Source | null>(null);
-  const [selected, setSelected] = useState<string[]>(["tab-bar", "favicon"]);
-  const [focused, setFocused] = useState("tab-bar");
-  const [customSizes, setCustomSizes] = useState<Size[]>([]);
-  const [exp, setExp] = useState<ExportSettings>(DEFAULT_EXPORT);
-
-  // Edit settings with undo/redo. Rapid changes (slider drags) are merged into one history entry.
-  const [hist, setHist] = useState<{ stack: EditSettings[]; i: number }>({ stack: [DEFAULT_EDIT], i: 0 });
-  const lastEdit = useRef(0);
-  const edit = hist.stack[hist.i];
-  const updateEdit = useCallback((patch: Partial<EditSettings>) => {
-    const now = Date.now();
-    const merge = now - lastEdit.current < 600;
-    lastEdit.current = now;
-    setHist((h) => {
-      const next = { ...h.stack[h.i], ...patch };
-      const keep = h.stack.slice(0, merge && h.i > 0 ? h.i : h.i + 1);
-      return { stack: [...keep, next].slice(-100), i: Math.min(keep.length, 99) };
-    });
-  }, []);
-
-  const presets = useMemo(() => resolvePresets(selected, customSizes), [selected, customSizes]);
-  const fileCount = useMemo(() => planFiles(presets, exp, false).length, [presets, exp]);
-  const maxStep = !source ? 0 : presets.length ? 3 : 1;
-
-  const go = (s: number) => {
-    setStep(Math.min(s, maxStep));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const toggle = (id: string) =>
-    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-
-  const setSizes = (sizes: Size[]) => {
-    setCustomSizes(sizes);
-    if (sizes.length && !selected.includes(CUSTOM_ID)) setSelected((s) => [...s, CUSTOM_ID]);
-  };
-
   return (
-    <div className="min-h-screen">
-      <Header step={step} maxStep={maxStep} onStep={go} onHelp={() => setHelp(true)} />
-      <HelpPanel open={help} onClose={() => setHelp(false)} />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        {step === 0 && (
-          <UploadStep
-            source={source}
-            onSource={(s) => {
-              setSource(s);
-              setHist({ stack: [DEFAULT_EDIT], i: 0 });
-            }}
-            onNext={() => go(1)}
-          />
-        )}
-        {step === 1 && source && (
-          <PlacementStep
-            source={source}
-            edit={edit}
-            exp={exp}
-            selected={selected}
-            onToggle={toggle}
-            focused={focused}
-            onFocus={setFocused}
-            customSizes={customSizes}
-            onCustomSizes={setSizes}
-            fileCount={fileCount}
-            onBack={() => go(0)}
-            onNext={() => go(2)}
-          />
-        )}
-        {step === 2 && source && (
-          <EditStep
-            source={source}
-            edit={edit}
-            presets={presets}
-            onEdit={updateEdit}
-            onReset={() => updateEdit(DEFAULT_EDIT)}
-            canUndo={hist.i > 0}
-            canRedo={hist.i < hist.stack.length - 1}
-            onUndo={() => {
-              lastEdit.current = 0;
-              setHist((h) => ({ ...h, i: Math.max(0, h.i - 1) }));
-            }}
-            onRedo={() => {
-              lastEdit.current = 0;
-              setHist((h) => ({ ...h, i: Math.min(h.stack.length - 1, h.i + 1) }));
-            }}
-            onBack={() => go(1)}
-            onNext={() => go(3)}
-          />
-        )}
-        {step === 3 && source && (
-          <ExportStep
-            source={source}
-            edit={edit}
-            presets={presets}
-            exp={exp}
-            onExp={(p) => setExp((e) => ({ ...e, ...p }))}
-            customSizes={customSizes}
-            onCustomSizes={setSizes}
-            onBack={() => go(2)}
-          />
-        )}
-      </main>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <AdSlot id="footer" className="mt-16" />
-      </div>
-      <footer className="mx-auto flex max-w-7xl flex-col items-center gap-2 px-6 pb-10 pt-4 text-center text-xs text-slate-400">
-        <p>Icon Refactor · All-in Tools · Runs entirely in your browser. Images are never uploaded.</p>
-        <nav className="flex gap-4">
-          <Link href="/terms" className="hover:text-slate-700 hover:underline">Terms of Use</Link>
-          <Link href="/privacy" className="hover:text-slate-700 hover:underline">Privacy Policy</Link>
-          <span>MIT License</span>
-        </nav>
-      </footer>
-    </div>
+    <>
+      <section className="relative overflow-hidden">
+        <div aria-hidden="true" className="glow-top" />
+        <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-12 px-4 pb-16 pt-16 sm:px-6 sm:pt-20">
+          <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-6">
+            <span className="self-start rounded-full bg-accent px-3 py-1 text-[13px] font-medium text-accent-foreground ring-1 ring-primary/40">
+              Free · runs in your browser · no sign-up
+            </span>
+            <h1 className="text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">Every image tool you need, in one tab.</h1>
+            <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
+              Compress, resize, convert and clean images in a few clicks, make app icons, and build colour themes for your code. Your files
+              never leave your device.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link href="#tools">Browse {TOOLS.length} tools</Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href="/theme-studio">Try Theme Studio</Link>
+              </Button>
+            </div>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              {POINTS.map((p) => (
+                <li key={p} className="flex items-center gap-2">
+                  <Check aria-hidden="true" className="size-4 text-primary" strokeWidth={2.5} />
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="glow-ring min-w-0 flex-[1_1_420px] rounded-2xl border border-border bg-card p-5">
+            <HomeDrop />
+          </div>
+        </div>
+      </section>
+
+      <ToolLibrary />
+
+      <section className="border-y border-border bg-surface">
+        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6">
+          <h2 className="text-3xl font-semibold tracking-tight">Three steps, every tool</h2>
+          <ol className="grid gap-4 md:grid-cols-3">
+            {STEPS.map((s) => (
+              <li key={s.n} className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-6">
+                <span className="font-mono text-[13px] font-medium text-primary">{s.n}</span>
+                <span className="text-lg font-semibold">{s.title}</span>
+                <span className="text-sm leading-relaxed text-muted-foreground">{s.text}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="flex flex-wrap items-center gap-4 rounded-xl bg-accent px-6 py-5 text-accent-foreground ring-1 ring-primary/30">
+            <ShieldCheck aria-hidden="true" className="size-6 shrink-0" />
+            <span className="flex-[1_1_300px]">
+              <strong className="font-semibold">Private by design.</strong> Every tool runs in your browser. Your images are never uploaded,
+              stored or shared.
+            </span>
+          </p>
+        </div>
+      </section>
+    </>
   );
 }

@@ -1,35 +1,34 @@
-# Icon Refactor
+# PurpleTab
 
-**One image in, icons for every placement out.**
+**Every image tool you need, in one tab.**
 
-Icon Refactor turns a single logo or image into ready-to-use icons for iOS tab bars, iOS and Android app icons, favicons, toolbars, notifications and avatars. Each placement knows its own sizes, safe zone and rules. It also includes three features from the **Image All-in** proposal: **format convert**, **compression** and **custom sizes**.
+PurpleTab is a free library of simple tools in the style of iLovePDF: compress, resize, crop, convert and clean images, make app icons and favicons, and build colour themes for your code. Every tool runs in the browser, so files never leave the visitor's device.
 
-Everything runs in the browser. Images are never uploaded to a server.
-
-Part of the **All-in Tools** project.
-
-| Upload | Placement |
+| Home | Mega menu |
 | --- | --- |
-| ![Upload](docs/screenshots/1-upload.png) | ![Placement](docs/screenshots/2-placement.png) |
-| **Edit** | **Export** |
-| ![Edit](docs/screenshots/3-edit.png) | ![Export](docs/screenshots/4-export.png) |
+| ![Home](docs/screenshots/home.png) | ![Mega menu](docs/screenshots/mega-menu.png) |
+| **A tool** | **Theme Studio** |
+| ![Compress image](docs/screenshots/tool.png) | ![Theme Studio](docs/screenshots/theme-studio.png) |
 
----
+## Tools
 
-## Features
+12 tools are live. 12 more are listed as "Soon" and are planned in [docs/PURPLETAB_PLAN.md](docs/PURPLETAB_PLAN.md).
 
-| Step | What you can do |
-| --- | --- |
-| **1 · Upload** | Drag and drop or browse for a PNG, JPG, SVG or WebP. It warns you if the image is too small (under 512 px) or not square. You can reopen recent files or try a sample logo. |
-| **2 · Placement** | Pick one or more of 7 presets plus **Custom size**. Each card previews your icon. The side panel shows that preset's sizes, safe zone, mask, colour rule and formats. |
-| **3 · Edit** | Fit or fill, zoom, drag to move, padding, corner radius, background colour and monochrome tint. You get live previews in a tab bar, a phone home screen and a browser tab, plus automatic checks (upscaling, no transparency, thin lines, low contrast). Undo, redo and reset are available. |
-| **4 · Export** | Pick formats (PNG, WebP, SVG, ICO, AVIF) and a compression quality, and optionally set a **target max KB per file**. Add extra sizes and choose a file-naming pattern. The table lists every output file, and a size report shows the savings. You get code snippets for **HTML, Android XML and iOS Contents.json**, and **Download ZIP** gives you one folder per platform. |
+| Category | Live | Soon |
+| --- | --- | --- |
+| **Optimize** | Compress image · Resize image · Crop image | Adjust quality · Upscale image |
+| **Convert** | Convert to JPG · Convert to PNG · Convert to WebP · SVG to PNG | HEIC to JPG · Image to PDF |
+| **Edit** | Rotate & flip · Remove metadata | Add watermark · Add border · Blur & pixelate · Remove background |
+| **Create** | Icon Refactor | Social media sizes · Collage · Color palette |
+| **Code** | Theme Studio · Image to Base64 | SVG optimizer |
 
-Features tagged **from Image All-in** in the UI come from the Image All-in proposal.
+Every image tool handles up to 50 files at once, shows a before/after comparison, downloads one file or a ZIP, and can pass its results straight to the next tool ("Continue with").
+
+**Theme Studio** builds one colour theme and exports it for **Tailwind v4, Tailwind v3, Bootstrap 5 (SCSS or CSS), shadcn/ui, CSS variables, SCSS, design tokens (JSON), Flutter, SwiftUI, Jetpack Compose and Android XML**. See [docs/THEME_STUDIO.md](docs/THEME_STUDIO.md).
 
 ## Quick start
 
-Requirements: Node.js 20 or newer, and npm.
+Requirements: Node.js 20 or newer.
 
 ```bash
 npm install
@@ -41,71 +40,59 @@ npm run dev
 
 Open http://localhost:3000.
 
-Production build:
-
-```bash
-npm run build
-```
-
-```bash
-npm start
-```
-
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | Start the dev server with hot reload |
-| `npm run build` | Create a production build (static page) |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Production build (every page is static) |
 | `npm start` | Serve the production build on port 3000 |
-| `npm run lint` | Run ESLint |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:e2e` | Browser tests (Playwright) against the production build on port 3100. Run `npm run build` first. |
 
-> AVIF export is enabled automatically in browsers that can encode AVIF from a canvas (most cannot yet).
+Browser tests download Playwright's Chromium the first time (`npx playwright install chromium`). To use the Google Chrome you already have instead, set `PW_CHANNEL=chrome`.
 
-### Deploy
-
-The app is one static page with no server code or environment variables. To deploy, import the repository into Vercel (or any Next.js host) and use the default settings.
+GitHub Actions runs lint, type check, unit tests, build and browser tests on every pull request (`.github/workflows/ci.yml`).
 
 ## Project structure
 
 ```
 src/
-  app/
-    page.tsx            Wizard state: steps, selection, edit history, export settings
-    layout.tsx          HTML shell and metadata
-    globals.css         Tailwind and a few custom styles (slider, squircle)
+  app/                    pages: home, /[tool] (standard image tools), icon-refactor, theme-studio,
+                          image-to-base64, privacy, terms, sitemap, robots, icons
   components/
-    Header.tsx          Logo, step indicator, help panel
-    IconImage.tsx       Renders an icon exactly as it will be exported
-    ui.tsx              Buttons, cards, sliders, toggles, "from Image All-in" tag
-    steps/
-      UploadStep.tsx
-      PlacementStep.tsx
-      EditStep.tsx
-      ExportStep.tsx
-  lib/                  Framework-free core (no React). This is the future npm library.
-    types.ts            Shared types
-    presets.ts          Placement presets: sizes, safe zones, rules, output paths
-    render.ts           Image loading, drawing and quality checks
-    encode.ts           PNG/WebP/AVIF encoding, target-size search, ICO packing
-    export.ts           File plan, generation, code snippets, ZIP
-public/samples/         Sample logo used by "Try a sample logo"
-docs/                   Documentation (see below)
+    ui/                   shadcn/ui-style components (Radix underneath)
+    site/                 Navbar + mega menu, mobile menu, Footer, Logo
+    home/                 tool library, home drop zone
+    tool/                 ToolShell (upload → settings → result), ToolPage, Dropzone, BeforeAfter, Base64Tool
+    theme-studio/         Theme Studio screen
+    icon-refactor/        Icon Refactor screens
+  tools/
+    registry.ts           all 24 tools: name, category, icon, status, accepted files, page text, FAQ
+    image-tools.tsx       settings panel + recipe for each standard image tool
+  lib/
+    image/                pipeline (crop, resize, rotate, encode, target size), decoding, ZIP
+    workers/              image.worker.ts (batch processing off the main thread)
+    store/handoff.ts      files passed between tools
+    theme-studio/         OKLCH palette, 12 exporters, saved themes
+    icon-refactor/        Icon Refactor engine
+e2e/                      Playwright tests and the screenshot script
+scripts/make-icons.mjs    regenerates favicon.ico and apple-icon.png from src/app/icon.svg
 ```
 
-## Documentation
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [Adding a tool](docs/ADDING_A_TOOL.md) · [Build plan](docs/PURPLETAB_PLAN.md) · [Icon Refactor docs](docs/icon-refactor/USER_GUIDE.md)
 
-- [User guide](docs/USER_GUIDE.md): how to use each screen
-- [Presets](docs/PRESETS.md): every placement, size and output path
-- [Architecture](docs/ARCHITECTURE.md): how processing works and how the core becomes a library
-- [Demo script](docs/DEMO_SCRIPT.md): a 5-minute walkthrough for presenting the tool
-- [Security review](docs/SECURITY_REVIEW.md): the pre-release security, privacy and legal checklist
+## Design
 
-## Security, privacy and legal
+- shadcn/ui-style components and colour names, dark by default (the **Midnight** theme) with a purple glow.
+- Four more presets (Royal, Violet, Lavender, Plum) are defined in `src/app/globals.css`. There is no theme switch on the site.
+- Logo: a round table (`src/components/site/Logo.tsx`, `src/app/icon.svg`).
 
-- Images are processed **only in your browser** and are never uploaded or shared, including with advertisers.
-- The only third party is **Google AdSense** (ads in labelled spots). The CSP allows Google's ad domains and nothing else.
-- Strict security headers (CSP and others) are set in `next.config.ts`.
-- `npm audit`: 0 known vulnerabilities.
-- Pages: [Terms of Use](src/app/terms/page.tsx) (`/terms`) · [Privacy Policy](src/app/privacy/page.tsx) (`/privacy`)
+## Privacy, security and legal
+
+- Files are processed only in the browser and are never uploaded or shared, including with advertisers.
+- Third parties: **Google AdSense** (ads in labelled spots) and **Vercel Web Analytics** (no cookies, anonymous page counts). Both are disclosed in the Privacy Policy (`/privacy`).
+- Strict security headers in `next.config.ts`. `npm audit` reports 0 known vulnerabilities.
 - [SECURITY.md](SECURITY.md) · [Security review](docs/SECURITY_REVIEW.md) · [LICENSE](LICENSE) (MIT) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Monetisation (Google AdSense)
@@ -114,35 +101,24 @@ Publisher ID: `ca-pub-8626316840788846`. Already in the code:
 
 - the `<meta name="google-adsense-account">` tag and the AdSense `<script async>` snippet in `<head>` (`src/app/layout.tsx`, configured in `src/lib/ads.ts`)
 - `public/ads.txt`: `google.com, pub-8626316840788846, DIRECT, f08c47fec0942fa0`
-- two fixed, labelled ad spots (`src/components/AdSlot.tsx`): below the code snippets on the Export step, and above the footer on every page. **They stay hidden until their ad unit IDs are set.**
-- the CSP allows Google's ad domains, and the Privacy Policy and Terms describe the advertising
+- two fixed, labelled ad spots (`src/components/AdSlot.tsx`): below the results on every tool page, and above the footer on every page. **They stay hidden until their ad unit IDs are set.**
 
 ### Steps to start earning
 
-1. **Get a custom domain** (e.g. `iconrefactor.com`). AdSense doesn't accept free subdomains such as `icon-refactor.vercel.app`.
-2. **Connect it in Vercel**: Project → Settings → Domains → Add, then follow the DNS instructions.
-3. **Add the site in AdSense** (Sites → Add site) with the custom domain. Verification uses the meta tag and script, which are already live.
+1. **Get a custom domain.** AdSense doesn't accept free subdomains such as `*.vercel.app`.
+2. **Connect it in Vercel**: Project → Settings → Domains → Add. Then set `NEXT_PUBLIC_SITE_URL` to the domain (used for the sitemap and search metadata) and redeploy.
+3. **Add the site in AdSense** (Sites → Add site). Verification uses the meta tag and script, which are already live.
 4. **Check `https://<your-domain>/ads.txt`** shows the line above.
-5. **Enable the consent message** in AdSense → Privacy & messaging → European regulations (GDPR). This is required for EEA, UK and Swiss visitors.
-6. **Wait for approval**. This usually takes a few days to a few weeks.
-7. After approval, **create 2 Display ad units** (Ads → By ad unit → Display ads), "Export" and "Footer". Copy their `data-ad-slot` numbers.
-8. In Vercel → Settings → Environment Variables (Production), set:
-   - `NEXT_PUBLIC_ADSENSE_SLOT_EXPORT` = the Export unit's slot number
+5. **Enable the consent message** in AdSense → Privacy & messaging → European regulations. This is required for EEA, UK and Swiss visitors.
+6. **Wait for approval**, usually a few days to a few weeks.
+7. After approval, **create 2 Display ad units** ("Tool results" and "Footer") and set them in Vercel → Settings → Environment Variables (Production):
+   - `NEXT_PUBLIC_ADSENSE_SLOT_EXPORT` = the Tool results unit's slot number
    - `NEXT_PUBLIC_ADSENSE_SLOT_FOOTER` = the Footer unit's slot number
 
-   Then **redeploy**. The ad spots appear automatically.
+   Then **redeploy**.
 
-Policy reminders: never click your own ads or ask others to, and keep ads away from buttons (the spots are placed for this).
+Never click your own ads or ask others to.
 
 ## Tech stack
 
-Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Canvas 2D API · JSZip · lucide-react
-
-## Roadmap
-
-The plan is web app first; the library comes later.
-
-1. Move `src/lib` into an npm package (`@all-in-tools/icon-refactor-core`).
-2. Publish the editor as a React component (`<IconEditor/>`).
-3. Add a CLI (`npx icon-refactor logo.svg --preset ios,favicon`) that uses `sharp` in Node.
-4. Add Android adaptive icon layers (foreground/background XML), a dark-mode icon variant and a PDF for Xcode.
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Radix UI · Canvas + Web Workers (OffscreenCanvas) · UPNG.js · culori · exifr · JSZip · lucide-react · Vitest · Playwright

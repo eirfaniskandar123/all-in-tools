@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { ADSENSE_CLIENT, AD_SLOTS, type AdSlotId } from "@/lib/ads";
-import { cx } from "./ui";
+import { cn } from "@/lib/utils";
 
 declare global {
   interface Window {
@@ -30,8 +30,8 @@ export function AdSlot({ id, className }: { id: AdSlotId; className?: string }) 
 
   if (!slot) return null;
   return (
-    <aside aria-label="Advertisement" className={cx("rounded-2xl border border-slate-200 bg-white p-3", className)}>
-      <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Advertisement</div>
+    <aside aria-label="Advertisement" className={cn("rounded-2xl border border-border bg-card p-3", className)}>
+      <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Advertisement</div>
       <ins
         className="adsbygoogle block min-h-[100px] w-full"
         style={{ display: "block" }}

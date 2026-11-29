@@ -77,3 +77,18 @@ Recent files (max 5, each under 1.5 MB) are stored in `localStorage` on the user
 | ads.txt | `/ads.txt` is served from `public/` |
 | Legal | The Privacy Policy has an Advertising section (cookies, personalisation, Google partner-sites link, opt-out links, consent). The Terms have an Advertising clause |
 | Dependencies | `npm audit`: 0 vulnerabilities. No new npm packages |
+
+## Update: 29 November 2026 (PurpleTab)
+
+The app became PurpleTab: 12 live tools, a shared image pipeline, Theme Studio, and Vercel Web Analytics.
+
+| Item | Result |
+| --- | --- |
+| Dependencies | `npm audit`: 0 vulnerabilities. New runtime packages are all MIT, ISC or Apache-2.0 (Radix UI, cva, clsx, tailwind-merge, culori, exifr, upng-js/pako, @vercel/analytics); see `THIRD_PARTY_NOTICES.md` |
+| Server surface | Still none. All 23 routes are prerendered static pages; there are no API routes or server actions |
+| Web Worker | Bundled same-origin chunk, allowed by the existing `worker-src 'self' blob:`. It receives only ImageBitmaps and job settings and returns Blobs |
+| CSP | Unchanged. Analytics loads from `/_vercel/insights` (same origin); fonts are self-hosted via `next/font`. The browser tests check that no CSP violations or console errors occur |
+| Untrusted input | Images are shown only via `<img>` with `blob:`/`data:` URLs. SVG is parsed with `DOMParser` only to read and set its size, never attached to the page. Theme Studio import uses regular expressions and `culori.parse`; nothing is evaluated |
+| Metadata | Remove metadata re-encodes through canvas, which writes no EXIF/XMP/IPTC. A browser test confirms an EXIF camera field is gone from the output |
+| Privacy | The Privacy Policy now covers Vercel Web Analytics (no cookies, daily-changing anonymous identifier, totals only) and Theme Studio's local storage |
+| Limits | 50 files and 50 MB per file per batch, processed one file at a time to limit memory use |
