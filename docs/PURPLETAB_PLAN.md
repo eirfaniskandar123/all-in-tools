@@ -83,7 +83,7 @@ Works on a phone and with the keyboard only, handles many files, has its own pag
 ## Launch checklist
 
 1. Buy a domain, then check the name for trademark conflicts first.
-2. Vercel: rename the project to `purpletab`, add the domain, keep `icon-refactor.vercel.app` forwarding to `/icon-refactor`.
+2. Vercel: done. The project is `purple-tab` at https://purple-tab.vercel.app (the old `icon-refactor` project was removed). Add the custom domain when bought.
 3. Search: sitemap, robots.txt, share images, structured data per tool.
 4. AdSense: add the site with the domain, enable the EU/UK consent message, add ad unit IDs after approval.
 5. Legal: Privacy and Terms updated for PurpleTab, analytics and Theme Studio (done in Phase 0).
