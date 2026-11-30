@@ -86,7 +86,7 @@ One-image tools share `useSingleImage`, `ImageIntake`, `FileBar` and `ContinueWi
 
 ## Theme Studio
 
-See [THEME_STUDIO.md](THEME_STUDIO.md). The colour maths (`src/lib/theme-studio/palette.ts`) and the 12 exporters (`exporters.ts`) are plain TypeScript with no React, unit tested in Node.
+See [THEME_STUDIO.md](THEME_STUDIO.md). The colour maths (`src/lib/theme-studio/palette.ts`), the 12 exporters (`exporters.ts`) and the Bootstrap kit (`kit/`: template reader, theme CSS/SCSS, readability, Blade components, install guide, kit files) are plain TypeScript with no React, unit tested in Node. The screens are in `src/components/theme-studio/` and share state through `StudioContext` (`studio.ts`). The preview is a script-free sandboxed iframe that loads Bootstrap and fonts from `public/vendor`.
 
 ## Styling
 
@@ -94,5 +94,5 @@ See [THEME_STUDIO.md](THEME_STUDIO.md). The colour maths (`src/lib/theme-studio/
 
 ## Tests
 
-- **Vitest** (`src/**/*.test.ts`): geometry, palette and contrast, theme import, all 12 exporters, registry rules.
-- **Playwright** (`e2e/`): home and search, mega menu (hover and keyboard), phone menu, headers and AdSense tags, legal pages, every live tool's main flow including ZIP downloads, "Continue with", metadata removal, Theme Studio export/import/save, Icon Refactor end to end. No console or CSP errors are allowed.
+- **Vitest** (`src/**/*.test.ts`): geometry, palette and contrast, theme import, all 12 exporters, the Theme Studio kit (template reader, theme CSS, a real Sass compile with Bootstrap, components, JSON import), registry rules.
+- **Playwright** (`e2e/`): home and search, mega menu (hover and keyboard), phone menu, headers and AdSense tags, legal pages, every live tool's main flow including ZIP downloads, "Continue with", metadata removal, Theme Studio (live preview, template upload, kit ZIP, import/save, fonts, components, other exports), Icon Refactor end to end. No console or CSP errors are allowed.

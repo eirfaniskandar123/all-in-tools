@@ -30,10 +30,13 @@ export const NEUTRALS = {
 } as const;
 export type NeutralId = keyof typeof NEUTRALS;
 
+/** bunny = the font's id on Bunny Fonts (Laravel's default font host), or null when it isn't there. */
 export const FONTS = {
-  geist: { label: "Geist", stack: ['"Geist"', "ui-sans-serif", "system-ui", "sans-serif"], family: "Geist" },
-  inter: { label: "Inter", stack: ['"Inter"', "ui-sans-serif", "system-ui", "sans-serif"], family: "Inter" },
-  system: { label: "System", stack: ["ui-sans-serif", "system-ui", "-apple-system", '"Segoe UI"', "Roboto", "sans-serif"], family: "System" },
+  geist: { label: "Geist", stack: ['"Geist"', "ui-sans-serif", "system-ui", "sans-serif"], family: "Geist", bunny: null },
+  figtree: { label: "Figtree", stack: ['"Figtree"', "ui-sans-serif", "system-ui", "sans-serif"], family: "Figtree", bunny: "figtree:400,500,600,700" },
+  nunito: { label: "Nunito", stack: ['"Nunito"', "ui-sans-serif", "system-ui", "sans-serif"], family: "Nunito", bunny: "nunito:400,500,600,700" },
+  inter: { label: "Inter", stack: ['"Inter"', "ui-sans-serif", "system-ui", "sans-serif"], family: "Inter", bunny: "inter:400,500,600,700" },
+  system: { label: "System", stack: ["ui-sans-serif", "system-ui", "-apple-system", '"Segoe UI"', "Roboto", "sans-serif"], family: "System", bunny: null },
 } as const;
 export type FontId = keyof typeof FONTS;
 
@@ -44,6 +47,8 @@ export interface ThemeInput {
   /** rem */
   radius: number;
   font: FontId;
+  /** A font that isn't in FONTS (uploaded, or read from a template). Used instead of FONTS[font]. */
+  fontStack?: string;
 }
 
 export interface Tokens {

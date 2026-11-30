@@ -105,3 +105,14 @@ The app became PurpleTab: 12 live tools, a shared image pipeline, Theme Studio, 
 | Output | Blur & pixelate replaces pixels, so hidden areas can't be recovered from the saved file. Remove background, palette and PDF output contain no metadata from the source |
 | Privacy | The Privacy Policy covers the pixel draft, the recently used list and the offline copy of the site's own files |
 | Security review | Commit 711716d reviewed before merge (service worker, OG route, storage and hand-off data flows, HEIC decoder, downloads): no findings |
+
+## Update: 30 November 2026 (Theme Studio kit)
+
+| Item | Result |
+| --- | --- |
+| Dependencies | `npm audit`: 0 vulnerabilities. New dev-only packages: bootstrap (MIT), sass (MIT), @fontsource-variable figtree/nunito/inter (OFL). Bootstrap CSS and the three fonts are copied into `public/vendor` with their licences; nothing new is bundled into the site's JavaScript |
+| CSP | Unchanged. The preview loads Bootstrap and fonts from `/vendor` (same origin), and uploaded fonts through `FontFace` from memory. Outside `@import`s in a template's CSS are removed before the preview, and the frame inherits the site's CSP, so a template can't load anything from other sites |
+| Preview frame | `sandbox="allow-same-origin"` with no `allow-scripts`, `allow-forms` or navigation permissions: nothing in it can run. Template CSS goes into a `<style>` with `</style` escaped; theme CSS is set with `textContent`; the theme name is stripped of `<>&"` before it goes into the sample page |
+| Untrusted input | Template CSS is read with regular expressions; values only reach the output through `parseColor` and `toPx`, or after strict checks. Imported `purpletab-theme.json` and saved themes go through `withKit`, which checks every value: colour names and hex codes, numbers (clamped), choices (allow-lists), the template path (no `..`, no leading slash; it becomes a ZIP path and a Blade `asset()` argument), font family and file names, and the template's font stack. Unit tests try a crafted file that adds an `@import` and paths with `..` |
+| Generated code | Blade text outside code examples is escaped (`@` and `{{`). The `/styleguide` route only exists when `app()->isLocal()`. Components use Blade's escaped output for every prop |
+| Uploads | Template CSS (20 MB limit) and font files (5 MB each, by extension) are read in the browser and never sent anywhere or saved |

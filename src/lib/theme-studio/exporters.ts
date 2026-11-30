@@ -27,8 +27,19 @@ function oklchCss(hex: string) {
   return `oklch(${c.l.toFixed(3)} ${(c.c ?? 0).toFixed(3)} ${(c.h ?? 0).toFixed(3)})`;
 }
 
+/** Font families in order, e.g. ['"Figtree"', "ui-sans-serif", …]. */
+function fontList(t: Theme): string[] {
+  return t.fontStack ? t.fontStack.split(",").map((f) => f.trim()).filter(Boolean) : [...(FONTS[t.font] ?? FONTS.geist).stack];
+}
+
+/** The first family name without quotes, or null for the system font. */
+function fontFamily(t: Theme): string | null {
+  if (!t.fontStack && t.font === "system") return null;
+  return fontList(t)[0].replace(/["']/g, "");
+}
+
 function fontCss(t: Theme) {
-  return FONTS[t.font].stack.join(", ");
+  return t.fontStack ?? (FONTS[t.font] ?? FONTS.geist).stack.join(", ");
 }
 
 function argb(hex: string) {
@@ -163,7 +174,7 @@ ${STEPS.map((s) => `          ${s}: "${t.scale[s]}",`).join("\n")}
 ${TOKEN_ORDER.map((k) => `        ${JSON.stringify(kebab(k))}: "var(--${kebab(k)})",`).join("\n")}
       },
       borderRadius: { lg: "${t.radius}rem", md: "calc(${t.radius}rem - 2px)", sm: "calc(${t.radius}rem - 4px)" },
-      fontFamily: { sans: [${FONTS[t.font].stack.map((f) => JSON.stringify(f.replace(/"/g, ""))).join(", ")}] },
+      fontFamily: { sans: [${fontList(t).map((f) => JSON.stringify(f.replace(/["']/g, ""))).join(", ")}] },
     },
   },
 };
@@ -334,7 +345,7 @@ ${TOKEN_ORDER.map((k) => `  ${kebab(k)}: ${t.dark[k]},`).join("\n")}
             light: mode(t.light),
             dark: mode(t.dark),
             radius: { $type: "dimension", $value: `${t.radius}rem` },
-            font: { sans: { $type: "fontFamily", $value: FONTS[t.font].stack.map((f) => f.replace(/"/g, "")) } },
+            font: { sans: { $type: "fontFamily", $value: fontList(t).map((f) => f.replace(/["']/g, "")) } },
           },
           null,
           2,
@@ -374,13 +385,13 @@ class AppTheme {
 
   static ThemeData light = ThemeData(
     useMaterial3: true,
-    scaffoldBackgroundColor: const Color(${argb(t.light.background)}),${t.font === "system" ? "" : `\n    fontFamily: '${FONTS[t.font].family}',`}
+    scaffoldBackgroundColor: const Color(${argb(t.light.background)}),${fontFamily(t) ? `\n    fontFamily: '${fontFamily(t)}',` : ""}
     colorScheme: const ${scheme(t.light, "light")},
   );
 
   static ThemeData dark = ThemeData(
     useMaterial3: true,
-    scaffoldBackgroundColor: const Color(${argb(t.dark.background)}),${t.font === "system" ? "" : `\n    fontFamily: '${FONTS[t.font].family}',`}
+    scaffoldBackgroundColor: const Color(${argb(t.dark.background)}),${fontFamily(t) ? `\n    fontFamily: '${fontFamily(t)}',` : ""}
     colorScheme: const ${scheme(t.dark, "dark")},
   );
 }

@@ -1,45 +1,88 @@
 # Theme Studio
 
-Build one colour theme, preview it in light and dark, check readability, and export it for the stack you use. Everything runs in the browser; saved themes live in the browser's local storage.
+Build one theme, preview it on a real Bootstrap page, check readability, and take it into your project. For Laravel + Bootstrap it gives you a **kit**: the theme file plus your own component library (Blade components and a `/styleguide` page). For other stacks it exports theme code. Everything runs in the browser; saved themes live in local storage.
 
-## Inputs
+## Screens
 
-| Setting | Options |
+The page has three tabs:
+
+- **Style**: settings on the left (they scroll on their own on desktop), and on the right a panel that stays in view with five tabs:
+  - **Preview**: a real Bootstrap 5.3 page (or your template's CSS) with the theme on top. Light and dark.
+  - **Colours**: every colour with its hex (click to copy), where it came from (Bootstrap, template, changed, yours) and how readable text on it is. Pick a row to see its 50–950 shades; click a shade to copy it, or copy them all as CSS variables.
+  - **Readability**: WCAG contrast for body, grey and link text in both modes and for text on every colour's button. "Fix text colours" moves body and grey text just far enough to reach 4.5 : 1.
+  - **Template** (only with a template): what was read from the file and anything to check. A banner on the preview points here when there are warnings.
+  - **Theme file**: the theme file for the chosen project, to copy or download.
+- **Components**: the 10 components (button, input, select, card, alert, badge, table, modal, page header, layout) with a live preview, how to use them, their options and the Blade source. Plain HTML projects see HTML snippets instead.
+- **Use in your project**: download the kit, the file tree, numbered steps with the exact code to add (diff style), the rules for new pages, how to update the theme later, and answers to common problems.
+
+**Your project** (top right) picks the kit: Laravel + Bootstrap (Vite), Laravel + Bootstrap (CDN), HTML + Bootstrap, or Other. Loading a template sets it to Laravel + your template's CSS.
+
+## Settings (`src/components/theme-studio/StyleSettings.tsx`)
+
+| Group | Options |
 | --- | --- |
-| Brand colour | 8 presets or any CSS colour (`#hex`, `rgb()`, `hsl()`, `oklch()`) |
-| Neutral greys | Zinc, Slate, Stone, Gray (same values as Tailwind/shadcn) |
-| Corner radius | 0, 0.25, 0.5, 0.75, 1 rem |
-| Font | Geist, Inter, System |
+| Start from | Plain Bootstrap, or My Bootstrap template (upload, drop or paste the template's CSS, with help on which file to pick) |
+| Colours | Main colour (presets, picker, any CSS colour); change any Bootstrap colour; add colours (name checked against Bootstrap's reserved names); reset to Bootstrap's or the template's value |
+| Neutral greys | Zinc, Slate, Stone, Gray (plain Bootstrap only) |
+| Corners | Sharp, Soft, Rounded, Pill, a 0–20px slider, or each part separately (buttons, fields, cards, badges; pill buttons and badges) |
+| Borders and shadows | Border width, outline around cards, shadow on cards and pop-ups (each can stay as the template's) |
+| Spacing | Compact, Default, Roomy (or the template's) |
+| Text | Figtree, Nunito, Inter, Geist, System, the template's font, or uploaded font files (weight read from the file name); base size 14–16px; heading weight |
 
-**My themes:** save, switch, delete and start new themes. **Import** reads a primary colour (and radius) from pasted CSS variables, shadcn, Tailwind, Bootstrap SCSS/CSS or Flutter code.
+## Kit (`src/lib/theme-studio/kit/`)
 
-## What it generates (`src/lib/theme-studio/palette.ts`)
+| File | What it does |
+| --- | --- |
+| `model.ts` | Settings types, defaults, `withKit` (upgrades older saved themes and checks colour names, hex values and the template path), radii, fonts |
+| `template.ts` | Reads a template's CSS: `--bs-*` variables (with `!important` precedence), colours, corners, font, size, dark mode, colour themes, template parts, and notes about anything that would fight the theme. Nothing is evaluated |
+| `css.ts` | `themeCss` (CSS for CDN, HTML and template projects) and `tokensScss` + `THEME_SCSS` (the Vite route: compiled with Bootstrap's own Sass) |
+| `readability.ts` | Contrast checks and "Fix text colours" |
+| `components.ts` | The Blade components, the layout, the style guide page (Blade and HTML) and the local-only `/styleguide` route |
+| `guide.ts` | Steps, rules, FAQ and `PURPLETAB-INSTALL.md` for each project type |
+| `kit.ts` | The kit's files at their project paths, the file tree, and `purpletab-theme.json` (export and import) |
 
-- **Brand scale 50–950** in OKLCH, so steps look evenly spaced. Step 500 is your exact brand colour; lighter steps lose chroma gradually, and colours are kept inside sRGB.
-- **Semantic colours for light and dark:** background, foreground, card, muted, muted-foreground, border, primary, primary-foreground, accent, accent-foreground, destructive, ring.
-  - Light primary = the brand colour. Dark primary = step 400, so it reads on dark backgrounds.
-  - Button text is white or near-black, whichever has more contrast.
-- **Readability checks** (WCAG contrast) for button text and muted text in both modes: Pass (4.5:1), Large text only (3:1) or Fail.
+Components only use Bootstrap classes and CSS variables, never colours or sizes, so they follow the theme and keep working when it changes. Only the theme file changes on an update.
 
-## Exports (`src/lib/theme-studio/exporters.ts`)
+Where the theme file goes:
+
+| Project | Theme file |
+| --- | --- |
+| Vite | `resources/sass/purpletab/_tokens.scss` (+ `_theme.scss`, imported from `app.scss` instead of Bootstrap) |
+| CDN | `public/css/purpletab-theme.css`, after the Bootstrap link |
+| Template | `public/<template folder>/purpletab-theme.css`, after the template's CSS |
+| HTML | `css/purpletab-theme.css`, plus `snippets/*.html` and `styleguide.html` |
+
+## Preview
+
+`BootstrapFrame.tsx` renders a sandboxed iframe (`sandbox="allow-same-origin"`, no scripts) whose document links `/vendor/bootstrap/bootstrap.min.css` and `/vendor/fonts/fonts.css` (copied from npm packages by `npm run vendor`), or holds the template's CSS after `previewCss` removes outside `@import`s. The theme CSS is updated in place as settings change. Uploaded fonts are added with `FontFace` from memory; they are not saved, so after a reload the studio asks for them again.
+
+## Other exports (`src/lib/theme-studio/exporters.ts`)
+
+With **Other** selected, Use in your project shows the earlier exporters, built from the main colour, neutral greys, field corners and font:
 
 | Target | File | Language | Notes |
 | --- | --- | --- | --- |
 | CSS variables | `theme.css` | CSS | `:root` + `.dark`, brand scale, radius, font |
 | shadcn/ui | `globals.css` | CSS | `oklch()` values in shadcn's variable names, Tailwind v4 setup |
-| Tailwind v4 | `app.css` | CSS | `@theme` brand scale + semantic colours via `@theme inline` → `bg-primary`, `bg-brand-500` |
+| Tailwind v4 | `app.css` | CSS | `@theme` brand scale + semantic colours via `@theme inline` |
 | Tailwind v3 | `tailwind.config.js` | JavaScript + CSS | `darkMode: "class"`, brand scale, semantic colours from CSS variables |
-| Bootstrap 5 (SCSS) | `_theme.scss` | SCSS | Recommended for Bootstrap: `$primary`, body/border colours, dark-mode variables (5.3+), radius, font, then `@import "bootstrap/scss/bootstrap"` |
-| Bootstrap 5 (CSS) | `bootstrap-theme.css` | CSS | For the CDN build: `--bs-*` variables for light and `[data-bs-theme="dark"]`, plus `.btn-primary` / `.btn-outline-primary` overrides |
+| Bootstrap 5 (SCSS) | `_theme.scss` | SCSS | `$primary`, body/border colours, dark-mode variables, radius, font |
+| Bootstrap 5 (CSS) | `bootstrap-theme.css` | CSS | `--bs-*` variables for light and dark, button overrides |
 | SCSS variables | `_tokens.scss` | SCSS | Brand scale and `$theme-light` / `$theme-dark` maps |
-| Design tokens | `tokens.json` | JSON | W3C design-tokens format (`$type`, `$value`) for Tokens Studio or Style Dictionary |
-| Flutter | `app_theme.dart` | Dart | `ThemeData` light/dark with Material 3 `ColorScheme`, brand colours |
-| SwiftUI | `Theme.swift` | Swift | Colours that switch with light/dark mode, brand scale, radius |
-| Jetpack Compose | `Theme.kt` | Kotlin | `lightColorScheme` / `darkColorScheme` and an `AppTheme` composable |
-| Android (XML) | `colors.xml` | XML | `res/values` and `res/values-night` resources |
+| Design tokens | `tokens.json` | JSON | W3C design-tokens format |
+| Flutter | `app_theme.dart` | Dart | `ThemeData` light/dark with Material 3 `ColorScheme` |
+| SwiftUI | `Theme.swift` | Swift | Colours that switch with light/dark mode |
+| Jetpack Compose | `Theme.kt` | Kotlin | `lightColorScheme` / `darkColorScheme` |
+| Android (XML) | `colors.xml` | XML | `res/values` and `res/values-night` |
 
-Each export has a **Where** line explaining where the file goes, plus Copy and Download.
+To add one, add an object to `EXPORTERS` with `id`, `label`, `group`, `file`, `language`, `where` and `build(theme)`.
 
-## Adding an export
+## Saving and importing
 
-Add an object to `EXPORTERS` with `id`, `label`, `group` (Web, Data or Mobile), `file`, `language`, `where` and a `build(theme)` function that returns the file text. The unit tests check that every exporter includes the brand colour.
+**My themes** saves, switches, deletes and starts themes (local storage, key `purpletab:themes`). Older saved themes are upgraded with `withKit`. **Import** accepts `purpletab-theme.json` from a kit (the full theme), or pasted CSS, SCSS, Tailwind, Bootstrap or Flutter code (main colour and corner size). A template's CSS and uploaded font files are never saved.
+
+## Tests
+
+- `src/lib/theme-studio/kit/kit.test.ts`: the template reader (with a made-up template in `fixtures/`), theme CSS parsed with PostCSS, a real Sass compile against Bootstrap in a Laravel-style `app.scss`, readability, kit files, components, JSON round trip and filtering of bad input.
+- `e2e/theme-studio.spec.ts`: the preview follows settings, colours and readability tabs, template upload, kit ZIP contents, JSON round trip, code import and save, font upload, components, and the other exporters.
+- The Blade components and style guide were also checked in a Laravel 13 app (rendering, validation errors, old input, `/styleguide` only in local).

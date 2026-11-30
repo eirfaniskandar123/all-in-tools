@@ -21,9 +21,11 @@ PurpleTab ships with the following runtime dependencies. Each is used under its 
 
 Fonts: [Geist and Geist Mono](https://github.com/vercel/geist-font) (SIL Open Font License 1.1), self-hosted through `next/font`.
 
+Theme Studio preview files in `public/vendor` (copied from npm by `npm run vendor`, each with its licence file next to it): [Bootstrap 5.3](https://github.com/twbs/bootstrap) CSS (MIT), and the [Figtree](https://github.com/erikdkennedy/figtree), [Nunito](https://github.com/googlefonts/nunito) and [Inter](https://github.com/rsms/inter) fonts (SIL Open Font License 1.1, via Fontsource). The kits Theme Studio makes load Bootstrap from jsDelivr or the user's own install; they don't include Bootstrap itself.
+
 Third-party services loaded at runtime (not bundled): **Google AdSense** (advertising, under the [AdSense Terms](https://www.google.com/adsense/terms)) and **Vercel Web Analytics**. Both are disclosed in the Privacy Policy.
 
-Build and test only (not shipped to users): TypeScript (Apache-2.0), Tailwind CSS (MIT), PostCSS (MIT), ESLint (MIT), Vitest (MIT), Playwright (Apache-2.0).
+Build and test only (not shipped to users): TypeScript (Apache-2.0), Tailwind CSS (MIT), PostCSS (MIT), Sass (MIT), ESLint (MIT), Vitest (MIT), Playwright (Apache-2.0).
 
 The PurpleTab round-table logo, the sample logo (`public/samples/sample-logo.svg`) and the ten Pixel Profile Maker characters (`src/lib/pixel/templates.ts`) are original artwork for this project, covered by the project's MIT License.
 

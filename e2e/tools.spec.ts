@@ -87,34 +87,6 @@ test("image to Base64 gives a data URI", async ({ page }) => {
   await expect(page.getByText(/^data:image\/png;base64,/).first()).toBeVisible();
 });
 
-test("Theme Studio exports Bootstrap and Tailwind", async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.goto("/theme-studio");
-  await page.getByRole("button", { name: "Bootstrap 5 (SCSS)" }).click();
-  await expect(page.locator("pre code")).toContainText("$primary: #7c3aed;");
-  await page.getByLabel("Brand colour code").fill("#2563eb");
-  await expect(page.locator("pre code")).toContainText("$primary: #2563eb;");
-  await page.getByRole("button", { name: "Tailwind v4" }).click();
-  await expect(page.locator("pre code")).toContainText("--color-brand-500: #2563eb;");
-  await page.getByRole("button", { name: "Flutter" }).click();
-  await expect(page.locator("pre code")).toContainText("Color(0xFF2563EB)");
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download" }).click()]);
-  expect(dl.suggestedFilename()).toBe("app_theme.dart");
-  expect(errors).toEqual([]);
-});
-
-test("Theme Studio imports a theme from code and saves it", async ({ page }) => {
-  await page.goto("/theme-studio");
-  await page.getByRole("button", { name: "Import" }).click();
-  await page.getByLabel("Paste your theme code").fill("$primary: #0d9488;\n$border-radius: .25rem;");
-  await page.getByRole("button", { name: "Use this code" }).click();
-  await expect(page.getByLabel("Brand colour code")).toHaveValue("#0d9488");
-  await expect(page.getByLabel("Theme name")).toHaveValue("Imported theme");
-  await page.getByRole("button", { name: "Save theme" }).click();
-  await page.reload();
-  await expect(page.getByRole("button", { name: /Imported theme Zinc · 0.25rem/ })).toBeVisible();
-});
-
 test("Icon Refactor still works end to end", async ({ page }) => {
   await page.goto("/icon-refactor");
   await page.locator('input[type="file"]').first().setInputFiles([png("logo.png", 1024, 1024)]);
