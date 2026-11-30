@@ -33,6 +33,8 @@ export type Preset = "sharp" | "soft" | "rounded" | "pill" | "custom";
 export type ShadowId = "none" | "subtle" | "strong" | "template";
 export type DensityId = "compact" | "default" | "comfortable" | "template";
 export type FontSource = "builtin" | "upload" | "template";
+export type LookId = "classic" | "modern" | "soft" | "bold";
+export type MotionId = "off" | "subtle" | "lively";
 
 export interface FontFaceMeta {
   file: string;
@@ -67,6 +69,13 @@ export interface KitSettings {
   size: number;
   weight: number;
   fixText: boolean;
+  /** How the theme looks beyond colours: borders, shadows, focus, headings. */
+  look: LookId;
+  /** How much things move: speeds, press, lift, arriving messages. */
+  motion: MotionId;
+  motionPress: boolean;
+  motionLift: boolean;
+  motionAnimate: boolean;
   /** The template's CSS file, relative to public/. */
   tplPath: string;
   /** What we read from the template's CSS (the CSS itself is not stored). */
@@ -90,6 +99,44 @@ export const SHADOWS = {
   subtle: ["0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .10)", "0 12px 32px -8px rgba(16, 24, 40, .22)"],
   strong: ["0 10px 24px -8px rgba(16, 24, 40, .20), 0 4px 8px -4px rgba(16, 24, 40, .10)", "0 24px 48px -12px rgba(16, 24, 40, .35)"],
 } as const;
+
+/**
+ * Shadow shapes per look. The Shadow setting picks how strong; the look picks the shape:
+ * [cards, pop-ups, raised (hovered clickable cards)].
+ */
+export function shadowsFor(look: LookId, strength: "subtle" | "strong"): [string, string, string] {
+  if (look === "soft")
+    return strength === "subtle"
+      ? ["0 8px 24px -10px rgba(var(--bs-primary-rgb), .22)", "0 24px 48px -12px rgba(var(--bs-primary-rgb), .3)", "0 16px 36px -12px rgba(var(--bs-primary-rgb), .32)"]
+      : ["0 14px 32px -10px rgba(var(--bs-primary-rgb), .32)", "0 28px 56px -14px rgba(var(--bs-primary-rgb), .4)", "0 22px 44px -12px rgba(var(--bs-primary-rgb), .42)"];
+  if (look === "bold")
+    return strength === "subtle"
+      ? ["3px 3px 0 var(--bs-border-color)", "5px 5px 0 var(--bs-border-color)", "5px 5px 0 var(--bs-border-color)"]
+      : ["5px 5px 0 var(--bs-border-color)", "8px 8px 0 var(--bs-border-color)", "8px 8px 0 var(--bs-border-color)"];
+  const [card, pop] = SHADOWS[strength];
+  return [card, pop, strength === "subtle" ? "0 2px 4px rgba(16, 24, 40, .06), 0 12px 24px -8px rgba(16, 24, 40, .18)" : "0 16px 32px -10px rgba(16, 24, 40, .28), 0 6px 12px -6px rgba(16, 24, 40, .12)"];
+}
+
+export const LOOKS: Record<LookId, { label: string; desc: string }> = {
+  classic: { label: "Classic", desc: "Bootstrap as it comes: grey borders, no shadows, flat buttons. Only your colours change." },
+  modern: { label: "Modern", desc: "Crisp, like shadcn/ui: faint tinted borders, soft layered shadows, a thin focus ring and tighter headings." },
+  soft: { label: "Soft", desc: "Friendly and calm: rounder corners, borderless cards, filled fields and shadows tinted with your colour." },
+  bold: { label: "Bold", desc: "Loud and graphic: thick dark borders, hard offset shadows and heavy headings." },
+};
+
+/** The corner, border, shadow and heading settings each look starts from. They can still be changed after. */
+export const LOOK_PRESETS: Record<LookId, Partial<KitSettings>> = {
+  classic: { preset: "custom", radius: 6, perPart: false, border: 1, cardOutline: true, shadow: "none", weight: 500 },
+  modern: { preset: "rounded", radius: 8, perPart: false, border: 1, cardOutline: true, shadow: "subtle", weight: 600 },
+  soft: { perPart: true, parts: { button: 12, input: 12, card: 20, badge: 8 }, pills: { button: true, badge: true }, border: 1, cardOutline: false, shadow: "subtle", weight: 600 },
+  bold: { preset: "custom", radius: 6, perPart: false, border: 2, cardOutline: true, shadow: "subtle", weight: 800 },
+};
+
+export const MOTIONS: Record<MotionId, { label: string; desc: string; fast: number; base: number; slow: number; press: number; lift: number; enter: number; ease: string }> = {
+  off: { label: "Off", desc: "No animation at all, not even Bootstrap's own fades.", fast: 0, base: 0, slow: 0, press: 1, lift: 0, enter: 0, ease: "ease" },
+  subtle: { label: "Subtle", desc: "Quick and quiet. Best for admin apps people use all day.", fast: 120, base: 180, slow: 240, press: 0.97, lift: 2, enter: 8, ease: "cubic-bezier(.2, .8, .2, 1)" },
+  lively: { label: "Lively", desc: "Springier, with a little overshoot. Suits shops and customer-facing pages.", fast: 160, base: 240, slow: 340, press: 0.95, lift: 4, enter: 14, ease: "cubic-bezier(.34, 1.4, .64, 1)" },
+};
 
 export const plainPalette = (brand: string): PaletteColor[] =>
   Object.entries(BOOTSTRAP_COLORS).map(([name, hex]) => (name === "primary" ? { name, hex: brand, def: null } : { name, hex, def: hex }));
@@ -119,6 +166,11 @@ export function defaultKit(brand: string, radiusRem = 0.5): KitSettings {
     size: 15,
     weight: 600,
     fixText: false,
+    look: "modern",
+    motion: "subtle",
+    motionPress: true,
+    motionLift: true,
+    motionAnimate: true,
     tplPath: "assets/css/styles.css",
     tpl: null,
   };
@@ -188,6 +240,11 @@ function cleanKit(k: KitSettings, base: KitSettings): KitSettings {
     size: int(k.size, 12, 20, base.size),
     weight: int(k.weight, 100, 900, base.weight),
     fixText: !!k.fixText,
+    look: oneOf(k.look, ["classic", "modern", "soft", "bold"] as const, base.look),
+    motion: oneOf(k.motion, ["off", "subtle", "lively"] as const, base.motion),
+    motionPress: k.motionPress !== false,
+    motionLift: k.motionLift !== false,
+    motionAnimate: k.motionAnimate !== false,
     tpl,
   };
 }
@@ -263,10 +320,17 @@ export function fontInfo(t: StudioTheme): FontInfo {
   return { css: f.stack.join(", "), bunny: "bunny" in f ? (f.bunny as string) : null, label: f.label };
 }
 
-/** Light and dark page colours for plain Bootstrap, from the theme's neutral greys. */
+/**
+ * Light and dark page colours for plain Bootstrap, from the theme's neutral greys,
+ * nudged by the look: Modern tints borders with the brand, Soft washes the page with it,
+ * Bold draws borders in the text colour. `field` is the filled field background (Soft).
+ */
 export function plainSurfaces(t: StudioTheme) {
   const n = NEUTRALS[t.neutral];
-  return {
+  const look = t.kit.look;
+  const b = t.brand;
+  type Surface = Record<"bg" | "card" | "tertiary" | "secondaryBg" | "border" | "text" | "muted" | "field", string>;
+  const s: { light: Surface; dark: Surface } = {
     light: {
       bg: mix(n.light.background, n.light.muted, 0.55),
       card: n.light.card,
@@ -275,6 +339,7 @@ export function plainSurfaces(t: StudioTheme) {
       border: n.light.border,
       text: n.light.foreground,
       muted: n.light.mutedForeground,
+      field: n.light.muted,
     },
     dark: {
       bg: n.dark.background,
@@ -284,8 +349,24 @@ export function plainSurfaces(t: StudioTheme) {
       border: n.dark.border,
       text: n.dark.foreground,
       muted: n.dark.mutedForeground,
+      field: n.dark.muted,
     },
   };
+  if (look === "modern") {
+    s.light.border = mix(s.light.border, b, 0.08);
+    s.dark.border = mix(s.dark.border, b, 0.1);
+  } else if (look === "soft") {
+    s.light.bg = mix(n.light.background, b, 0.04);
+    s.light.border = mix(s.light.border, b, 0.12);
+    s.light.field = mix(n.light.muted, b, 0.06);
+    s.dark.bg = mix(n.dark.background, b, 0.05);
+    s.dark.border = mix(s.dark.border, b, 0.12);
+    s.dark.field = mix(n.dark.muted, b, 0.08);
+  } else if (look === "bold") {
+    s.light.border = s.light.text;
+    s.dark.border = s.dark.text;
+  }
+  return s;
 }
 
 /** The theme in the shape the older exporters (Tailwind, shadcn, Flutter, …) use. */

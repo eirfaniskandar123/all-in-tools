@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { FONTS, NEUTRALS, toHex, type FontId, type NeutralId } from "@/lib/theme-studio/palette";
-import { BOOTSTRAP_COLORS, PRESETS, RESERVED_COLOR_NAMES, isTemplate, radii, type DensityId, type Preset, type ShadowId } from "@/lib/theme-studio/kit/model";
+import { BOOTSTRAP_COLORS, LOOKS, LOOK_PRESETS, MOTIONS, PRESETS, RESERVED_COLOR_NAMES, isTemplate, radii, type DensityId, type LookId, type MotionId, type Preset, type ShadowId } from "@/lib/theme-studio/kit/model";
 import { cn } from "@/lib/utils";
 import { TemplateBox } from "./TemplateBox";
 import { normalise, plainState, readFontFiles, setBrand, applyTemplate, useStudio } from "./studio";
@@ -153,6 +153,45 @@ export function StyleSettings() {
       <Group title="Theme">
         <Input aria-label="Theme name" value={theme.name} onChange={(e) => setTheme((t) => ({ ...t, name: e.target.value }))} />
       </Group>
+
+      {!other && (
+        <Group title="Look and feel" hint="Beyond colours: depth, focus and motion">
+          <Label>Look</Label>
+          <Choice<LookId>
+            label="Look"
+            value={k.look}
+            onChange={(look) => setKit({ look, ...(tpl ? {} : LOOK_PRESETS[look]) })}
+            options={(Object.keys(LOOKS) as LookId[]).map((id) => ({ value: id, label: LOOKS[id].label }))}
+          />
+          <p className="text-xs text-muted-foreground">
+            {LOOKS[k.look].desc}
+            {!tpl && " Picking a look also sets corners, borders, shadows and heading weight. You can still change them below."}
+          </p>
+          <Label>Motion</Label>
+          <Choice<MotionId> label="Motion" value={k.motion} onChange={(motion) => setKit({ motion })} options={(Object.keys(MOTIONS) as MotionId[]).map((id) => ({ value: id, label: MOTIONS[id].label }))} />
+          <p className="text-xs text-muted-foreground">{MOTIONS[k.motion].desc}</p>
+          {k.motion !== "off" && (
+            <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-surface p-3">
+              {(
+                [
+                  ["motionPress", "Press effect on buttons", "Buttons sink a little when clicked"],
+                  ["motionLift", "Lift clickable cards", "Cards that are links rise on hover"],
+                  ["motionAnimate", "Animate pop-ups and messages", "Pop-ups, menus, alerts and toasts"],
+                ] as const
+              ).map(([key, label, hint]) => (
+                <label key={key} className="flex items-center justify-between gap-3 text-sm">
+                  <span>
+                    {label}
+                    <span className="block text-xs text-muted-foreground">{hint}</span>
+                  </span>
+                  <Switch checked={k[key]} onCheckedChange={(on) => setKit({ [key]: on })} aria-label={label} />
+                </label>
+              ))}
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground">People who turn motion off on their device only get quick fades. Try it with Reduce motion above the preview.</p>
+        </Group>
+      )}
 
       <Group title="Colours" hint={other ? undefined : "Change any of them, or add your own"}>
         <Label>Main colour (primary)</Label>

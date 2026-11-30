@@ -73,7 +73,15 @@ function DownloadStep({ theme, files }: { theme: StudioTheme; files: KitFile[] }
             </>
           ) : (
             <>
-              Only <code className="font-mono text-foreground">{themeFilePath(theme)}</code> changes when you edit your theme.
+              {target === "vite" ? (
+                <>
+                  Only <code className="font-mono text-foreground">_tokens.scss</code> and <code className="font-mono text-foreground">_look.scss</code> in <code className="font-mono text-foreground">resources/sass/purpletab</code> change when you edit your theme.
+                </>
+              ) : (
+                <>
+                  Only <code className="font-mono text-foreground">{themeFilePath(theme)}</code> changes when you edit your theme.
+                </>
+              )}
             </>
           )}{" "}
           Your components keep working because they never contain colours or sizes.

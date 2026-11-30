@@ -219,14 +219,14 @@ export const AFTER_TEMPLATE = `{{-- After: your template's layout, components in
 
 export const AFTER_HTML = `<!-- Copied from snippets/card.html and snippets/input.html -->
 <div class="card">
-  <div class="card-header bg-transparent fw-semibold">Customer</div>
+  <div class="card-header">Customer</div>
   <div class="card-body">
     <div class="mb-3">
       <label for="email" class="form-label">Email</label>
       <input type="email" id="email" name="email" class="form-control">
     </div>
   </div>
-  <div class="card-footer bg-transparent">
+  <div class="card-footer">
     <button type="submit" class="btn btn-primary">Save order</button>
   </div>
 </div>`;
@@ -289,7 +289,7 @@ export function updateSteps(t: StudioTheme): string[] {
     "In Theme Studio, choose **Import** and pick `purpletab-theme.json` from your project.",
     "Change what you need, then download the theme file again.",
     target === "vite"
-      ? "Replace `resources/sass/purpletab/_tokens.scss` and run `npm run dev`. Every page updates."
+      ? "Replace `_tokens.scss` and `_look.scss` in `resources/sass/purpletab` and run `npm run dev`. Every page updates."
       : `Replace \`${themeFilePath(t)}\` and ${target === "html" ? "refresh the page" : "press Ctrl+F5"}. Every page updates.`,
   ];
 }

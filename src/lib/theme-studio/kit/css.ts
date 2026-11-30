@@ -1,9 +1,11 @@
 import { buildScale } from "../palette";
 import { fixedText } from "./readability";
+import { cmix, heading, rule, see } from "./cssfmt";
+import { lookRules, lookSettings, motionRules, motionSettings } from "./feel";
 import {
   BOOTSTRAP_COLORS,
   DENSITY,
-  SHADOWS,
+  shadowsFor,
   fontInfo,
   ink,
   isTemplate,
@@ -25,31 +27,6 @@ export function fontFaces(t: StudioTheme, base = "/fonts/") {
     .map((x) => `@font-face{font-family:'${f.family}';src:url('${base}${x.file}') format('${fontFormat(x.file)}');font-weight:${x.weight};font-style:${x.style};font-display:swap}`)
     .join("\n");
 }
-
-/** A CSS rule, one declaration per line. Lines starting with "/*" are comments; "" is a blank line. */
-function rule(selector: string, lines: (string | false | null | undefined)[], opts: { alignValues?: boolean } = {}) {
-  let list = lines.filter((l): l is string => typeof l === "string").map((l) => l.replace(/;\s+\/\*/, "; /*").replace(/:\s+/, ": "));
-  const isDecl = (l: string) => /^--?[\w-]+:\s/.test(l) || /^[a-z-]+:\s/.test(l);
-  if (opts.alignValues) {
-    const w = Math.max(...list.filter(isDecl).map((l) => l.indexOf(":")));
-    list = list.map((l) => (isDecl(l) ? l.replace(/^([^:]+):\s/, (_, p: string) => `${p}: ${" ".repeat(w - p.length)}`) : l));
-  }
-  // Line up the short comments after declarations.
-  const withNote = list.filter((l) => isDecl(l) && /; \/\*/.test(l));
-  const cw = Math.min(44, Math.max(0, ...withNote.map((l) => l.indexOf("; /*") + 1)));
-  list = list.map((l) => (isDecl(l) && /; \/\*/.test(l) ? l.replace(/; \/\*/, `;${" ".repeat(Math.max(1, cw - l.indexOf("; /*")))}/*`) : l));
-  return `${selector} {\n${list.map((l) => (l ? `  ${l}` : "")).join("\n")}\n}`;
-}
-
-/** A section heading in the theme file. */
-function heading(title: string, ...notes: string[]) {
-  const top = `/* ${title} `.padEnd(76, "-");
-  return notes.length ? `${top}\n${notes.map((n) => `   ${n}`).join("\n")} */` : `${top} */`;
-}
-
-/** Mixes a colour variable with another colour, so it follows the variable when it changes. */
-const cmix = (name: string, pct: number, other: string) => `color-mix(in srgb, var(--bs-${name}) ${pct}%, ${other})`;
-const see = (name: string, opacity: string) => `color-mix(in srgb, var(--bs-${name}) calc(var(${opacity}, 1) * 100%), transparent)`;
 
 /** The classes Bootstrap makes for each colour, built from the colour variables in section 1. */
 function colourRules(k: string) {
@@ -106,7 +83,7 @@ const px = (n: number) => `${n}px`;
  * Laid out for people who open it: every setting is a named variable in the sections at the top, with a
  * comment. The rules after "Generated" only read those variables, so changing a value by hand works.
  */
-export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: string } = {}) {
+export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: string; previewReduce?: boolean } = {}) {
   const k = t.kit;
   const tpl = isTemplate(t);
   const sc = buildScale(t.brand);
@@ -114,7 +91,8 @@ export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: s
   const f = fontInfo(t);
   const D = k.density === "template" ? null : DENSITY[k.density];
   const B = typeof k.border === "number" ? k.border : null;
-  const SH = k.shadow === "template" ? null : SHADOWS[k.shadow];
+  // The Shadow setting picks how strong; the look picks the shape: [cards, pop-ups, raised].
+  const SH = k.shadow === "template" ? null : k.shadow === "none" ? (["none", "none", "none"] as const) : shadowsFor(k.look, k.shadow);
   const darkPrimary = sc["400"];
   const surf = plainSurfaces(t);
   const fix = k.fixText ? fixedText(t) : null;
@@ -236,7 +214,7 @@ export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: s
   const bs: string[] = [];
   if (B != null) bs.push(`--pt-border-width: ${px(B)};`);
   if (k.cardOutline !== null) bs.push(`--pt-card-border-width: ${k.cardOutline ? (B != null ? "var(--pt-border-width)" : "1px") : "0px"};  /* 0px = no outline around cards */`);
-  if (SH) bs.push(`--pt-shadow: ${SH[0]};`, `--pt-shadow-pop: ${SH[1]};  /* pop-ups */`);
+  if (SH) bs.push(`--pt-shadow: ${SH[0]};`, `--pt-shadow-pop: ${SH[1]};  /* pop-ups */`, `--pt-shadow-raised: ${SH[2]};  /* clickable cards on hover */`);
   if (bs.length) out.push("", heading(`${n++}. Borders and shadows`), rule(":root,\n[data-bs-theme=\"light\"]", bs));
 
   // ---- Spacing ----
@@ -253,6 +231,10 @@ export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: s
         `--pt-card-padding-x: ${px(D.cx)};`,
       ]),
     );
+
+  // ---- Look and Motion ----
+  out.push("", ...lookSettings(t, `${n++}. `));
+  out.push("", ...motionSettings(t, `${n++}. `));
 
   // ---- Dark mode ----
   const dark: string[] = [
@@ -281,7 +263,9 @@ export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: s
       `--bs-link-hover-color-rgb: ${rgbTriplet(sc["200"])};`,
     );
   else if (fix) dark.push("", `--bs-body-color: ${fix.dark.text}${imp};`, `--bs-body-color-rgb: ${rgbTriplet(fix.dark.text)}${imp};`, `--bs-secondary-color: ${fix.dark.muted}${imp};`);
-  if (SH) dark.push("", `--pt-shadow: ${k.shadow === "none" ? "none" : "0 1px 2px rgba(0, 0, 0, .4), 0 2px 8px rgba(0, 0, 0, .3)"};`, `--pt-shadow-pop: ${k.shadow === "none" ? "none" : "0 24px 48px -12px rgba(0, 0, 0, .6)"};`);
+  // Bold's hard shadows use the border colour, which already changes in dark mode.
+  if (SH && k.shadow !== "none" && k.look !== "bold")
+    dark.push("", `--pt-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 2px 8px rgba(0, 0, 0, .3);`, `--pt-shadow-pop: 0 24px 48px -12px rgba(0, 0, 0, .6);`, `--pt-shadow-raised: 0 12px 28px -8px rgba(0, 0, 0, .7);`);
   out.push("", heading(`${n++}. Dark mode`, 'Used when the page has data-bs-theme="dark". Anything not set here stays as in light mode.'), rule('[data-bs-theme="dark"]', dark));
 
   // ================= Generated =================
@@ -409,7 +393,12 @@ export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: s
     rule(".form-range:focus::-moz-range-thumb", ["box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 .25rem var(--bs-focus-ring-color);"]),
   );
 
+  const lr = lookRules(t);
+  if (lr.length) out.push("", ...lr);
+
   out.push("", heading("Extra parts for the kit's components", "Tooltip, avatar, timeline and thin progress bar. Bootstrap has no class for these."), EXTRAS_CSS);
+
+  out.push("", ...motionRules(t, { previewReduce: opts.previewReduce }));
 
   return `${out.filter((s, i, a) => s !== "" || a[i - 1] !== "").join("\n")}\n`;
 }
@@ -516,7 +505,7 @@ export function tokensScss(t: StudioTheme) {
   const sc = buildScale(t.brand);
   const R = radii(k);
   const D = k.density === "template" ? DENSITY.default : DENSITY[k.density];
-  const sh = k.shadow === "template" ? SHADOWS.subtle : SHADOWS[k.shadow];
+  const sh = k.shadow === "none" ? ["none", "none"] : shadowsFor(k.look, k.shadow === "template" ? "subtle" : k.shadow);
   const f = fontInfo(t);
   const surf = plainSurfaces(t);
   const fix = k.fixText ? fixedText(t) : null;
@@ -643,4 +632,8 @@ ${EXTRAS_CSS}
   .btn-primary { @include button-variant($pt-primary-dark, $pt-primary-dark); }
   .btn-outline-primary { @include button-outline-variant($pt-primary-dark); }
 }
+
+// Look and motion: borders, focus, headings and animation (_look.scss changes with your theme).
+// Last, so it wins over everything above.
+@import "look";
 `;

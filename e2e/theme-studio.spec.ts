@@ -218,3 +218,40 @@ test("other projects still get Tailwind, Bootstrap SCSS and Flutter code", async
   expect(dl.suggestedFilename()).toBe("app_theme.dart");
   expect(errors).toEqual([]);
 });
+
+test("Look and feel: looks change the preview, and menus, pop-ups and toasts open in it", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/theme-studio");
+  const look = page.getByRole("group", { name: "Look", exact: true });
+  const frame = page.locator('iframe[title="Preview of a Bootstrap page with your theme"]');
+  const inFrame = page.frameLocator('iframe[title="Preview of a Bootstrap page with your theme"]');
+  await expect(inFrame.getByRole("button", { name: "Export" })).toBeVisible();
+
+  // Bold: thick borders in the text colour and hard shadows; it also sets the corner and border settings.
+  await look.getByRole("button", { name: "Bold" }).click();
+  await expect(page.getByRole("button", { name: "Thick · 2px" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => frame.evaluate((f: HTMLIFrameElement) => getComputedStyle(f.contentDocument!.querySelector(".card")!).boxShadow)).toMatch(/3px 3px 0px/);
+  // Soft: no outline on cards.
+  await look.getByRole("button", { name: "Soft" }).click();
+  await expect(page.getByLabel("Outline around cards")).toHaveAttribute("aria-checked", "false");
+
+  // The menu, the pop-up, the accordion and the toast open inside the preview.
+  await inFrame.getByRole("button", { name: "Export" }).click();
+  await expect(inFrame.locator(".dropdown-menu.show")).toBeVisible();
+  await inFrame.getByRole("button", { name: "Save order" }).first().click();
+  await expect(inFrame.locator(".modal.show")).toBeVisible();
+  await inFrame.locator(".modal.show").getByRole("button", { name: "Save order" }).click();
+  await expect(inFrame.locator(".modal.show")).toHaveCount(0);
+  await expect(inFrame.locator(".toast.show")).toBeVisible();
+  await inFrame.getByRole("button", { name: "When do late orders ship?" }).click();
+  await expect(inFrame.locator("#pt-faq-1.show")).toBeVisible();
+
+  // Motion: the theme file gets the speeds; Off removes them; reduce motion is in the file either way.
+  await page.getByRole("group", { name: "Motion", exact: true }).getByRole("button", { name: "Lively" }).click();
+  await page.getByRole("tab", { name: "Theme file" }).click();
+  await expect(page.locator("pre code").last()).toContainText("--pt-motion-fast: 160ms;");
+  await expect(page.locator("pre code").last()).toContainText("@media (prefers-reduced-motion: reduce)");
+  await page.getByRole("group", { name: "Motion", exact: true }).getByRole("button", { name: "Off" }).click();
+  await expect(page.locator("pre code").last()).toContainText("Motion is off");
+  expect(errors).toEqual([]);
+});

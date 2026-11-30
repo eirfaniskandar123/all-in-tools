@@ -8,6 +8,7 @@ import { getExporter } from "../exporters";
 import { contrast } from "../palette";
 import { CATEGORIES, COMPONENTS } from "./components";
 import { THEME_SCSS, themeCss, tokensScss } from "./css";
+import { lookScss } from "./feel";
 import { guideSteps, installMarkdown } from "./guide";
 import { kitFiles, readThemeJson, themeJson, treeLines } from "./kit";
 import { defaultKit, legacyTheme, radii, withKit, type StudioTheme } from "./model";
@@ -113,8 +114,8 @@ describe("theme CSS (CDN, plain HTML and template projects)", () => {
     const css = themeCss(theme());
     const at = (s: string) => css.indexOf(s);
     expect(at("/* 1. Colours")).toBeGreaterThan(0);
-    for (const s of ["2. Page colours", "3. Text", "4. Corners", "5. Borders and shadows", "6. Spacing", "7. Dark mode"]) expect(at(s)).toBeGreaterThan(at("/* 1. Colours"));
-    expect(at("Generated: everything below")).toBeGreaterThan(at("7. Dark mode"));
+    for (const s of ["2. Page colours", "3. Text", "4. Corners", "5. Borders and shadows", "6. Spacing", "7. Look: Modern", "8. Motion: Subtle", "9. Dark mode"]) expect(at(s)).toBeGreaterThan(at("/* 1. Colours"));
+    expect(at("Generated: everything below")).toBeGreaterThan(at("9. Dark mode"));
     expect(css).toContain("If you change a colour by hand, change its -rgb line to match.");
     // Nothing is minified: one declaration per line.
     expect(css.split("\n").every((l) => (l.match(/;/g) ?? []).length <= 1 || l.trim().startsWith("/*"))).toBe(true);
@@ -159,7 +160,7 @@ describe("theme CSS (CDN, plain HTML and template projects)", () => {
     const d = decls(css);
     expect(d.has(`${ROOT}|--bs-body-bg`)).toBe(false);
     expect(css).not.toContain("--bs-btn-padding-y");
-    expect(css).not.toContain("--pt-shadow");
+    expect(css).not.toMatch(/--pt-shadow(-pop|-raised)?:/); // the template keeps its own shadows
     expect(d.get(`${ROOT}|--bs-secondary`)).toBe("#b30d0d");
     expect(d.get(`${ROOT}|--bs-secondary-rgb`)).toBe("179, 13, 13"); // the rgb mismatch is fixed
     expect(d.get("body|font-family")).toBe("var(--bs-body-font-family) !important");
@@ -187,6 +188,7 @@ describe("SCSS kit (Laravel + Vite)", () => {
     mkdirSync(join(dir, "purpletab"));
     writeFileSync(join(dir, "purpletab", "_tokens.scss"), tokensScss(t));
     writeFileSync(join(dir, "purpletab", "_theme.scss"), THEME_SCSS);
+    writeFileSync(join(dir, "purpletab", "_look.scss"), lookScss(t));
     // Laravel UI's own files.
     writeFileSync(join(dir, "_variables.scss"), "$body-bg: #f8fafc;\n$font-family-sans-serif: 'Nunito', sans-serif;\n$font-size-base: 0.9rem;\n$line-height-base: 1.6;\n");
     writeFileSync(join(dir, "app.scss"), "// Fonts\n@import url('https://fonts.bunny.net/css?family=figtree:400,500,600,700');\n\n// Variables\n@import 'variables';\n\n// Bootstrap\n@import 'purpletab/theme';\n");
@@ -202,6 +204,76 @@ describe("SCSS kit (Laravel + Vite)", () => {
     expect(out).toMatch(/\.card \{[^}]*box-shadow:/);
     expect(out.indexOf("@import url(")).toBeLessThan(out.indexOf(":root"));
   }, 30000);
+});
+
+describe("look and motion", () => {
+  const compile = (t: StudioTheme) => {
+    const dir = mkdtempSync(join(tmpdir(), "pt-look-"));
+    mkdirSync(join(dir, "purpletab"));
+    writeFileSync(join(dir, "purpletab", "_tokens.scss"), tokensScss(t));
+    writeFileSync(join(dir, "purpletab", "_theme.scss"), THEME_SCSS);
+    writeFileSync(join(dir, "purpletab", "_look.scss"), lookScss(t));
+    writeFileSync(join(dir, "app.scss"), "@import 'purpletab/theme';\n");
+    return sass.compile(join(dir, "app.scss"), { loadPaths: [join(process.cwd(), "node_modules")], quietDeps: true, silenceDeprecations: ["import", "global-builtin", "color-functions", "mixed-decls"], logger: sass.Logger.silent }).css;
+  };
+
+  it("every look and motion level makes valid CSS and SCSS", () => {
+    for (const look of ["classic", "modern", "soft", "bold"] as const)
+      for (const motion of ["off", "subtle", "lively"] as const) {
+        const t = theme({ look, motion });
+        expect(() => postcss.parse(themeCss(t))).not.toThrow();
+        const out = compile(t);
+        // The look and motion come after Bootstrap's own rules, so they win.
+        expect(out.lastIndexOf("--pt-motion-fast")).toBeGreaterThan(out.indexOf(".btn {"));
+        if (motion !== "off") expect(out).toContain("@keyframes pt-fade");
+      }
+  }, 60000);
+
+  it("motion settings become variables, and the switches add or leave out their rules", () => {
+    const d = decls(themeCss(theme({ motion: "lively" })));
+    expect(d.get(":root|--pt-motion-fast")).toBe("160ms");
+    expect(d.get(":root|--pt-press-scale")).toBe("0.95");
+    expect(d.get(".btn:active:not(:disabled)|transform")).toBe("scale(var(--pt-press-scale))");
+    expect(d.get(".pt-card-link:hover|transform")).toBe("translateY(calc(-1 * var(--pt-lift)))");
+    expect(d.get(".alert|animation")).toContain("pt-enter");
+    const quiet = themeCss(theme({ motionPress: false, motionLift: false, motionAnimate: false }));
+    expect(quiet).not.toContain(".btn:active:not(:disabled)");
+    expect(quiet).not.toContain("var(--pt-lift)))"); // no lift rule (reduce motion still lists the class)
+    expect(quiet).not.toContain("@keyframes pt-enter");
+    // Off turns Bootstrap's own transitions off too.
+    expect(decls(themeCss(theme({ motion: "off" }))).get(".fade, .collapsing, .modal .modal-dialog, .offcanvas, .btn, .form-control, .form-select, .form-check-input|transition")).toBe("none !important");
+  });
+
+  it("respects reduce motion, and the preview can act as such a device", () => {
+    const css = themeCss(theme());
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*transform: none !important;/);
+    expect(themeCss(theme(), { previewReduce: true })).toContain("Preview only: acting as a device that asks for less motion.");
+    expect(css).not.toContain("Preview only");
+  });
+
+  it("each look sets its own shapes and rules", () => {
+    expect(decls(themeCss(theme({ look: "bold", shadow: "subtle" }))).get(`${ROOT}|--pt-shadow`)).toBe("3px 3px 0 var(--bs-border-color)");
+    expect(decls(themeCss(theme({ look: "soft", shadow: "subtle" }))).get(`${ROOT}|--pt-shadow`)).toContain("rgba(var(--bs-primary-rgb)");
+    expect(themeCss(theme({ look: "modern" }))).toContain("box-shadow: var(--pt-ring);");
+    expect(themeCss(theme({ look: "soft" }))).toContain("background-color: var(--pt-field-bg);");
+    expect(themeCss(theme({ look: "bold" }))).toContain("transform: translate(2px, 2px);");
+    const classic = themeCss(theme({ look: "classic" }));
+    expect(classic).toContain("Bootstrap's own look: no extra rules.");
+    expect(classic).not.toContain("--pt-heading-tracking");
+    // Bold draws borders in the text colour; Modern tints them with the brand.
+    const bold = decls(themeCss(theme({ look: "bold" })));
+    expect(bold.get(`${ROOT}|--bs-border-color`)).toBe(bold.get(`${ROOT}|--bs-body-color`));
+    expect(decls(themeCss(theme({ look: "modern" }))).get(`${ROOT}|--bs-border-color`)).not.toBe(decls(themeCss(theme({ look: "classic" }))).get(`${ROOT}|--bs-border-color`));
+  });
+
+  it("older saved themes get the default look and motion; bad values are dropped", () => {
+    const t = withKit({ name: "Old", brand: "#2563eb", neutral: "slate", radius: 0.25, font: "inter" });
+    expect(t.kit.look).toBe("modern");
+    expect(t.kit.motion).toBe("subtle");
+    const bad = withKit({ ...t, kit: { ...t.kit, look: "flashy" as never, motion: "crazy" as never } });
+    expect(bad.kit.look).toBe("modern");
+    expect(bad.kit.motion).toBe("subtle");
+  });
 });
 
 describe("readability", () => {
