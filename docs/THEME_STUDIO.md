@@ -12,7 +12,7 @@ The page has three tabs:
   - **Readability**: WCAG contrast for body, grey and link text in both modes and for text on every colour's button. "Fix text colours" moves body and grey text just far enough to reach 4.5 : 1.
   - **Template** (only with a template): what was read from the file and anything to check. A banner on the preview points here when there are warnings.
   - **Theme file**: the theme file for the chosen project, to copy or download.
-- **Components**: the 10 components (button, input, select, card, alert, badge, table, modal, page header, layout) with a live preview, how to use them, their options and the Blade source. Plain HTML projects see HTML snippets instead.
+- **Components**: 29 components in six groups (Actions, Form inputs, Data display, Navigation, Feedback, Layout), with search. Each component shows several examples, each with **Preview / Blade / HTML** and Copy, then its options, a real-page example and the component file. Plain HTML projects see HTML snippets instead.
 - **Use in your project**: download the kit, the file tree, numbered steps with the exact code to add (diff style), the rules for new pages, how to update the theme later, and answers to common problems.
 
 **Your project** (top right) picks the kit: Laravel + Bootstrap (Vite), Laravel + Bootstrap (CDN), HTML + Bootstrap, or Other. Loading a template sets it to Laravel + your template's CSS.
@@ -37,7 +37,8 @@ The page has three tabs:
 | `template.ts` | Reads a template's CSS: `--bs-*` variables (with `!important` precedence), colours, corners, font, size, dark mode, colour themes, template parts, and notes about anything that would fight the theme. Nothing is evaluated |
 | `css.ts` | `themeCss` (CSS for CDN, HTML and template projects) and `tokensScss` + `THEME_SCSS` (the Vite route: compiled with Bootstrap's own Sass) |
 | `readability.ts` | Contrast checks and "Fix text colours" |
-| `components.ts` | The Blade components, the layout, the style guide page (Blade and HTML) and the local-only `/styleguide` route |
+| `components/` | The component library, one file per group (`core.ts`, `forms.ts`, `feedback.ts`, `navigation.ts`). Each component has a category, options, examples (Blade, HTML, and Blade to run on /styleguide when the example needs real data), an optional real-page example and its Blade source |
+| `styleguide.ts` | The page layout, the `/styleguide` page (Blade and HTML: side menu, search, colour classes to copy, every example with Copy) and `routes/purpletab.php`, which only opens when APP_ENV is `local` or `dev` (users can edit the list) |
 | `guide.ts` | Steps, rules, FAQ and `PURPLETAB-INSTALL.md` for each project type |
 | `kit.ts` | The kit's files at their project paths, the file tree, and `purpletab-theme.json` (export and import) |
 
@@ -85,4 +86,4 @@ To add one, add an object to `EXPORTERS` with `id`, `label`, `group`, `file`, `l
 
 - `src/lib/theme-studio/kit/kit.test.ts`: the template reader (with a made-up template in `fixtures/`), theme CSS parsed with PostCSS, a real Sass compile against Bootstrap in a Laravel-style `app.scss`, readability, kit files, components, JSON round trip and filtering of bad input.
 - `e2e/theme-studio.spec.ts`: the preview follows settings, colours and readability tabs, template upload, kit ZIP contents, JSON round trip, code import and save, font upload, components, and the other exporters.
-- The Blade components and style guide were also checked in a Laravel 13 app (rendering, validation errors, old input, `/styleguide` only in local).
+- The Blade components and style guide were also checked in a Laravel 13 app: every component renders, validation errors and old input (checkboxes, switches, radio groups, passwords never refilled), the error summary, flash messages and toasts, an unticked checkbox sending 0, pagination with a real paginator, nav links marking the current page, `/styleguide` opening in `dev` with every live example, and hidden in production.

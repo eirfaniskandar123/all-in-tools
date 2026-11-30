@@ -6,7 +6,7 @@ import * as sass from "sass";
 import { describe, expect, it } from "vitest";
 import { getExporter } from "../exporters";
 import { contrast } from "../palette";
-import { COMPONENTS } from "./components";
+import { CATEGORIES, COMPONENTS } from "./components";
 import { THEME_SCSS, themeCss, tokensScss } from "./css";
 import { guideSteps, installMarkdown } from "./guide";
 import { kitFiles, readThemeJson, themeJson, treeLines } from "./kit";
@@ -230,14 +230,14 @@ describe("kit files", () => {
     expect(vite).toContain("resources/sass/purpletab/_tokens.scss");
     expect(vite).toContain("resources/sass/purpletab/_theme.scss");
     expect(vite).toContain("resources/views/components/ui/layout.blade.php");
-    expect(vite.filter((p) => p.startsWith("resources/views/components/ui/"))).toHaveLength(10);
+    expect(vite.filter((p) => p.startsWith("resources/views/components/ui/"))).toHaveLength(COMPONENTS.length);
     expect(vite).toEqual(expect.arrayContaining(["resources/views/purpletab/styleguide.blade.php", "routes/purpletab.php", "purpletab-theme.json", "PURPLETAB-INSTALL.md"]));
 
     expect(paths(theme({ project: "cdn" }))).toContain("public/css/purpletab-theme.css");
     const html = paths(theme({ project: "html" }));
     expect(html).toContain("css/purpletab-theme.css");
     expect(html).toContain("styleguide.html");
-    expect(html.filter((p) => p.startsWith("snippets/"))).toHaveLength(10);
+    expect(html.filter((p) => p.startsWith("snippets/"))).toHaveLength(COMPONENTS.length);
     expect(paths(theme({ project: "other" }))).toEqual([]);
 
     const tpl = templateTheme();
@@ -245,7 +245,7 @@ describe("kit files", () => {
     const tp = paths(tpl);
     expect(tp).toContain("public/assets/css/purpletab-theme.css");
     expect(tp).not.toContain("resources/views/components/ui/layout.blade.php");
-    expect(tp.filter((p) => p.startsWith("resources/views/components/ui/"))).toHaveLength(9);
+    expect(tp.filter((p) => p.startsWith("resources/views/components/ui/"))).toHaveLength(COMPONENTS.length - 1);
   });
 
   it("components contain no colours or sizes, only classes", () => {
@@ -254,6 +254,58 @@ describe("kit files", () => {
       expect(c.source).not.toMatch(/style=/);
       expect(c.source).not.toMatch(/\d+px/);
     }
+  });
+
+  it("every component has a category, examples with Blade and HTML, and unique ids", () => {
+    const colors = defaultKit("#7c3aed").palette.map((c) => c.name);
+    expect(new Set(COMPONENTS.map((c) => c.id)).size).toBe(COMPONENTS.length);
+    expect(COMPONENTS.length).toBeGreaterThanOrEqual(29);
+    for (const c of COMPONENTS) {
+      expect(CATEGORIES.some((cat) => cat.id === c.category)).toBe(true);
+      const ex = c.examples(colors);
+      expect(ex.length).toBeGreaterThan(0);
+      for (const e of ex) {
+        expect(e.blade).toContain(`<${c.tag}`);
+        expect(e.html.trim()).toMatch(/^</);
+      }
+      if (!c.layoutOnly) expect(c.source).toMatch(/^\{\{-- /);
+    }
+    // Every x-ui tag used anywhere exists.
+    const tags = new Set(COMPONENTS.map((c) => c.tag));
+    const used = COMPONENTS.flatMap((c) => [c.source, c.usage ?? "", ...c.examples(colors).flatMap((e) => [e.blade, e.live ?? ""])].join("\n").match(/<x-ui\.[\w-]+/g) ?? []);
+    for (const u of used) expect(tags.has(u.slice(1))).toBe(true);
+  });
+
+  it("the style guide has a menu, copy buttons, the colour classes and every component", () => {
+    const sg = kitFiles(theme({ project: "vite" })).find((f) => f.path === "resources/views/purpletab/styleguide.blade.php")!.data as string;
+    for (const c of COMPONENTS) expect(sg).toContain(`id="${c.id}"`);
+    expect(sg).toContain('id="sg-search"');
+    expect(sg).toContain('data-sg-copy="btn-primary"');
+    expect(sg).toContain("<x-ui.input name=\"sg_name\"");
+    // Code examples are shown, not run: Blade sees them as text.
+    expect(sg).toMatch(/@verbatim&lt;x-ui\.button/);
+    const html = kitFiles(theme({ project: "html" })).find((f) => f.path === "styleguide.html")!.data as string;
+    expect(html).not.toContain("<x-ui.");
+    expect(html).toContain('class="form-check form-switch"');
+  });
+
+  it("the /styleguide route opens in the local and dev environments only", () => {
+    const route = kitFiles(theme({ project: "vite" })).find((f) => f.path === "routes/purpletab.php")!.data as string;
+    expect(route).toContain("if (app()->environment(['local', 'dev'])) {");
+    expect(route).toContain("Route::middleware('web')");
+  });
+
+  it("the tooltip look is in both kinds of theme file", () => {
+    expect(themeCss(theme())).toContain(".pt-tooltip::after");
+    expect(THEME_SCSS).toContain(".pt-tooltip::after");
+  });
+
+  it("inline scripts escape ids for JavaScript and don't trip over document.URL", () => {
+    const file = COMPONENTS.find((c) => c.id === "file")!.source;
+    // In an onchange attribute, a bare URL means document.URL (a string), so it must be window.URL.
+    expect(file).toContain("window.URL.createObjectURL");
+    expect(file).toContain("\\Illuminate\\Support\\Js::from($id . '-preview')");
+    expect(COMPONENTS.find((c) => c.id === "range")!.source).toContain("\\Illuminate\\Support\\Js::from($id . '-value')");
   });
 
   it("the template style guide loads the template's CSS, then the theme", () => {

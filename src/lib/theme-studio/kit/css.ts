@@ -386,8 +386,72 @@ export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: s
     SH ? rule(".modal-content", ["box-shadow: var(--pt-shadow-pop);"]) : "",
   );
 
+  out.push(
+    "",
+    heading("Parts with Bootstrap's blue built in", "Bootstrap's CSS file writes its own blue into these, so they follow your primary colour here."),
+    rule(".pagination", [
+      "--bs-pagination-active-bg: var(--bs-primary);",
+      "--bs-pagination-active-border-color: var(--bs-primary);",
+      "--bs-pagination-active-color: var(--pt-on-primary);",
+      "--bs-pagination-focus-box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);",
+      "--bs-pagination-border-radius: var(--pt-radius-field);",
+    ]),
+    rule(".nav-pills", ["--bs-nav-pills-link-active-bg: var(--bs-primary);", "--bs-nav-pills-link-active-color: var(--pt-on-primary);", "--bs-nav-pills-border-radius: var(--pt-radius-field);"]),
+    rule(".progress,\n.progress-stacked", ["--bs-progress-bar-bg: var(--bs-primary);", "--bs-progress-bar-color: var(--pt-on-primary);"]),
+    rule(".list-group", ["--bs-list-group-active-bg: var(--bs-primary);", "--bs-list-group-active-border-color: var(--bs-primary);", "--bs-list-group-active-color: var(--pt-on-primary);"]),
+    rule(".dropdown-menu", ["--bs-dropdown-link-active-bg: var(--bs-primary);", "--bs-dropdown-link-active-color: var(--pt-on-primary);"]),
+    // Each browser's slider thumb needs its own rule: one unknown selector would drop the whole rule.
+    rule(".form-range::-webkit-slider-thumb", ["background-color: var(--bs-primary);"]),
+    rule(".form-range::-moz-range-thumb", ["background-color: var(--bs-primary);"]),
+    rule(".form-range::-webkit-slider-thumb:active", [`background-color: ${cmix("primary", 35, "#fff")};`]),
+    rule(".form-range::-moz-range-thumb:active", [`background-color: ${cmix("primary", 35, "#fff")};`]),
+    rule(".form-range:focus::-webkit-slider-thumb", ["box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 .25rem var(--bs-focus-ring-color);"]),
+    rule(".form-range:focus::-moz-range-thumb", ["box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 .25rem var(--bs-focus-ring-color);"]),
+  );
+
+  out.push("", heading("Tooltip (x-ui.tooltip)", "Shown on hover and keyboard focus, without JavaScript."), TOOLTIP_CSS);
+
   return `${out.filter((s, i, a) => s !== "" || a[i - 1] !== "").join("\n")}\n`;
 }
+
+/** The look of x-ui.tooltip. Plain CSS, so it works in the CSS and the SCSS theme files. */
+export const TOOLTIP_CSS = `.pt-tooltip {
+  position: relative;
+  display: inline-block;
+}
+.pt-tooltip::after {
+  content: attr(data-pt-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + .5rem);
+  z-index: 1080;
+  padding: .25rem .5rem;
+  border-radius: var(--bs-border-radius-sm);
+  background: var(--bs-emphasis-color);
+  color: var(--bs-body-bg);
+  font-size: .75rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, .25rem);
+  transition: opacity .15s, transform .15s;
+}
+.pt-tooltip[data-pt-placement="bottom"]::after {
+  top: calc(100% + .5rem);
+  bottom: auto;
+  transform: translate(-50%, -.25rem);
+}
+.pt-tooltip:hover::after,
+.pt-tooltip:focus-within::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-tooltip::after {
+    transition: none;
+  }
+}`;
 
 const pad = (s: string, n: number) => s + " ".repeat(Math.max(1, n - s.length));
 
@@ -512,6 +576,9 @@ $theme-colors: map-merge($theme-colors, $pt-extra-colors);
 // Things Bootstrap has no setting for.
 .card { box-shadow: $pt-card-shadow; }
 .modal-content { box-shadow: $pt-modal-shadow; }
+
+// Tooltip (x-ui.tooltip), shown on hover and keyboard focus, without JavaScript.
+${TOOLTIP_CSS}
 
 // A lighter primary in dark mode, so it stays readable on dark backgrounds.
 @include color-mode(dark) {

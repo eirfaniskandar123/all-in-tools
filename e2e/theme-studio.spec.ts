@@ -161,16 +161,45 @@ test("an uploaded font is used and added to the kit", async ({ page }) => {
   await expect(page.getByText(/Satoshi-Bold\.woff2/)).toBeVisible();
 });
 
-test("Components tab shows the Blade component and its preview", async ({ page }) => {
+test("Components tab: grouped list, search, examples with Preview, Blade and HTML", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const errors = watchErrors(page);
   await page.goto("/theme-studio");
   await page.getByRole("tab", { name: "Components" }).click();
-  await page.getByRole("button", { name: /^Card/ }).click();
-  await expect(page.getByRole("heading", { name: "Card", level: 2 })).toBeVisible();
-  await expect(page.getByText("resources/views/components/ui/card.blade.php")).toBeVisible();
-  await expect(page.frameLocator('iframe[title="Preview of Card"]').locator(".card").first()).toBeVisible();
+  const menu = page.getByRole("navigation", { name: "Components" });
+  for (const group of ["Actions", "Form inputs", "Data display", "Navigation", "Feedback", "Layout"]) await expect(menu.getByRole("heading", { name: group })).toBeVisible();
+
+  // Search narrows the list.
+  await menu.getByPlaceholder(/Search \d+ components/).fill("tab");
+  await expect(menu.getByRole("button", { name: "Tabs", exact: true })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Card", exact: true })).toHaveCount(0);
+  await menu.getByPlaceholder(/Search \d+ components/).fill("");
+
+  await menu.getByRole("button", { name: "Text field", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Text field", level: 2 })).toBeVisible();
+  const example = page.getByRole("article", { name: "Text field: With an error" });
+  await expect(example.frameLocator("iframe").locator(".form-control.is-invalid")).toBeVisible();
+  await example.getByRole("button", { name: "Blade", exact: true }).click();
+  await expect(example.locator("pre code")).toContainText('error="The email field must be a valid email address."');
+  await example.getByRole("button", { name: /^Copy Blade/ }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("<x-ui.input");
+  await example.getByRole("button", { name: "HTML", exact: true }).click();
+  await expect(example.locator("pre code")).toContainText('class="form-control is-invalid"');
+  await expect(page.getByRole("heading", { name: "Options" })).toBeVisible();
+  await page.getByText("Component file").click();
+  await expect(page.getByText("resources/views/components/ui/input.blade.php").last()).toBeVisible();
+
+  // Pagination's preview uses the theme's primary, not Bootstrap's built-in blue.
+  await menu.getByRole("button", { name: "Pagination", exact: true }).click();
+  const active = page.getByRole("article", { name: "Pagination: Under a list" }).frameLocator("iframe").locator(".page-item.active .page-link");
+  await expect.poll(async () => toRgb(await active.evaluate((el) => getComputedStyle(el).backgroundColor))).toBe("rgb(124, 58, 237)");
+
   // Plain HTML sites get snippets instead.
   await page.getByLabel("Your project", { exact: true }).selectOption("html");
+  await menu.getByRole("button", { name: "Card", exact: true }).click();
   await expect(page.getByText("snippets/card.html").first()).toBeVisible();
+  await expect(page.getByRole("article", { name: /^Card:/ }).first().getByRole("button", { name: "Blade", exact: true })).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
 
 test("other projects still get Tailwind, Bootstrap SCSS and Flutter code", async ({ page }) => {
