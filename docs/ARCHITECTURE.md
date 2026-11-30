@@ -9,6 +9,7 @@ PurpleTab is a statically built Next.js app. There is no server code: every tool
 | `/` | Home: drop zone ("What do you want to do?"), searchable tool library with category tabs |
 | `/[tool]` | Every standard image tool, generated from the registry at build time (`generateStaticParams`, `dynamicParams = false`) |
 | `/icon-refactor`, `/theme-studio`, `/image-to-base64`, `/pixel-profile-maker`, `/image-to-pdf`, `/blur-image`, `/remove-background`, `/color-palette`, `/social-media-sizes` | Tools with their own screens (`kind: "custom"` in the registry) |
+| `/components`, `/components/[id]` | Component library: the Theme Studio kit's Blade components, with live previews, code and options (static pages) |
 | `/about`, `/contact`, `/privacy`, `/terms` | About, contact and legal pages |
 | `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/og/[slug]` | Search, the installable-app manifest, and 1200 × 630 share images (one per tool, built at deploy time with `next/og`) |
 | `/offline` | Shown by the service worker when a page that was never opened can't load offline |

@@ -113,7 +113,7 @@ export function guideSteps(t: StudioTheme): GuideStep[] {
       },
       {
         title: "Build pages with the components",
-        text: "Wrap each page in `x-ui.layout` and use the components instead of writing Bootstrap classes and styles by hand. Copy any example from the Components tab or from `/styleguide`.",
+        text: "Wrap each page in `x-ui.layout` and use the components instead of writing Bootstrap classes and styles by hand. Copy any example from `/styleguide` in your app, or from the component library on PurpleTab.",
         kind: "pair",
       },
     ];
@@ -162,7 +162,7 @@ export function guideSteps(t: StudioTheme): GuideStep[] {
       },
     },
     { title: "Check that it worked", text: "Open `styleguide.html` in your browser. You should see every component in your colours, each with its HTML to copy.", kind: "styleguide" },
-    { title: "Build pages from the snippets", text: 'Copy from `snippets/` or the Components tab. Keep the classes as they are and don\'t add colours with `style="…"`.', kind: "pairHtml" },
+    { title: "Build pages from the snippets", text: 'Copy from `snippets/`, `styleguide.html` or the component library on PurpleTab. Keep the classes as they are and don\'t add colours with `style="…"`.', kind: "pairHtml" },
   ];
 }
 

@@ -33,6 +33,9 @@ export function Footer() {
         ))}
         <nav aria-label="PurpleTab" className="flex flex-col gap-2.5">
           <p className="text-sm font-semibold">PurpleTab</p>
+          <Link href="/components" className="text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground">
+            Component library
+          </Link>
           <Link href="/about" className="text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground">
             About
           </Link>

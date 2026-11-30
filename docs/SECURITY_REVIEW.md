@@ -124,3 +124,11 @@ The app became PurpleTab: 12 live tools, a shared image pipeline, Theme Studio, 
 | Table sorting | The table component only builds links (`?sort=…&direction=…`, through `fullUrlWithQuery`, escaped). The real-page example only allows known columns (`in_array`) before passing the value to `orderBy`, so a typed-in column name can't reach the query |
 | Forms in menus | Dropdown items with a method other than GET and the confirm-delete button render real forms with `@csrf` (and `@method` for PUT, PATCH and DELETE). Laravel tests post to them |
 | Output | Every prop is printed with Blade's escaped `{{ }}`. The only inline style is a progress bar's width, a number the component works out and clamps to 0–100 |
+
+## Update: 1 December 2026 (Look and Motion, component library)
+
+| Item | Result |
+| --- | --- |
+| Theme Studio preview | Menus, pop-ups and toasts in the preview are opened by Theme Studio's own page, which only adds and removes classes in the frame. The frame still runs no scripts |
+| Component library | Static pages. The "Show in" theme comes from themes saved in this browser and goes through `withKit` (every value checked) before it becomes CSS |
+| Look and Motion | New settings are allow-listed (`look`, `motion`) or booleans in `withKit`; the CSS they produce only uses theme variables and fixed values |
