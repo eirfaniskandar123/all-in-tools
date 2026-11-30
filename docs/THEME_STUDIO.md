@@ -27,6 +27,7 @@ The page has three tabs:
 | Corners | Sharp, Soft, Rounded, Pill, a 0–20px slider, or each part separately (buttons, fields, cards, badges; pill buttons and badges) |
 | Borders and shadows | Border width, outline around cards, shadow on cards and pop-ups (each can stay as the template's) |
 | Spacing | Compact, Default, Roomy (or the template's) |
+| Look and feel | **Look**: Classic (Bootstrap as it comes), Modern (faint tinted borders, layered shadows, thin focus ring, tighter headings), Soft (rounder, borderless cards, filled fields, brand-tinted shadows), Bold (thick text-coloured borders, hard offset shadows, heavy headings). Picking a look also sets corners, borders, shadows and heading weight, which can still be changed. **Motion**: Off, Subtle or Lively, with switches for the button press, lifting clickable cards, and animating pop-ups, menus and messages. A template starts on Classic |
 | Text | Figtree, Nunito, Inter, Geist, System, the template's font, or uploaded font files (weight read from the file name); base size 14–16px; heading weight |
 
 ## Kit (`src/lib/theme-studio/kit/`)
@@ -36,6 +37,7 @@ The page has three tabs:
 | `model.ts` | Settings types, defaults, `withKit` (upgrades older saved themes and checks colour names, hex values and the template path), radii, fonts |
 | `template.ts` | Reads a template's CSS: `--bs-*` variables (with `!important` precedence), colours, corners, font, size, dark mode, colour themes, template parts, and notes about anything that would fight the theme. Nothing is evaluated |
 | `css.ts` | `themeCss` (CSS for CDN, HTML and template projects) and `tokensScss` + `THEME_SCSS` (the Vite route: compiled with Bootstrap's own Sass) |
+| `feel.ts` | Look and Motion: the settings sections and the rules they generate (also the Vite kit's `_look.scss`). Motion follows seven rules: it explains what happened, is fast (100–300ms), eases out, moves 2–8px, only animates transform, opacity and colour, reads one set of variables, and turns into fades only when a device asks for less motion |
 | `readability.ts` | Contrast checks and "Fix text colours" |
 | `components/` | The component library, one file per group (`core.ts` for the first ten, then `actions.ts`, `forms.ts`, `display.ts`, `feedback.ts`, `navigation.ts`, `layout.ts`). Each component has a category, options, examples (Blade, HTML, and Blade to run on /styleguide when the example needs real data), an optional real-page example and its Blade source |
 | `styleguide.ts` | The page layout and login page layout (built per project, since they load the theme), the `/styleguide` page (Blade and HTML: side menu, search, colour classes to copy, every example with Copy) and `routes/purpletab.php`, which only opens when APP_ENV is `local` or `dev` (users can edit the list) |
@@ -48,14 +50,14 @@ Where the theme file goes:
 
 | Project | Theme file |
 | --- | --- |
-| Vite | `resources/sass/purpletab/_tokens.scss` (+ `_theme.scss`, imported from `app.scss` instead of Bootstrap) |
+| Vite | `resources/sass/purpletab/_tokens.scss` and `_look.scss` (+ `_theme.scss`, imported from `app.scss` instead of Bootstrap; it imports `_look.scss` last) |
 | CDN | `public/css/purpletab-theme.css`, after the Bootstrap link |
 | Template | `public/<template folder>/purpletab-theme.css`, after the template's CSS |
 | HTML | `css/purpletab-theme.css`, plus `snippets/*.html` and `styleguide.html` |
 
 ## Preview
 
-`BootstrapFrame.tsx` renders a sandboxed iframe (`sandbox="allow-same-origin"`, no scripts) whose document links `/vendor/bootstrap/bootstrap.min.css` and `/vendor/fonts/fonts.css` (copied from npm packages by `npm run vendor`), or holds the template's CSS after `previewCss` removes outside `@import`s. The theme CSS is updated in place as settings change. Uploaded fonts are added with `FontFace` from memory; they are not saved, so after a reload the studio asks for them again.
+`BootstrapFrame.tsx` renders a sandboxed iframe. Menus, pop-ups, accordions and toasts in it are opened by Theme Studio's own page (`previewInteractions.ts`), which adds the same classes Bootstrap's JavaScript would, so the motion can be tried; a Reduce motion switch shows what devices that ask for less motion get. The frame runs no scripts (`sandbox="allow-same-origin"`). Its document links `/vendor/bootstrap/bootstrap.min.css` and `/vendor/fonts/fonts.css` (copied from npm packages by `npm run vendor`), or holds the template's CSS after `previewCss` removes outside `@import`s. The theme CSS is updated in place as settings change. Uploaded fonts are added with `FontFace` from memory; they are not saved, so after a reload the studio asks for them again.
 
 ## Other exports (`src/lib/theme-studio/exporters.ts`)
 

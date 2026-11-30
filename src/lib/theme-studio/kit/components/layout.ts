@@ -45,7 +45,7 @@ export const LAYOUT: KitComponent[] = [
   <div class="mx-auto" style="max-width: 26rem">
     <div class="text-center mb-4"><a href="#" class="h4 fw-semibold text-body text-decoration-none">Acme Shop</a></div>
     <div class="card">
-      <div class="card-header bg-transparent fw-semibold">Log in to Acme Shop</div>
+      <div class="card-header">Log in to Acme Shop</div>
       <div class="card-body">
         <div class="mb-3"><label for="email" class="form-label">Email</label><input type="email" id="email" class="form-control"></div>
         <div class="mb-3"><label for="password" class="form-label">Password</label><input type="password" id="password" class="form-control"></div>

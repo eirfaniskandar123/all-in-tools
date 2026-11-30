@@ -67,6 +67,8 @@ export function applyTemplate(t: StudioTheme, raw: TemplateInfo): StudioTheme {
       size: info.size ? Math.round(info.size) : k.size,
       weight: info.weight ?? k.weight,
       shadow: "template",
+      // The template keeps its own design until you pick a look.
+      look: "classic",
       density: "template",
       border: "template",
       cardOutline: null,

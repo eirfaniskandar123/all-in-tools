@@ -14,22 +14,23 @@ export const DISPLAY: KitComponent[] = [
       ["value", "required", "The number, already formatted."],
       ["change", "none", 'Change since last time, like "+12%" or "-3". A minus makes it red.'],
       ["hint", "none", 'Small text after the change, like "vs last month".'],
+      ["href", "none", "Makes the card a link, for example to the full report. It lifts on hover when motion is on."],
     ],
     examples: () => [
       {
         title: "A row of stats",
         blade: `<div class="row g-3">
-    <div class="col-sm-4"><x-ui.stat label="Sales today" value="RM 4,280" change="+12%" hint="vs yesterday" /></div>
+    <div class="col-sm-4"><x-ui.stat label="Sales today" value="RM 4,280" change="+12%" hint="vs yesterday" href="#" /></div>
     <div class="col-sm-4"><x-ui.stat label="Orders" value="36" change="-3" hint="vs yesterday" /></div>
     <div class="col-sm-4"><x-ui.stat label="New customers" value="8" /></div>
 </div>`,
         html: `<div class="row g-3">
   <div class="col-sm-4">
-    <div class="card h-100"><div class="card-body">
+    <a href="#" class="card h-100 pt-card-link text-reset text-decoration-none"><div class="card-body">
       <div class="small text-body-secondary">Sales today</div>
       <div class="fs-3 fw-semibold">RM 4,280</div>
       <div class="small"><span class="text-success fw-medium">▲ +12%</span> <span class="text-body-secondary">vs yesterday</span></div>
-    </div></div>
+    </div></a>
   </div>
   <div class="col-sm-4">
     <div class="card h-100"><div class="card-body">
@@ -49,13 +50,14 @@ export const DISPLAY: KitComponent[] = [
     ],
     usage: `<x-ui.stat label="Sales today" :value="'RM ' . number_format($salesToday, 2)" :change="$change . '%'" hint="vs yesterday" />`,
     source: `{{-- A dashboard number. See /styleguide for examples. --}}
-@props(['label', 'value', 'change' => null, 'hint' => null])
+@props(['label', 'value', 'change' => null, 'hint' => null, 'href' => null])
 
 @php
     $down = $change !== null && str_starts_with(trim((string) $change), '-');
 @endphp
 
-<div {{ $attributes->merge(['class' => 'card h-100']) }}>
+<{{ $href ? 'a' : 'div' }} @if ($href) href="{{ $href }}" @endif
+    {{ $attributes->class(['card h-100', 'pt-card-link text-reset text-decoration-none' => $href]) }}>
     <div class="card-body">
         <div class="small text-body-secondary">{{ $label }}</div>
         <div class="fs-3 fw-semibold">{{ $value }}</div>
@@ -70,7 +72,7 @@ export const DISPLAY: KitComponent[] = [
             </div>
         @endif
     </div>
-</div>
+</{{ $href ? 'a' : 'div' }}>
 `,
   },
   {
@@ -134,7 +136,7 @@ export const DISPLAY: KitComponent[] = [
     ]" />
 </x-ui.card>`,
         html: `<div class="card">
-  <div class="card-header bg-transparent fw-semibold">Order #1042</div>
+  <div class="card-header">Order #1042</div>
   <div class="card-body">
     <dl class="row mb-0">
       <dt class="col-sm-4 fw-normal text-body-secondary">Customer</dt><dd class="col-sm-8">Aisyah Rahman</dd>

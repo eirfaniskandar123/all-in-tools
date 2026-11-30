@@ -1,4 +1,5 @@
 import { THEME_SCSS, themeCss, tokensScss } from "./css";
+import { lookScss } from "./feel";
 import { COMPONENTS, componentsFor, snippetHtml } from "./components";
 import { ROUTE_FILE, pageBlade, styleguideBlade, styleguideHtml } from "./styleguide";
 import { installMarkdown, themeFilePath, tplDir } from "./guide";
@@ -39,6 +40,7 @@ export function kitFiles(t: StudioTheme, fonts: Map<string, ArrayBuffer> = new M
   } else {
     if (target === "vite") {
       add("resources/sass/purpletab/_tokens.scss", tokensScss(t));
+      add("resources/sass/purpletab/_look.scss", lookScss(t));
       add("resources/sass/purpletab/_theme.scss", THEME_SCSS);
     } else if (target === "cdn") add("public/css/purpletab-theme.css", themeFile(t).code);
     else add(`public/${tplDir(t)}purpletab-theme.css`, themeFile(t).code);

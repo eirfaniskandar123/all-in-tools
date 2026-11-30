@@ -1,12 +1,13 @@
 "use client";
 
-import { AlertTriangle, Check, Copy, Info } from "lucide-react";
+import { AlertTriangle, Check, Copy, Info, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { STEPS, buildScale, contrast } from "@/lib/theme-studio/palette";
 import { themeCss } from "@/lib/theme-studio/kit/css";
+import { lookScss } from "@/lib/theme-studio/kit/feel";
 import { TARGET_LABEL } from "@/lib/theme-studio/kit/guide";
 import { themeFile } from "@/lib/theme-studio/kit/kit";
 import { ink, isTemplate, kitTarget, type StudioTheme } from "@/lib/theme-studio/kit/model";
@@ -238,6 +239,18 @@ function ThemeFile({ theme }: { theme: StudioTheme }) {
       </div>
     );
   const f = themeFile(theme);
+  if (target === "vite") {
+    const look = "resources/sass/purpletab/_look.scss";
+    return (
+      <div className="flex flex-col gap-3 p-4 sm:p-5">
+        <CodeBlock title={f.path} code={f.code} download={f.path.split("/").pop()} maxHeight="min(45vh, 460px)" />
+        <CodeBlock title={look} code={lookScss(theme)} download="_look.scss" maxHeight="min(45vh, 460px)" />
+        <p className="text-xs text-muted-foreground">
+          Both files are in the kit already, in <code className="font-mono">resources/sass/purpletab</code>. <code className="font-mono">_tokens.scss</code> has your colours, corners and spacing; <code className="font-mono">_look.scss</code> has the look and motion. Copy them from here when you only changed a setting.
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-3 p-4 sm:p-5">
       <CodeBlock title={f.path} code={f.code} download={f.path.split("/").pop()} maxHeight="min(60vh, 560px)" />
@@ -251,8 +264,17 @@ function ThemeFile({ theme }: { theme: StudioTheme }) {
 export function Stage() {
   const { theme, mode, setMode, stage, setStage, tplCss, fonts } = useStudio();
   const tpl = isTemplate(theme);
-  const css = useMemo(() => themeCss(theme, { preview: true }), [theme]);
+  const [reduce, setReduce] = useState(false);
+  const [replay, setReplay] = useState(0);
+  const css = useMemo(() => themeCss(theme, { preview: true, previewReduce: reduce }), [theme, reduce]);
   const font = usePreviewFont(theme, fonts);
+  // When the motion changes, play the arriving messages again so the difference shows.
+  const motionKey = `${theme.kit.motion}-${theme.kit.motionAnimate}-${reduce}`;
+  const [lastMotion, setLastMotion] = useState(motionKey);
+  if (motionKey !== lastMotion) {
+    setLastMotion(motionKey);
+    setReplay((n) => n + 1);
+  }
   const warns = tpl ? theme.kit.tpl!.notes.filter((n) => n.level === "warn").length : 0;
   const read = useMemo(() => checks(theme), [theme]);
   const pass = read.filter((c) => c.verdict === "pass").length;
@@ -293,14 +315,34 @@ export function Stage() {
             {tpl && !tplCss && (
               <p className="border-b border-border bg-surface px-3.5 py-2 text-[12.5px] text-muted-foreground">Showing plain Bootstrap with your theme. Choose your template file again in Start from to see the template too.</p>
             )}
-            <div aria-hidden="true" className="flex items-center gap-1.5 border-b border-border bg-muted/60 px-3 py-1.5">
-              <i className="size-2.5 rounded-full bg-red-400/70" />
-              <i className="size-2.5 rounded-full bg-amber-400/70" />
-              <i className="size-2.5 rounded-full bg-green-400/70" />
-              <span className="ml-2 truncate rounded bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground">localhost:8000/orders/create</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border bg-muted/60 px-3 py-1.5">
+              <span aria-hidden="true" className="flex items-center gap-1.5">
+                <i className="size-2.5 rounded-full bg-red-400/70" />
+                <i className="size-2.5 rounded-full bg-amber-400/70" />
+                <i className="size-2.5 rounded-full bg-green-400/70" />
+              </span>
+              <span aria-hidden="true" className="min-w-0 flex-1 truncate rounded bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground">localhost:8000/orders/create</span>
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title="What people who turn motion off on their device see">
+                <Switch checked={reduce} onCheckedChange={setReduce} aria-label="Preview as a reduce motion device" />
+                Reduce motion
+              </label>
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setReplay((n) => n + 1)}>
+                <RotateCcw className="size-3.5" /> Replay
+              </Button>
             </div>
+            <p className="border-b border-border px-3 py-1.5 text-[11.5px] text-muted-foreground">Try it: press buttons, point at the number cards, open Export and Save order, open the FAQ.</p>
             <div className="min-h-0 flex-1">
-              <BootstrapFrame title="Preview of a Bootstrap page with your theme" body={SAMPLE_PAGE(theme.name)} themeCss={css} mode={mode} templateCss={tpl ? tplCss : undefined} templateComplete={theme.kit.tpl?.complete} font={font} minHeight={420} />
+              <BootstrapFrame
+                title="Preview of a Bootstrap page with your theme"
+                body={SAMPLE_PAGE(theme.name)}
+                themeCss={css}
+                mode={mode}
+                templateCss={tpl ? tplCss : undefined}
+                templateComplete={theme.kit.tpl?.complete}
+                font={font}
+                minHeight={420}
+                replay={replay}
+              />
             </div>
           </div>
         )}

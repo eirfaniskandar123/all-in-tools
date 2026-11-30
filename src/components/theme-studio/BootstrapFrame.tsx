@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { previewCss } from "@/lib/theme-studio/kit/template";
+import { showToast, wireBootstrap } from "./previewInteractions";
 
 export interface PreviewFont {
   family: string;
@@ -22,6 +23,7 @@ export function BootstrapFrame({
   font,
   fit,
   minHeight = 160,
+  replay = 0,
 }: {
   title: string;
   body: string;
@@ -34,6 +36,8 @@ export function BootstrapFrame({
   /** Grow to fit the content instead of scrolling inside. */
   fit?: boolean;
   minHeight?: number;
+  /** Change this number to play the arriving messages again (alerts re-enter, the toast shows). */
+  replay?: number;
 }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(0);
@@ -59,6 +63,7 @@ export function BootstrapFrame({
       if ((e.target as Element).closest?.("a,button,form")) e.preventDefault();
     });
     d.addEventListener("submit", (e) => e.preventDefault());
+    wireBootstrap(d);
     setReady((n) => n + 1);
   };
 
@@ -73,6 +78,14 @@ export function BootstrapFrame({
     if (!ready || !d?.body) return;
     d.body.innerHTML = body;
   }, [body, ready]);
+
+  useEffect(() => {
+    const d = ref.current?.contentDocument;
+    if (!replay || !ready || !d?.body) return;
+    // Putting the page back makes its alerts arrive again; then the toast shows.
+    d.body.innerHTML = bodyRef.current;
+    showToast(d, d.querySelector("[data-pt-replay]"));
+  }, [replay, ready]);
 
   useEffect(() => {
     const d = ref.current?.contentDocument;

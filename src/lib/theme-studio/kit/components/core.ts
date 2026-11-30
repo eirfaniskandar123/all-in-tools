@@ -167,6 +167,7 @@ export const CORE: KitComponent[] = [
     desc: "A box for a group of content, with an optional title and footer. Corners, outline, shadow and padding come from your theme.",
     props: [
       ["title", "none", "Heading at the top of the card."],
+      ["href", "none", "Makes the whole card a link. With motion on, it lifts when you point at it."],
       ["footer", "slot", "Put buttons in <x-slot:footer> to show them at the bottom."],
     ],
     examples: () => [
@@ -181,12 +182,12 @@ export const CORE: KitComponent[] = [
     </x-slot>
 </x-ui.card>`,
         html: `<div class="card">
-  <div class="card-header bg-transparent fw-semibold">Customer</div>
+  <div class="card-header">Customer</div>
   <div class="card-body">
     <p class="mb-1">Aisyah Rahman</p>
     <p class="text-body-secondary mb-0">aisyah@example.com</p>
   </div>
-  <div class="card-footer bg-transparent">
+  <div class="card-footer">
     <button type="button" class="btn btn-primary btn-sm">Edit customer</button>
   </div>
 </div>`,
@@ -198,21 +199,38 @@ export const CORE: KitComponent[] = [
 </x-ui.card>`,
         html: `<div class="card">\n  <div class="card-body">Your order is on its way.</div>\n</div>`,
       },
+      {
+        title: "Clickable",
+        note: "The whole card is a link. Point at it: with motion on, it lifts.",
+        blade: `<x-ui.card href="#" title="Order #1042">
+    Aisyah Rahman · RM 128.00
+</x-ui.card>`,
+        html: `<a href="#" class="card pt-card-link text-reset text-decoration-none">
+  <div class="card-header">Order #1042</div>
+  <div class="card-body">Aisyah Rahman · RM 128.00</div>
+</a>`,
+      },
     ],
     source: `{{-- Card. See /styleguide for examples. --}}
-@props(['title' => null])
+@props(['title' => null, 'href' => null])
 
-<div {{ $attributes->merge(['class' => 'card']) }}>
+@php
+    // With href the whole card is a link (pt-card-link lifts it on hover when motion is on).
+    $tag = $href ? 'a' : 'div';
+@endphp
+
+<{{ $tag }} @if ($href) href="{{ $href }}" @endif
+    {{ $attributes->class(['card', 'pt-card-link text-reset text-decoration-none' => $href]) }}>
     @if ($title)
-        <div class="card-header bg-transparent fw-semibold">{{ $title }}</div>
+        <div class="card-header">{{ $title }}</div>
     @endif
     <div class="card-body">
         {{ $slot }}
     </div>
     @isset($footer)
-        <div class="card-footer bg-transparent">{{ $footer }}</div>
+        <div class="card-footer">{{ $footer }}</div>
     @endisset
-</div>
+</{{ $tag }}>
 `,
   },
   {
