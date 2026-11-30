@@ -682,6 +682,7 @@ const ALL_TOOLS: ToolDef[] = [
       { q: "Which projects are supported?", a: "Laravel with Bootstrap (Vite or CDN), Laravel with a Bootstrap template, and plain HTML with Bootstrap get the full kit. Tailwind, shadcn/ui, CSS, SCSS, design tokens, Flutter, SwiftUI, Jetpack Compose and Android get theme code." },
       { q: "Which file do I load for my Bootstrap template?", a: "The template's main CSS file, the one your layout links to, for example public/assets/css/styles.css. It's read in your browser and never uploaded." },
       { q: "Can I add my own colours and fonts?", a: "Yes. Change any Bootstrap colour, add new ones (each gets its own button, text, background and alert classes), and upload your own font files." },
+      { q: "Where can I see the code for each component?", a: "In the component library at /components: every component with live examples in your theme, its Blade and HTML code to copy, and its options." },
       { q: "How do I change the theme later?", a: "Import the purpletab-theme.json file from your project, change what you need, and download the theme file again. Your pages update without edits." },
       { q: "Where are my themes saved?", a: "In this browser only. They are never uploaded." },
     ],

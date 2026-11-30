@@ -12,7 +12,7 @@ The page has three tabs:
   - **Readability**: WCAG contrast for body, grey and link text in both modes and for text on every colour's button. "Fix text colours" moves body and grey text just far enough to reach 4.5 : 1.
   - **Template** (only with a template): what was read from the file and anything to check. A banner on the preview points here when there are warnings.
   - **Theme file**: the theme file for the chosen project, to copy or download.
-- **Components**: 45 components in six groups (Actions, Form inputs, Data display, Navigation, Feedback, Layout), with search. Each component shows several examples, each with **Preview / Blade / HTML** and Copy, then its options, a real-page example and the component file. Plain HTML projects see HTML snippets instead.
+- **Components**: every component in the kit, shown live in the theme being made, grouped. Each links to its page in the component library (opens in a new tab). Plain HTML projects see the snippet file names.
 - **Use in your project**: download the kit, the file tree, numbered steps with the exact code to add (diff style), the rules for new pages, how to update the theme later, and answers to common problems.
 
 **Your project** (top right) picks the kit: Laravel + Bootstrap (Vite), Laravel + Bootstrap (CDN), HTML + Bootstrap, or Other. Loading a template sets it to Laravel + your template's CSS.
@@ -79,6 +79,17 @@ With **Other** selected, Use in your project shows the earlier exporters, built 
 | Android (XML) | `colors.xml` | XML | `res/values` and `res/values-night` |
 
 To add one, add an object to `EXPORTERS` with `id`, `label`, `group`, `file`, `language`, `where` and `build(theme)`.
+
+## Component library (`/components`)
+
+The full documentation of the kit's components lives on the website, not in Theme Studio:
+
+- `/components` lists all 45 with a live preview each, grouped, with search.
+- `/components/<id>` (one static page per component) has every example with **Preview / Blade / HTML** and Copy, the options table, a real-page example, the component file, and previous/next links.
+- The previews use PurpleTab's starter theme, or any theme saved in Theme Studio in this browser (`Show in`, remembered per browser), in light or dark.
+- The pages are in the sitemap and linked from the footer, Theme Studio and the install guide.
+
+Code: `src/app/components/` and `src/components/component-library/` (`ExampleCard` and `LazyFrame` are shared with Theme Studio; previews only load when they scroll into view).
 
 ## Saving and importing
 
