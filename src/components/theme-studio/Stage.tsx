@@ -73,7 +73,8 @@ function Colours({ theme }: { theme: StudioTheme }) {
               const from = c.custom ? "Yours" : i === 0 && !c.def ? "Your choice" : c.def && c.hex !== c.def ? "Changed" : tpl ? "Template" : "Bootstrap";
               const sel = c.name === target.name;
               return (
-                <tr key={c.name} className={cn("border-t border-border", sel ? "bg-accent" : "hover:bg-muted/50")}>
+                // Clicking anywhere on the row shows its shades; the name button keeps it reachable by keyboard.
+                <tr key={c.name} onClick={() => setOf(c.name)} className={cn("cursor-pointer border-t border-border", sel ? "bg-accent" : "hover:bg-muted/50")}>
                   <td className="px-3 py-1.5">
                     <button type="button" aria-pressed={sel} onClick={() => setOf(c.name)} className="flex items-center gap-2 rounded font-medium">
                       <span className="size-5 rounded ring-1 ring-border" style={{ background: c.hex }} />
@@ -81,7 +82,15 @@ function Colours({ theme }: { theme: StudioTheme }) {
                     </button>
                   </td>
                   <td className="px-3 py-1.5">
-                    <button type="button" onClick={() => copy(c.name, c.hex.toUpperCase())} aria-label={`Copy ${c.name} ${c.hex}`} className="inline-flex items-center gap-1 rounded px-1 font-mono text-xs hover:bg-muted">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void copy(c.name, c.hex.toUpperCase());
+                      }}
+                      aria-label={`Copy ${c.name} ${c.hex}`}
+                      className="inline-flex items-center gap-1 rounded px-1 font-mono text-xs hover:bg-muted"
+                    >
                       {c.hex.toUpperCase()}
                       {copied === c.name ? <Check className="size-3 text-success" /> : <Copy className="size-3 opacity-50" />}
                     </button>
@@ -101,7 +110,7 @@ function Colours({ theme }: { theme: StudioTheme }) {
         </table>
       </div>
       <h3 className="text-sm font-semibold">{target.name} shades</h3>
-      <ul className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 xl:grid-cols-11">
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6">
         {STEPS.map((st) => {
           const h = sc[st];
           const on = ink(h);
@@ -114,13 +123,16 @@ function Colours({ theme }: { theme: StudioTheme }) {
                 type="button"
                 onClick={() => copy(key, h.toUpperCase())}
                 aria-label={`Copy ${target.name} ${st}, ${h}`}
-                className={cn("flex h-[74px] w-full flex-col justify-between rounded-md p-1.5 text-left transition-transform hover:-translate-y-0.5", st === "500" && "ring-2 ring-foreground/70 ring-offset-2 ring-offset-card")}
+                className={cn("flex h-[104px] w-full flex-col justify-between rounded-lg p-3 text-left transition-transform hover:-translate-y-0.5", st === "500" && "ring-2 ring-foreground/70 ring-offset-2 ring-offset-card")}
                 style={{ background: h, color: on }}
               >
-                <span className="text-[11px] font-semibold">{st}</span>
-                <span className="font-mono text-[10.5px]">{copied === key ? "Copied" : h.toUpperCase()}</span>
-                <span className="text-[10px] opacity-80">
-                  {lv} {r.toFixed(1)}
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-semibold">{st}</span>
+                  {st === "500" && <span className="text-[11px] font-medium opacity-80">yours</span>}
+                </span>
+                <span className="font-mono text-sm font-medium">{copied === key ? "Copied" : h.toUpperCase()}</span>
+                <span className="text-xs font-medium opacity-90">
+                  {lv} · {r.toFixed(1)} : 1
                 </span>
               </button>
             </li>
