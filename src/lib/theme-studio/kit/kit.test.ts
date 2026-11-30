@@ -1,0 +1,309 @@
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import postcss from "postcss";
+import * as sass from "sass";
+import { describe, expect, it } from "vitest";
+import { getExporter } from "../exporters";
+import { contrast } from "../palette";
+import { COMPONENTS } from "./components";
+import { THEME_SCSS, themeCss, tokensScss } from "./css";
+import { guideSteps, installMarkdown } from "./guide";
+import { kitFiles, readThemeJson, themeJson, treeLines } from "./kit";
+import { defaultKit, legacyTheme, radii, withKit, type StudioTheme } from "./model";
+import { checks, textNeedsFix } from "./readability";
+import { TemplateError, parseColor, parseTemplate, previewCss } from "./template";
+
+const FIXTURE = readFileSync(join(__dirname, "fixtures", "template.css"), "utf8");
+
+function theme(patch: Partial<StudioTheme["kit"]> = {}, brand = "#7c3aed"): StudioTheme {
+  const t = withKit({ name: "Acme Shop", brand, neutral: "zinc", radius: 0.5, font: "figtree" });
+  t.kit = { ...t.kit, ...patch };
+  return t;
+}
+
+function templateTheme(): StudioTheme {
+  const tpl = parseTemplate(FIXTURE, "styles.css");
+  const t = theme({ base: "template", tpl, palette: tpl.colors.map((c) => ({ name: c.name, hex: c.hex, def: c.hex })), shadow: "template", density: "template", border: "template", cardOutline: null }, tpl.colors[0].hex);
+  return t;
+}
+
+describe("template reader", () => {
+  const tpl = parseTemplate(FIXTURE, "styles.css");
+
+  it("finds every theme colour, primary first, and skips non-colours", () => {
+    expect(tpl.colors.map((c) => c.name)).toEqual(["primary", "secondary", "success", "warning", "danger", "muted"]);
+    expect(tpl.colors[0].hex).toBe("#2a7de1");
+    expect(tpl.colors.some((c) => c.name === "white" || c.name === "teal")).toBe(false);
+  });
+
+  it("reads corners, font, size, heading weight, version and template parts", () => {
+    expect(tpl.radius).toEqual({ button: "30px", input: "8px", card: "10px", badge: "30px" });
+    expect(tpl.cardBorder).toBe(0);
+    expect(tpl.font).toEqual({ name: "Poppins", stack: '"Poppins", sans-serif', remote: true });
+    expect(tpl.size).toBe(15);
+    expect(tpl.weight).toBe(500); // the later rule wins
+    expect(tpl.version).toBe("5.3.2");
+    expect(tpl.parts).toEqual(["Sidebar", "Top bar", "Select2"]);
+    expect(tpl.colorThemes).toEqual(["Ocean_Theme", "Grape_Theme"]);
+    expect(tpl.bodyFontImportant).toBe(true);
+    expect(tpl.complete).toBe(false);
+  });
+
+  it("keeps an earlier !important value over a later plain one, like the browser", () => {
+    expect(tpl.dark["body-color"]).toEqual({ v: "rgb(240 242 245 / 60%)", imp: true });
+    expect(tpl.dark["body-bg"].v).toBe("#1a2636");
+  });
+
+  it("explains each problem it finds", () => {
+    const text = tpl.notes.map((n) => n.text).join("\n");
+    expect(text).toContain("--bs-secondary is #b30d0d, but --bs-secondary-rgb is 60, 200, 210 (#3cc8d2)");
+    expect(text).toContain(".text-primary is fixed to #b30d0d with !important");
+    expect(text).toContain("bg-primary is a gradient");
+    expect(text).toContain("2 colour themes (Ocean_Theme, Grape_Theme)");
+    expect(text).toMatch(/2 rules contain SCSS code/);
+    expect(text).toContain("Button colours are written into the file");
+    expect(text).toContain("Poppins is loaded from an outside font site");
+    expect(tpl.notes.filter((n) => n.level === "warn")).toHaveLength(3);
+  });
+
+  it("refuses files that aren't a Bootstrap theme, with a reason", () => {
+    expect(() => parseTemplate(".select2 { color: red }")).toThrow(TemplateError);
+    expect(() => parseTemplate(".select2 { color: red }")).toThrow(/--bs-primary/);
+  });
+
+  it("reads hex, short hex and both rgb() syntaxes", () => {
+    expect(parseColor("#FFF")).toEqual({ hex: "#ffffff", a: 1 });
+    expect(parseColor("rgba(118, 139, 158, 0.75)")).toEqual({ hex: "#768b9e", a: 0.75 });
+    expect(parseColor("rgb(234 239 244 / 60%)")).toEqual({ hex: "#eaeff4", a: 0.6 });
+    expect(parseColor("var(--x)")).toBeNull();
+  });
+
+  it("makes the CSS safe for the preview frame", () => {
+    const out = previewCss('@import url(https://fonts.example.com/x.css);\n.a{color:red}</style><script>alert(1)</script>');
+    expect(out).not.toContain("@import");
+    expect(out).not.toMatch(/<\/style/i);
+  });
+});
+
+describe("theme CSS (CDN, plain HTML and template projects)", () => {
+  it("is valid CSS with every colour, including added ones", () => {
+    const t = theme({ palette: [...defaultKit("#7c3aed").palette, { name: "brand-2", hex: "#0ea5e9", def: null, custom: true }] });
+    const css = themeCss(t);
+    expect(() => postcss.parse(css)).not.toThrow();
+    expect(css).toContain("--bs-primary:#7c3aed;--bs-primary-rgb:124, 58, 237;");
+    for (const cls of [".btn-brand-2{", ".btn-outline-brand-2{", ".text-bg-brand-2{", ".text-brand-2{", ".bg-brand-2{", ".alert-brand-2{"]) expect(css).toContain(cls);
+    expect(css).toContain("--bs-body-bg:"); // plain Bootstrap gets page colours from the neutral greys
+  });
+
+  it("uses corner, border, shadow, spacing and font settings", () => {
+    const t = theme({ perPart: true, parts: { button: 6, input: 9, card: 14, badge: 4 }, pills: { button: true, badge: false }, border: 2, shadow: "strong", density: "compact", size: 16, weight: 700 });
+    const css = themeCss(t);
+    expect(css).toContain(".btn{--bs-btn-border-radius:50rem;--bs-btn-padding-y:4px;--bs-btn-padding-x:10px;--bs-btn-border-width:2px");
+    expect(css).toContain("--bs-border-radius:9px;");
+    expect(css).toContain("--bs-card-border-radius:14px");
+    expect(css).toContain("--bs-badge-border-radius:4px");
+    expect(css).toContain("--bs-body-font-size:1rem;");
+    expect(css).toContain("h6{font-weight:700}");
+    expect(css).toContain("'Figtree'".replace(/'/g, '"'));
+  });
+
+  it("on a template, keeps the template's page colours and the settings left on Template's", () => {
+    const css = themeCss(templateTheme());
+    expect(() => postcss.parse(css)).not.toThrow();
+    expect(css).not.toContain("--bs-body-bg:");
+    expect(css).not.toContain("--bs-btn-padding-y");
+    expect(css).not.toContain("box-shadow:var(--pt-shadow)");
+    expect(css).toContain("--bs-secondary:#b30d0d;--bs-secondary-rgb:179, 13, 13;"); // the rgb mismatch is fixed
+    expect(css).toContain(".text-primary{color:RGBA(var(--bs-primary-rgb),var(--bs-text-opacity,1))!important}");
+    expect(css).toContain("body{font-family:var(--bs-body-font-family)!important}");
+    expect(css).toContain("Load after your template's styles.css.");
+  });
+
+  it("adds @font-face rules for uploaded fonts, except in the preview", () => {
+    const t = theme({ fontSource: "upload", customFont: { family: "Satoshi", faces: [{ file: "Satoshi-Regular.woff2", weight: 400, style: "normal" }, { file: "Satoshi-Bold.ttf", weight: 700, style: "normal" }] } });
+    const css = themeCss(t, { fontBase: "/fonts/" });
+    expect(css).toContain("@font-face{font-family:'Satoshi';src:url('/fonts/Satoshi-Bold.ttf') format('truetype');font-weight:700");
+    expect(css).toContain("--bs-body-font-family:'Satoshi'");
+    expect(themeCss(t, { preview: true })).not.toContain("@font-face");
+  });
+});
+
+describe("SCSS kit (Laravel + Vite)", () => {
+  it("compiles with real Bootstrap 5.3 the way a Laravel app imports it", () => {
+    const t = theme({
+      palette: [...defaultKit("#7c3aed").palette, { name: "brand-2", hex: "#0ea5e9", def: null, custom: true }],
+      fontSource: "upload",
+      customFont: { family: "Satoshi", faces: [{ file: "Satoshi-Regular.woff2", weight: 400, style: "normal" }] },
+    });
+    const dir = mkdtempSync(join(tmpdir(), "pt-sass-"));
+    mkdirSync(join(dir, "purpletab"));
+    writeFileSync(join(dir, "purpletab", "_tokens.scss"), tokensScss(t));
+    writeFileSync(join(dir, "purpletab", "_theme.scss"), THEME_SCSS);
+    // Laravel UI's own files.
+    writeFileSync(join(dir, "_variables.scss"), "$body-bg: #f8fafc;\n$font-family-sans-serif: 'Nunito', sans-serif;\n$font-size-base: 0.9rem;\n$line-height-base: 1.6;\n");
+    writeFileSync(join(dir, "app.scss"), "// Fonts\n@import url('https://fonts.bunny.net/css?family=figtree:400,500,600,700');\n\n// Variables\n@import 'variables';\n\n// Bootstrap\n@import 'purpletab/theme';\n");
+    const out = sass.compile(join(dir, "app.scss"), { loadPaths: [join(process.cwd(), "node_modules")], quietDeps: true, silenceDeprecations: ["import", "global-builtin", "color-functions", "mixed-decls"], logger: sass.Logger.silent }).css;
+    expect(out).toContain("--bs-primary: #7c3aed;");
+    expect(out).toContain("--bs-body-font-size: 0.9375rem;"); // the theme wins over Laravel's 0.9rem
+    expect(out).toContain('"Satoshi"');
+    expect(out).toContain("@font-face");
+    for (const cls of [".btn-brand-2 {", ".alert-brand-2 {", ".text-bg-brand-2 {", ".bg-brand-2 {", ".text-brand-2 {"]) expect(out).toContain(cls);
+    expect(out).toMatch(/--bs-brand-2-text-emphasis:/);
+    expect(out).toMatch(/\[data-bs-theme=dark\] \{[^}]*--bs-primary: #/);
+    expect(out).toMatch(/\[data-bs-theme=dark\] \.btn-primary \{/);
+    expect(out).toMatch(/\.card \{[^}]*box-shadow:/);
+    expect(out.indexOf("@import url(")).toBeLessThan(out.indexOf(":root"));
+  }, 30000);
+});
+
+describe("readability", () => {
+  it("checks body text, grey text, links and every button in both modes", () => {
+    const list = checks(theme());
+    expect(list).toHaveLength(3 + 8 + 4);
+    expect(list.every((c) => c.ratio > 1)).toBe(true);
+  });
+
+  it("finds the template's hard-to-read body text and fixes it", () => {
+    const t = templateTheme();
+    expect(textNeedsFix(t)).toBe(true);
+    const before = checks(t).find((c) => c.label === "Body text" && c.mode === "light")!;
+    expect(before.ratio).toBeLessThan(4.5);
+    t.kit.fixText = true;
+    for (const c of checks(t).filter((x) => x.label === "Body text" || x.label === "Grey text")) expect(c.ratio).toBeGreaterThanOrEqual(4.5);
+    expect(themeCss(t)).toMatch(/--bs-body-color:#[0-9a-f]{6}!important/);
+  });
+});
+
+describe("kit files", () => {
+  const paths = (t: StudioTheme) => kitFiles(t).map((f) => f.path);
+
+  it("puts files where each kind of project expects them", () => {
+    const vite = paths(theme({ project: "vite" }));
+    expect(vite).toContain("resources/sass/purpletab/_tokens.scss");
+    expect(vite).toContain("resources/sass/purpletab/_theme.scss");
+    expect(vite).toContain("resources/views/components/ui/layout.blade.php");
+    expect(vite.filter((p) => p.startsWith("resources/views/components/ui/"))).toHaveLength(10);
+    expect(vite).toEqual(expect.arrayContaining(["resources/views/purpletab/styleguide.blade.php", "routes/purpletab.php", "purpletab-theme.json", "PURPLETAB-INSTALL.md"]));
+
+    expect(paths(theme({ project: "cdn" }))).toContain("public/css/purpletab-theme.css");
+    const html = paths(theme({ project: "html" }));
+    expect(html).toContain("css/purpletab-theme.css");
+    expect(html).toContain("styleguide.html");
+    expect(html.filter((p) => p.startsWith("snippets/"))).toHaveLength(10);
+    expect(paths(theme({ project: "other" }))).toEqual([]);
+
+    const tpl = templateTheme();
+    tpl.kit.tplPath = "assets/css/styles.css";
+    const tp = paths(tpl);
+    expect(tp).toContain("public/assets/css/purpletab-theme.css");
+    expect(tp).not.toContain("resources/views/components/ui/layout.blade.php");
+    expect(tp.filter((p) => p.startsWith("resources/views/components/ui/"))).toHaveLength(9);
+  });
+
+  it("components contain no colours or sizes, only classes", () => {
+    for (const c of COMPONENTS.filter((x) => x.source)) {
+      expect(c.source).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+      expect(c.source).not.toMatch(/style=/);
+      expect(c.source).not.toMatch(/\d+px/);
+    }
+  });
+
+  it("the template style guide loads the template's CSS, then the theme", () => {
+    const t = templateTheme();
+    t.kit.tplPath = "theme/css/app.min.css";
+    const sg = kitFiles(t).find((f) => f.path === "resources/views/purpletab/styleguide.blade.php")!.data as string;
+    expect(sg).toContain("{{ asset('theme/css/app.min.css') }}");
+    expect(sg).toContain("{{ asset('theme/css/purpletab-theme.css') }}");
+    expect(sg.indexOf("app.min.css")).toBeLessThan(sg.indexOf("purpletab-theme.css"));
+    expect(sg).not.toContain("<x-ui.layout");
+  });
+
+  it("includes uploaded font files when they are available", () => {
+    const t = theme({ project: "vite", fontSource: "upload", customFont: { family: "Satoshi", faces: [{ file: "Satoshi-Regular.woff2", weight: 400, style: "normal" }] } });
+    const files = kitFiles(t, new Map([["Satoshi-Regular.woff2", new ArrayBuffer(4)]]));
+    expect(files.map((f) => f.path)).toContain("public/fonts/Satoshi-Regular.woff2");
+  });
+
+  it("the install guide lists the kit and the steps for the project", () => {
+    const t = templateTheme();
+    const md = installMarkdown(t, ["a.css"]);
+    expect(md).toContain("## 3. Turn off the template's colour switcher");
+    expect(md).toContain('data-color-theme="Ocean_Theme"');
+    expect(guideSteps(theme({ project: "vite", fontSource: "builtin" }))[1].code!.body).toContain("+ @import url('https://fonts.bunny.net/css?family=figtree:400,500,600,700');");
+  });
+
+  it("draws a folder tree", () => {
+    expect(treeLines(["a/b.txt", "a/c/d.txt", "e.txt"]).map((l) => l.text)).toEqual(["├─ a/", "│  ├─ c/", "│  │  └─ d.txt", "│  └─ b.txt", "└─ e.txt"]);
+  });
+});
+
+describe("saving and importing", () => {
+  it("turns a theme saved before the kit existed into a full theme", () => {
+    const t = withKit({ name: "Old", brand: "#2563eb", neutral: "slate", radius: 0.25, font: "inter" });
+    expect(t.kit.palette[0]).toEqual({ name: "primary", hex: "#2563eb", def: null });
+    expect(t.kit.preset).toBe("soft");
+    expect(radii(t.kit).input).toBe(4);
+  });
+
+  it("round-trips through purpletab-theme.json and ignores broken entries", () => {
+    const t = theme({ palette: [...defaultKit("#7c3aed").palette, { name: "brand-2", hex: "#0ea5e9", def: null, custom: true }] });
+    const back = readThemeJson(themeJson(t))!;
+    expect(back.kit.palette.map((c) => c.name)).toContain("brand-2");
+    expect(back.brand).toBe("#7c3aed");
+    expect(readThemeJson("{}")).toBeNull();
+    expect(readThemeJson("not json")).toBeNull();
+    const bad = JSON.parse(themeJson(t));
+    bad.theme.kit.palette.push({ name: "<script>", hex: "red" });
+    bad.theme.kit.tplPath = "../../etc/passwd";
+    const safe = readThemeJson(JSON.stringify(bad))!;
+    expect(safe.kit.palette.some((c) => c.name === "<script>")).toBe(false);
+    expect(safe.kit.tplPath).toBe("assets/css/styles.css");
+    // ".." inside an otherwise plain-looking path would put a file outside the project when the kit is unzipped.
+    for (const p of ["assets/../../x.css", "/abs/x.css", "a//b.css", "a\\b.css", "x.css'); evil('.css"]) {
+      expect(withKit({ ...t, kit: { ...t.kit, tplPath: p } }).kit.tplPath).toBe("assets/css/styles.css");
+    }
+    expect(withKit({ ...t, kit: { ...t.kit, tplPath: "theme/dist/css/app.min.css" } }).kit.tplPath).toBe("theme/dist/css/app.min.css");
+    // Saved themes go through the same checks.
+    expect(withKit({ ...t, kit: { ...t.kit, palette: [...t.kit.palette, { name: "x;}", hex: "#000000", def: null }] } }).kit.palette.some((c) => c.name === "x;}")).toBe(false);
+  });
+
+  it("a crafted purpletab-theme.json can't add code to the generated files", () => {
+    const t = theme({});
+    const bad = JSON.parse(themeJson(t));
+    bad.theme.name = "Shop\n@import 'https://evil.example/x';";
+    bad.theme.kit.weight = "700; @import 'https://evil.example/y'";
+    bad.theme.kit.size = "15px}body{display:none";
+    bad.theme.kit.shadow = "huge";
+    bad.theme.kit.fontSource = "upload";
+    bad.theme.kit.customFont = { family: "X';}@import 'https://evil.example/z", faces: [{ file: "../../x.woff2", weight: 400, style: "normal" }] };
+    const safe = readThemeJson(JSON.stringify(bad))!;
+    expect(safe.name).not.toContain("\n");
+    expect(safe.kit.weight).toBe(600);
+    expect(safe.kit.size).toBe(15);
+    expect(safe.kit.shadow).toBe("subtle");
+    expect(safe.kit.customFont).toBeNull();
+    expect(safe.kit.fontSource).toBe("builtin");
+    for (const target of ["vite", "cdn", "html"] as const) {
+      const files = kitFiles({ ...safe, kit: { ...safe.kit, project: target } });
+      for (const f of files) {
+        expect(f.path).not.toContain("..");
+        // The name may appear inside a one-line comment, but never as code.
+        if (typeof f.data === "string" && /\.(s?css)$/.test(f.path)) {
+          expect(f.data).not.toMatch(/^\s*@import[^\n]*evil/m);
+          expect(f.data.split("\n").filter((l) => l.includes("evil.example")).every((l) => /^\s*(\/\/|\/\*)/.test(l))).toBe(true);
+        }
+      }
+    }
+    // A template with a font stack that would break out of the CSS value is dropped.
+    bad.theme.kit = { ...bad.theme.kit, base: "template", tpl: { ...parseTemplate(FIXTURE, "styles.css"), font: { name: "x", stack: "x;}*{color:red", remote: false } } };
+    expect(readThemeJson(JSON.stringify(bad))!.kit.tpl!.font).toBeNull();
+  });
+
+  it("the other exporters use an uploaded font", () => {
+    const t = theme({ fontSource: "upload", customFont: { family: "Satoshi", faces: [] } });
+    expect(getExporter("tailwind3").build(legacyTheme(t))).toContain('"Satoshi"');
+    expect(getExporter("flutter").build(legacyTheme(t))).toContain("fontFamily: 'Satoshi'");
+    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21);
+  });
+});

@@ -1,0 +1,173 @@
+import { expect, test, type Page } from "@playwright/test";
+import JSZip from "jszip";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { watchErrors } from "./helpers";
+
+const FIXTURE = join(__dirname, "..", "src", "lib", "theme-studio", "kit", "fixtures", "template.css");
+
+const preview = (page: Page) => page.frameLocator('iframe[title="Preview of a Bootstrap page with your theme"]');
+
+/** The computed background of the first element matching the selector in the preview. */
+const previewBg = (page: Page, selector: string) =>
+  page
+    .locator('iframe[title="Preview of a Bootstrap page with your theme"]')
+    .evaluate((f: HTMLIFrameElement, sel) => {
+      const el = f.contentDocument!.querySelector(sel);
+      return el ? getComputedStyle(el).backgroundColor : null;
+    }, selector);
+
+test("the preview is a real Bootstrap page that follows the main colour", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/theme-studio");
+  await expect(preview(page).getByRole("button", { name: "Save order" }).first()).toBeVisible();
+  await page.getByLabel("Brand colour code").fill("#2563eb");
+  await expect.poll(() => previewBg(page, ".btn-primary")).toBe("rgb(37, 99, 235)");
+  // Corners: Sharp sets every part to 0.
+  await page.getByRole("button", { name: "Sharp", exact: true }).click();
+  await expect
+    .poll(() => page.locator('iframe[title="Preview of a Bootstrap page with your theme"]').evaluate((f: HTMLIFrameElement) => getComputedStyle(f.contentDocument!.querySelector(".btn-primary")!).borderTopLeftRadius))
+    .toBe("0px");
+  expect(errors).toEqual([]);
+});
+
+test("Colours and Readability tabs list every colour and copy shades", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/theme-studio");
+  await page.getByLabel("New colour name").fill("Brand 2");
+  await page.getByRole("button", { name: "Add colour" }).click();
+  await expect(page.getByText("Added. Use btn-brand-2")).toBeVisible();
+  await page.getByLabel("New colour name").fill("white");
+  await page.getByRole("button", { name: "Add colour" }).click();
+  await expect(page.getByText(/Bootstrap already uses "white"/)).toBeVisible();
+
+  await page.getByRole("tab", { name: /Colours/ }).click();
+  await expect(page.getByRole("tab", { name: /Colours/ })).toContainText("9");
+  await page.getByRole("button", { name: "brand-2", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "brand-2 shades" })).toBeVisible();
+  await page.getByRole("button", { name: /^Copy brand-2 500/ }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^#[0-9A-F]{6}$/);
+
+  await page.getByRole("tab", { name: /Readability/ }).click();
+  await expect(page.getByText("Text on brand-2 button")).toBeVisible();
+});
+
+test("a Bootstrap template's CSS is read and the kit follows it", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/theme-studio");
+  await page.getByRole("button", { name: "My Bootstrap template" }).click();
+  await expect(page.getByText("Which file do I upload?")).toBeVisible();
+  await page.getByLabel("Choose your template's CSS file").setInputFiles(FIXTURE);
+  await expect(page.getByLabel("Brand colour code")).toHaveValue("#2a7de1");
+  await expect(page.getByRole("tab", { name: /Template/ })).toBeVisible();
+  await expect(page.getByText(/in your template need a look/)).toBeVisible();
+  await expect(page.locator("#project")).toHaveText("Laravel + your template's CSS");
+  await page.getByRole("tab", { name: /Template/ }).click();
+  await expect(page.getByRole("heading", { name: "What we noticed" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Use in your project" }).click();
+  await expect(page.getByRole("heading", { name: "Turn off the template's colour switcher" })).toBeVisible();
+  await expect(page.getByText("public/assets/css/purpletab-theme.css").first()).toBeVisible();
+  // A path with ".." is refused.
+  await page.getByLabel("Where is your template's CSS file?").fill("../x.css");
+  await expect(page.getByText(/Use the path inside public/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the kit downloads as a ZIP with the files where Laravel expects them", async ({ page }) => {
+  await page.goto("/theme-studio");
+  await page.getByLabel("Theme name").fill("Acme Shop");
+  await page.getByRole("tab", { name: "Use in your project" }).click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /^Download acme-shop-purpletab-kit\.zip/ }).click()]);
+  expect(dl.suggestedFilename()).toBe("acme-shop-purpletab-kit.zip");
+  const zip = await JSZip.loadAsync(readFileSync((await dl.path())!));
+  const names = Object.keys(zip.files);
+  for (const f of [
+    "resources/sass/purpletab/_tokens.scss",
+    "resources/sass/purpletab/_theme.scss",
+    "resources/views/components/ui/button.blade.php",
+    "resources/views/components/ui/layout.blade.php",
+    "resources/views/purpletab/styleguide.blade.php",
+    "routes/purpletab.php",
+    "purpletab-theme.json",
+    "PURPLETAB-INSTALL.md",
+  ])
+    expect(names).toContain(f);
+  expect(await zip.file("resources/sass/purpletab/_tokens.scss")!.async("string")).toContain("#7c3aed");
+
+  // CDN projects get a CSS file instead.
+  await page.getByLabel("Your project", { exact: true }).selectOption("cdn");
+  await expect(page.getByText("public/css/purpletab-theme.css").first()).toBeVisible();
+});
+
+test("purpletab-theme.json opens the theme again", async ({ page }) => {
+  await page.goto("/theme-studio");
+  await page.getByLabel("Theme name").fill("Round trip");
+  await page.getByLabel("Brand colour code").fill("#e11d48");
+  await page.getByRole("button", { name: "Rounded", exact: true }).click();
+  await page.getByRole("tab", { name: "Use in your project" }).click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /purpletab-kit\.zip/ }).click()]);
+  const json = await (await JSZip.loadAsync(readFileSync((await dl.path())!))).file("purpletab-theme.json")!.async("string");
+
+  await page.reload();
+  await page.getByRole("tab", { name: "Style" }).click();
+  await page.getByRole("button", { name: "Import" }).click();
+  await page.getByLabel("Paste your theme code").fill(json);
+  await page.getByRole("button", { name: "Use this code" }).click();
+  await expect(page.getByLabel("Theme name")).toHaveValue("Round trip");
+  await expect(page.getByLabel("Brand colour code")).toHaveValue("#e11d48");
+  await expect(page.getByRole("button", { name: "Rounded", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Theme Studio imports a theme from code and saves it", async ({ page }) => {
+  await page.goto("/theme-studio");
+  await page.getByRole("button", { name: "Import" }).click();
+  await page.getByLabel("Paste your theme code").fill("$primary: #0d9488;\n$border-radius: .25rem;");
+  await page.getByRole("button", { name: "Use this code" }).click();
+  await expect(page.getByLabel("Brand colour code")).toHaveValue("#0d9488");
+  await expect(page.getByLabel("Theme name")).toHaveValue("Imported theme");
+  await page.getByRole("button", { name: "Save theme" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Imported theme Zinc · Soft corners/ })).toBeVisible();
+});
+
+test("an uploaded font is used and added to the kit", async ({ page }) => {
+  await page.goto("/theme-studio");
+  await page.getByLabel("Upload your font files").setInputFiles([
+    { name: "Satoshi-Regular.woff2", mimeType: "font/woff2", buffer: Buffer.from("not a real font") },
+    { name: "Satoshi-Bold.woff2", mimeType: "font/woff2", buffer: Buffer.from("not a real font") },
+  ]);
+  await expect(page.getByRole("button", { name: "Satoshi · yours" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/Satoshi: weights 400, 700/)).toBeVisible();
+  await page.getByRole("tab", { name: "Use in your project" }).click();
+  await expect(page.getByText(/Satoshi-Bold\.woff2/)).toBeVisible();
+});
+
+test("Components tab shows the Blade component and its preview", async ({ page }) => {
+  await page.goto("/theme-studio");
+  await page.getByRole("tab", { name: "Components" }).click();
+  await page.getByRole("button", { name: /^Card/ }).click();
+  await expect(page.getByRole("heading", { name: "Card", level: 2 })).toBeVisible();
+  await expect(page.getByText("resources/views/components/ui/card.blade.php")).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Preview of Card"]').locator(".card").first()).toBeVisible();
+  // Plain HTML sites get snippets instead.
+  await page.getByLabel("Your project", { exact: true }).selectOption("html");
+  await expect(page.getByText("snippets/card.html").first()).toBeVisible();
+});
+
+test("other projects still get Tailwind, Bootstrap SCSS and Flutter code", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/theme-studio");
+  await page.getByLabel("Brand colour code").fill("#2563eb");
+  await page.getByLabel("Your project", { exact: true }).selectOption("other");
+  await page.getByRole("tab", { name: "Use in your project" }).click();
+  await page.getByRole("button", { name: "Bootstrap 5 (SCSS)" }).click();
+  await expect(page.locator("pre code")).toContainText("$primary: #2563eb;");
+  await page.getByRole("button", { name: "Tailwind v4" }).click();
+  await expect(page.locator("pre code")).toContainText("--color-brand-500: #2563eb;");
+  await page.getByRole("button", { name: "Flutter" }).click();
+  await expect(page.locator("pre code")).toContainText("Color(0xFF2563EB)");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download", exact: true }).click()]);
+  expect(dl.suggestedFilename()).toBe("app_theme.dart");
+  expect(errors).toEqual([]);
+});

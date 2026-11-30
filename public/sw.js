@@ -3,9 +3,10 @@
  * - Only same-origin GET requests are handled. Ads, analytics and other sites are never touched.
  * - Pages: network first, so visitors always get the latest version; the cached copy is used offline.
  * - Build files (/_next/static, icons): cache first. Their names change with every release.
+ * - /vendor (Bootstrap and fonts for the Theme Studio preview): cache first. Bump VERSION when they change.
  * - Your images are never fetched over the network, so they are never cached here.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `pt-static-${VERSION}`;
 const PAGES = `pt-pages-${VERSION}`;
 
@@ -47,7 +48,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/_vercel/")) return;
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || /\.(?:png|ico|svg|woff2)$/.test(url.pathname)) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/vendor/") || /\.(?:png|ico|svg|woff2)$/.test(url.pathname)) {
     event.respondWith(cacheFirst(request));
   } else if (request.mode === "navigate") {
     event.respondWith(networkFirst(request));

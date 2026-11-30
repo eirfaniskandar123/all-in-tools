@@ -1,0 +1,60 @@
+@charset "UTF-8";
+@import url(https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700);
+/* A made-up admin template for tests. It has the same kinds of problems real templates have. */
+@font-face { font-family: demo-icons; src: url(../fonts/demo-icons.woff2) format("woff2"); }
+.di { font-family: demo-icons !important; }
+[data-bs-theme="dark"] {
+  --bs-heading-color: #f0f2f5 !important;
+  --bs-body-color: rgb(240 242 245 / 60%) !important;
+}
+[data-bs-theme="dark"] .card { --bs-card-bg: #14202e; }
+[data-bs-theme="dark"] .table { --bs-table-border-color: $border-color-dark; }
+[data-bs-theme="light"][data-color-theme="Ocean_Theme"]:root { --bs-primary: #0a72b8; }
+[data-bs-theme="light"][data-color-theme="Grape_Theme"]:root { --bs-primary: #7a3fc0; }
+/*!
+ * Bootstrap  v5.3.2 (https://getbootstrap.com/)
+ */
+:root,
+[data-bs-theme="light"] {
+  --bs-primary: #2a7de1;
+  --bs-secondary: #b30d0d;
+  --bs-success: #22b573;
+  --bs-teal: #20c997;
+  --bs-warning: #f2b705;
+  --bs-danger: #e83a5c;
+  --bs-muted: #7a8a9a;
+  --bs-primary-rgb: 42, 125, 225;
+  --bs-secondary-rgb: 60, 200, 210;
+  --bs-success-rgb: 34, 181, 115;
+  --bs-warning-rgb: 242, 183, 5;
+  --bs-danger-rgb: 232, 58, 92;
+  --bs-muted-rgb: 122, 138, 154;
+  --bs-white-rgb: 255, 255, 255;
+  --bs-primary-text-emphasis: shade-color(#2a7de1, 60%);
+  --bs-font-sans-serif: "Poppins", sans-serif;
+  --bs-body-font-family: var(--bs-font-sans-serif);
+  --bs-body-font-size: 0.9375rem;
+  --bs-body-color: #7a8a9a;
+  --bs-body-bg: #fff;
+  --bs-secondary-color: rgba(122, 138, 154, 0.75);
+  --bs-link-color: #354350;
+  --bs-border-radius: 8px;
+  --bs-border-radius-lg: 12px;
+}
+[data-bs-theme="dark"] {
+  --bs-body-color: #8090a8;
+  --bs-body-bg: #1a2636;
+}
+.h1, .h2, .h3, .h4, .h5, .h6, h1, h2, h3, h4, h5, h6 { font-weight: 600; }
+.form-control { border-radius: 8px; }
+.btn { --bs-btn-border-radius: 30px; }
+.btn-primary { --bs-btn-bg: #2a7de1; }
+.card { --bs-card-border-width: 0px; --bs-card-border-radius: 10px; }
+.badge { --bs-badge-border-radius: 30px; }
+.text-primary { color: #b30d0d !important; }
+.bg-primary { background: linear-gradient(100deg, #b30d0d 0, #f5a623 100%) !important; }
+body { font-family: Poppins, sans-serif !important; }
+.left-sidebar { width: 260px; }
+.topbar { position: fixed; }
+.select2-container { display: inline; }
+.h1, .h2, .h3, .h4, .h5, .h6, h1, h2, h3, h4, h5, h6 { color: var(--bs-heading-color) !important; font-weight: 500; }
