@@ -35,7 +35,7 @@ export function themeFilePath(t: StudioTheme) {
 
 const ROUTE_STEP: GuideStep = {
   title: "Turn on your library page",
-  text: "Open `routes/web.php` and add this line at the bottom. It adds `/styleguide`, which only works on your own computer.",
+  text: "Open `routes/web.php` and add this line at the bottom. It adds `/styleguide`, which only opens when `APP_ENV` in your `.env` is `local` or `dev`, never on the live site. To change where it shows, edit the list in `routes/purpletab.php`.",
   code: { file: "routes/web.php", body: "+ require __DIR__.'/purpletab.php';", diff: true },
 };
 
@@ -236,7 +236,7 @@ export function afterExample(t: StudioTheme) {
   return target === "html" ? AFTER_HTML : target === "template" ? AFTER_TEMPLATE : AFTER;
 }
 
-const FAQ_404: [string, string] = ["/styleguide shows 404", "Check the require line in routes/web.php and that APP_ENV=local in your .env file. Then run php artisan route:clear."];
+const FAQ_404: [string, string] = ["/styleguide shows 404", "Check the require line in routes/web.php, and that APP_ENV in your .env file is local or dev (or a name you added in routes/purpletab.php). Then run php artisan config:clear and php artisan route:clear."];
 const FAQ_VIEWS: [string, string] = ["A component change doesn't show", "Run php artisan view:clear. Laravel keeps a copy of compiled Blade files."];
 
 export function guideFaq(t: StudioTheme): [string, string][] {

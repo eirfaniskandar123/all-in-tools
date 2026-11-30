@@ -1,5 +1,6 @@
 import { THEME_SCSS, themeCss, tokensScss } from "./css";
-import { COMPONENTS, ROUTE_FILE, layoutBlade, styleguideBlade, styleguideHtml } from "./components";
+import { COMPONENTS, componentsFor, snippetHtml } from "./components";
+import { ROUTE_FILE, layoutBlade, styleguideBlade, styleguideHtml } from "./styleguide";
 import { installMarkdown, themeFilePath, tplDir } from "./guide";
 import { kitTarget, withKit, type KitSettings, type StudioTheme } from "./model";
 
@@ -33,7 +34,7 @@ export function kitFiles(t: StudioTheme, fonts: Map<string, ArrayBuffer> = new M
 
   if (target === "html") {
     add("css/purpletab-theme.css", themeFile(t).code);
-    for (const c of COMPONENTS) add(`snippets/${c.id}.html`, `${c.html(colors)}\n`);
+    for (const c of componentsFor("html")) add(`snippets/${c.id}.html`, snippetHtml(c, colors));
     add("styleguide.html", styleguideHtml(t.name, colors));
   } else {
     if (target === "vite") {
