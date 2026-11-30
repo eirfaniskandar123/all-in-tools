@@ -1,6 +1,6 @@
 import { THEME_SCSS, themeCss, tokensScss } from "./css";
 import { COMPONENTS, componentsFor, snippetHtml } from "./components";
-import { ROUTE_FILE, layoutBlade, styleguideBlade, styleguideHtml } from "./styleguide";
+import { ROUTE_FILE, pageBlade, styleguideBlade, styleguideHtml } from "./styleguide";
 import { installMarkdown, themeFilePath, tplDir } from "./guide";
 import { kitTarget, withKit, type KitSettings, type StudioTheme } from "./model";
 
@@ -45,7 +45,7 @@ export function kitFiles(t: StudioTheme, fonts: Map<string, ArrayBuffer> = new M
 
     for (const c of COMPONENTS) {
       if (c.layoutOnly) {
-        if (target === "vite" || target === "cdn") add("resources/views/components/ui/layout.blade.php", layoutBlade(target));
+        if (target === "vite" || target === "cdn") add(`resources/views/components/ui/${c.id}.blade.php`, pageBlade(c.id, target));
         continue;
       }
       add(`resources/views/components/ui/${c.id}.blade.php`, c.source);

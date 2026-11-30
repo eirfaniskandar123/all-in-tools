@@ -116,3 +116,11 @@ The app became PurpleTab: 12 live tools, a shared image pipeline, Theme Studio, 
 | Untrusted input | Template CSS is read with regular expressions; values only reach the output through `parseColor` and `toPx`, or after strict checks. Imported `purpletab-theme.json` and saved themes go through `withKit`, which checks every value: colour names and hex codes, numbers (clamped), choices (allow-lists), the template path (no `..`, no leading slash; it becomes a ZIP path and a Blade `asset()` argument), font family and file names, and the template's font stack. Unit tests try a crafted file that adds an `@import` and paths with `..` |
 | Generated code | Blade text outside code examples is escaped (`@` and `{{`). The `/styleguide` route only exists when APP_ENV is `local` or `dev` (`app()->environment([...])`), never in production; a Laravel test checks both. Code examples on it are shown inside `@verbatim`, so they are never run. Small inline scripts in the file, range and toast components pass element ids through Laravel's `Js::from()`, which escapes them for JavaScript inside an HTML attribute. Components use Blade's escaped output for every prop |
 | Uploads | Template CSS (20 MB limit) and font files (5 MB each, by extension) are read in the browser and never sent anywhere or saved |
+
+## Update: 30 November 2026 (Theme Studio components, phase 2)
+
+| Item | Result |
+| --- | --- |
+| Table sorting | The table component only builds links (`?sort=…&direction=…`, through `fullUrlWithQuery`, escaped). The real-page example only allows known columns (`in_array`) before passing the value to `orderBy`, so a typed-in column name can't reach the query |
+| Forms in menus | Dropdown items with a method other than GET and the confirm-delete button render real forms with `@csrf` (and `@method` for PUT, PATCH and DELETE). Laravel tests post to them |
+| Output | Every prop is printed with Blade's escaped `{{ }}`. The only inline style is a progress bar's width, a number the component works out and clamps to 0–100 |
