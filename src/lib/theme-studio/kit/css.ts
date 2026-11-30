@@ -1,10 +1,9 @@
-import { buildScale, mix } from "../palette";
+import { buildScale } from "../palette";
 import { fixedText } from "./readability";
 import {
   BOOTSTRAP_COLORS,
   DENSITY,
   SHADOWS,
-  colourOf,
   fontInfo,
   ink,
   isTemplate,
@@ -14,7 +13,6 @@ import {
   rgbTriplet,
   type StudioTheme,
 } from "./model";
-import { parseColor } from "./template";
 
 const FONT_FORMAT: Record<string, string> = { woff2: "woff2", woff: "woff", ttf: "truetype", otf: "opentype" };
 export const fontFormat = (file: string) => FONT_FORMAT[file.split(".").pop()!.toLowerCase()] ?? "woff2";
@@ -28,24 +26,85 @@ export function fontFaces(t: StudioTheme, base = "/fonts/") {
     .join("\n");
 }
 
-function colourRules(k: string, h: string) {
-  const on = ink(h);
-  const hov = mix(h, "#000000", 0.12);
-  const act = mix(h, "#000000", 0.2);
-  const rgb = rgbTriplet(h);
-  return `.btn-${k}{--bs-btn-color:${on};--bs-btn-bg:${h};--bs-btn-border-color:${h};--bs-btn-hover-color:${on};--bs-btn-hover-bg:${hov};--bs-btn-hover-border-color:${hov};--bs-btn-active-color:${on};--bs-btn-active-bg:${act};--bs-btn-active-border-color:${act};--bs-btn-disabled-color:${on};--bs-btn-disabled-bg:${h};--bs-btn-disabled-border-color:${h};--bs-btn-focus-shadow-rgb:${rgb}}
-.btn-outline-${k}{--bs-btn-color:${h};--bs-btn-border-color:${h};--bs-btn-hover-color:${on};--bs-btn-hover-bg:${h};--bs-btn-hover-border-color:${h};--bs-btn-active-color:${on};--bs-btn-active-bg:${h};--bs-btn-active-border-color:${h};--bs-btn-focus-shadow-rgb:${rgb}}
-.text-bg-${k}{color:${on}!important;background-color:RGBA(var(--bs-${k}-rgb),var(--bs-bg-opacity,1))!important}
-.text-${k}{color:RGBA(var(--bs-${k}-rgb),var(--bs-text-opacity,1))!important}
-.bg-${k}{background:RGBA(var(--bs-${k}-rgb),var(--bs-bg-opacity,1))!important}
-.border-${k}{border-color:RGBA(var(--bs-${k}-rgb),var(--bs-border-opacity,1))!important}
-.link-${k}{color:RGBA(var(--bs-${k}-rgb),var(--bs-link-opacity,1))!important}
-.alert-${k}{--bs-alert-color:var(--bs-${k}-text-emphasis);--bs-alert-bg:var(--bs-${k}-bg-subtle);--bs-alert-border-color:var(--bs-${k}-border-subtle);--bs-alert-link-color:var(--bs-${k}-text-emphasis)}`;
+/** A CSS rule, one declaration per line. Lines starting with "/*" are comments; "" is a blank line. */
+function rule(selector: string, lines: (string | false | null | undefined)[], opts: { alignValues?: boolean } = {}) {
+  let list = lines.filter((l): l is string => typeof l === "string").map((l) => l.replace(/;\s+\/\*/, "; /*").replace(/:\s+/, ": "));
+  const isDecl = (l: string) => /^--?[\w-]+:\s/.test(l) || /^[a-z-]+:\s/.test(l);
+  if (opts.alignValues) {
+    const w = Math.max(...list.filter(isDecl).map((l) => l.indexOf(":")));
+    list = list.map((l) => (isDecl(l) ? l.replace(/^([^:]+):\s/, (_, p: string) => `${p}: ${" ".repeat(w - p.length)}`) : l));
+  }
+  // Line up the short comments after declarations.
+  const withNote = list.filter((l) => isDecl(l) && /; \/\*/.test(l));
+  const cw = Math.min(44, Math.max(0, ...withNote.map((l) => l.indexOf("; /*") + 1)));
+  list = list.map((l) => (isDecl(l) && /; \/\*/.test(l) ? l.replace(/; \/\*/, `;${" ".repeat(Math.max(1, cw - l.indexOf("; /*")))}/*`) : l));
+  return `${selector} {\n${list.map((l) => (l ? `  ${l}` : "")).join("\n")}\n}`;
 }
+
+/** A section heading in the theme file. */
+function heading(title: string, ...notes: string[]) {
+  const top = `/* ${title} `.padEnd(76, "-");
+  return notes.length ? `${top}\n${notes.map((n) => `   ${n}`).join("\n")} */` : `${top} */`;
+}
+
+/** Mixes a colour variable with another colour, so it follows the variable when it changes. */
+const cmix = (name: string, pct: number, other: string) => `color-mix(in srgb, var(--bs-${name}) ${pct}%, ${other})`;
+const see = (name: string, opacity: string) => `color-mix(in srgb, var(--bs-${name}) calc(var(${opacity}, 1) * 100%), transparent)`;
+
+/** The classes Bootstrap makes for each colour, built from the colour variables in section 1. */
+function colourRules(k: string) {
+  const on = `var(--pt-on-${k})`;
+  const hov = cmix(k, 88, "#000");
+  const act = cmix(k, 80, "#000");
+  return [
+    rule(`.btn-${k}`, [
+      `--bs-btn-color: ${on};`,
+      `--bs-btn-bg: var(--bs-${k});`,
+      `--bs-btn-border-color: var(--bs-${k});`,
+      `--bs-btn-hover-color: ${on};`,
+      `--bs-btn-hover-bg: ${hov};`,
+      `--bs-btn-hover-border-color: ${hov};`,
+      `--bs-btn-active-color: ${on};`,
+      `--bs-btn-active-bg: ${act};`,
+      `--bs-btn-active-border-color: ${act};`,
+      `--bs-btn-disabled-color: ${on};`,
+      `--bs-btn-disabled-bg: var(--bs-${k});`,
+      `--bs-btn-disabled-border-color: var(--bs-${k});`,
+      `--bs-btn-focus-shadow-rgb: var(--bs-${k}-rgb);`,
+    ]),
+    rule(`.btn-outline-${k}`, [
+      `--bs-btn-color: var(--bs-${k});`,
+      `--bs-btn-border-color: var(--bs-${k});`,
+      `--bs-btn-hover-color: ${on};`,
+      `--bs-btn-hover-bg: var(--bs-${k});`,
+      `--bs-btn-hover-border-color: var(--bs-${k});`,
+      `--bs-btn-active-color: ${on};`,
+      `--bs-btn-active-bg: var(--bs-${k});`,
+      `--bs-btn-active-border-color: var(--bs-${k});`,
+      `--bs-btn-focus-shadow-rgb: var(--bs-${k}-rgb);`,
+    ]),
+    rule(`.text-bg-${k}`, [`color: ${on} !important;`, `background-color: ${see(k, "--bs-bg-opacity")} !important;`]),
+    rule(`.text-${k}`, [`color: ${see(k, "--bs-text-opacity")} !important;`]),
+    rule(`.bg-${k}`, [`background-color: ${see(k, "--bs-bg-opacity")} !important;`]),
+    rule(`.border-${k}`, [`border-color: ${see(k, "--bs-border-opacity")} !important;`]),
+    rule(`.link-${k}`, [`color: ${see(k, "--bs-link-opacity")} !important;`]),
+    rule(`.alert-${k}`, [
+      `--bs-alert-color: var(--bs-${k}-text-emphasis);`,
+      `--bs-alert-bg: var(--bs-${k}-bg-subtle);`,
+      `--bs-alert-border-color: var(--bs-${k}-border-subtle);`,
+      `--bs-alert-link-color: var(--bs-${k}-text-emphasis);`,
+    ]),
+  ].join("\n");
+}
+
+const px = (n: number) => `${n}px`;
 
 /**
  * The theme as plain CSS, loaded after Bootstrap's CSS (CDN projects and plain HTML)
  * or after a template's own CSS. preview = for the in-page preview (uploaded fonts come from memory instead).
+ *
+ * Laid out for people who open it: every setting is a named variable in the sections at the top, with a
+ * comment. The rules after "Generated" only read those variables, so changing a value by hand works.
  */
 export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: string } = {}) {
   const k = t.kit;
@@ -56,88 +115,278 @@ export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: s
   const D = k.density === "template" ? null : DENSITY[k.density];
   const B = typeof k.border === "number" ? k.border : null;
   const SH = k.shadow === "template" ? null : SHADOWS[k.shadow];
-  const bw = B ?? 1;
-  const btnR = R.buttonPill ? "50rem" : `${R.button}px`;
-  const btnRsm = R.buttonPill ? "50rem" : `${Math.max(0, R.button - 2)}px`;
-  const btnRlg = R.buttonPill ? "50rem" : `${R.button + 2}px`;
   const darkPrimary = sc["400"];
   const surf = plainSurfaces(t);
-  const darkBg = tpl ? (parseColor(k.tpl!.dark["body-bg"]?.v)?.hex ?? "#212529") : surf.dark.bg;
-
-  const L: string[] = [];
-  const Dk: string[] = [];
-  const U: string[] = [];
-  for (const c of k.palette) {
-    const h = c.hex;
-    const d = c.name === "primary" ? darkPrimary : h;
-    L.push(`--bs-${c.name}:${h};--bs-${c.name}-rgb:${rgbTriplet(h)};--bs-${c.name}-text-emphasis:${mix(h, "#000000", 0.55)};--bs-${c.name}-bg-subtle:${mix(h, "#ffffff", 0.84)};--bs-${c.name}-border-subtle:${mix(h, "#ffffff", 0.62)};`);
-    Dk.push(`--bs-${c.name}:${d};--bs-${c.name}-rgb:${rgbTriplet(d)};--bs-${c.name}-text-emphasis:${mix(d, "#ffffff", 0.4)};--bs-${c.name}-bg-subtle:${mix(d, darkBg, 0.82)};--bs-${c.name}-border-subtle:${mix(d, darkBg, 0.55)};`);
-    U.push(colourRules(c.name, h));
-  }
   const fix = k.fixText ? fixedText(t) : null;
-  const imp = tpl ? "!important" : "";
-  const dOn = ink(darkPrimary);
-  const dHov = mix(darkPrimary, "#ffffff", 0.15);
-
-  const card = [`--bs-card-border-radius:${R.card}px`, `--bs-card-inner-border-radius:${Math.max(0, R.card - bw)}px`];
-  if (D) card.push(`--bs-card-spacer-y:${D.cy}px`, `--bs-card-spacer-x:${D.cx}px`, `--bs-card-cap-padding-y:${Math.round(D.cy * 0.75)}px`, `--bs-card-cap-padding-x:${D.cx}px`);
-  if (k.cardOutline !== null) card.push(`--bs-card-border-width:${k.cardOutline ? bw : 0}px`, ...(k.cardOutline ? ["--bs-card-border-color:var(--bs-border-color)"] : []));
-  if (!tpl) card.push("--bs-card-bg:var(--pt-card-bg)");
-  if (SH) card.push("--bs-card-box-shadow:var(--pt-shadow)", "box-shadow:var(--pt-shadow)");
+  const imp = tpl ? " !important" : "";
+  const name = t.name.replace(/\*\//g, "").replace(/[\r\n]+/g, " ");
+  const file = tpl ? k.tpl!.file.replace(/\*\//g, "") : "";
 
   const out: string[] = [];
-  out.push(`/* PurpleTab theme: ${t.name.replace(/\*\//g, "")}. ${tpl ? `Load after your template's ${k.tpl!.file.replace(/\*\//g, "")}.` : "Load after bootstrap.min.css."} Made with Theme Studio; change it there and replace this file. */`);
+  out.push(`/* ==========================================================================
+   PurpleTab theme: ${name}
+   Load this file after ${tpl ? `your template's ${file}` : "Bootstrap's CSS"}, so it wins.
+
+   How to change it
+   - The easy way: in Theme Studio choose Import, pick purpletab-theme.json
+     from your project, change what you need and download this file again.
+   - By hand: change the values in the numbered sections. Everything after
+     "Generated" reads those values, so you never need to edit it.
+   ========================================================================== */`);
+
   if (!opts.preview) {
     const faces = fontFaces(t, opts.fontBase);
-    if (faces) out.push(faces);
+    const cf = k.customFont;
+    if (faces && cf)
+      out.push(
+        "",
+        heading("Your font files", "They are in the fonts folder that came with the kit."),
+        ...cf.faces.map((x) =>
+          rule("@font-face", [`font-family: '${cf.family}';`, `src: url('${opts.fontBase ?? "/fonts/"}${x.file}') format('${fontFormat(x.file)}');`, `font-weight: ${x.weight};`, `font-style: ${x.style};`, "font-display: swap;"]),
+        ),
+      );
   }
-  out.push(`:root,[data-bs-theme=light]{
-${L.join("\n")}
-${
-  tpl
-    ? ""
-    : `--bs-body-bg:${surf.light.bg};--bs-body-bg-rgb:${rgbTriplet(surf.light.bg)};--bs-body-color:${surf.light.text};--bs-body-color-rgb:${rgbTriplet(surf.light.text)};
---bs-secondary-color:${surf.light.muted};--bs-secondary-bg:${surf.light.secondaryBg};--bs-tertiary-bg:${surf.light.tertiary};--bs-tertiary-bg-rgb:${rgbTriplet(surf.light.tertiary)};--bs-border-color:${surf.light.border};--pt-card-bg:${surf.light.card};
---bs-link-color:${sc["600"]};--bs-link-color-rgb:${rgbTriplet(sc["600"])};--bs-link-hover-color:${sc["700"]};--bs-link-hover-color-rgb:${rgbTriplet(sc["700"])};
-`
-}${fix ? `--bs-body-color:${fix.light.text}${imp};--bs-body-color-rgb:${rgbTriplet(fix.light.text)}${imp};--bs-secondary-color:${fix.light.muted}${imp};\n` : ""}--bs-focus-ring-color:rgba(${rgbTriplet(t.brand)}, .25);--pt-focus-border:${sc["300"]};
---bs-form-invalid-color:${colourOf(k, "danger")};--bs-form-invalid-border-color:${colourOf(k, "danger")};
-${B != null ? `--bs-border-width:${B}px;` : ""}--bs-border-radius:${R.input}px;--bs-border-radius-sm:${Math.max(0, R.input - 2)}px;--bs-border-radius-lg:${R.card}px;
---bs-font-sans-serif:${f.css};--bs-body-font-family:${f.css};--bs-body-font-size:${rem(k.size)};${SH ? `\n--pt-shadow:${SH[0]};--pt-shadow-pop:${SH[1]};` : ""}
-}`);
-  out.push(`[data-bs-theme=dark]{
-${Dk.join("\n")}
-${
-  tpl
-    ? ""
-    : `--bs-body-bg:${surf.dark.bg};--bs-body-bg-rgb:${rgbTriplet(surf.dark.bg)};--bs-body-color:${surf.dark.text};--bs-body-color-rgb:${rgbTriplet(surf.dark.text)};--bs-emphasis-color:#ffffff;
---bs-secondary-color:${surf.dark.muted};--bs-secondary-bg:${surf.dark.secondaryBg};--bs-tertiary-bg:${surf.dark.tertiary};--bs-tertiary-bg-rgb:${rgbTriplet(surf.dark.tertiary)};--bs-border-color:${surf.dark.border};--pt-card-bg:${surf.dark.card};
---bs-link-color:${sc["300"]};--bs-link-color-rgb:${rgbTriplet(sc["300"])};--bs-link-hover-color:${sc["200"]};--bs-link-hover-color-rgb:${rgbTriplet(sc["200"])};
-`
-}${fix ? `--bs-body-color:${fix.dark.text}${imp};--bs-body-color-rgb:${rgbTriplet(fix.dark.text)}${imp};--bs-secondary-color:${fix.dark.muted}${imp};\n` : ""}--bs-focus-ring-color:rgba(${rgbTriplet(darkPrimary)}, .3);--pt-focus-border:${sc["400"]};${
-    SH ? `\n--pt-shadow:${k.shadow === "none" ? "none" : "0 1px 2px rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.3)"};--pt-shadow-pop:${k.shadow === "none" ? "none" : "0 24px 48px -12px rgba(0,0,0,.6)"};` : ""
+
+  // ---- 1. Colours ----
+  const colours: string[] = [];
+  for (const c of k.palette) {
+    colours.push(
+      ...(colours.length ? [""] : []),
+      `/* ${c.name}${c.custom ? " (your own colour)" : ""} */`,
+      `--bs-${c.name}: ${c.hex};`,
+      `--bs-${c.name}-rgb: ${rgbTriplet(c.hex)};`,
+      `--pt-on-${c.name}: ${ink(c.hex)};`,
+    );
   }
-}`);
-  if (tpl) out.push(`body{font-family:var(--bs-body-font-family)${k.tpl!.bodyFontImportant ? "!important" : ""}}`);
-  out.push(`h1,h2,h3,h4,h5,h6,.h1,.h2,.h3,.h4,.h5,.h6{font-weight:${k.weight}}`);
-  out.push(`.btn{--bs-btn-border-radius:${btnR}${D ? `;--bs-btn-padding-y:${D.by}px;--bs-btn-padding-x:${D.bx}px` : ""}${B != null ? `;--bs-btn-border-width:${B}px` : ""};--bs-btn-font-weight:500}
-.btn-sm{--bs-btn-border-radius:${btnRsm}${D ? `;--bs-btn-padding-y:${Math.max(2, D.by - 2)}px;--bs-btn-padding-x:${D.bx - 4}px` : ""}}
-.btn-lg{--bs-btn-border-radius:${btnRlg}${D ? `;--bs-btn-padding-y:${D.by + 3}px;--bs-btn-padding-x:${D.bx + 6}px` : ""}}`);
-  out.push(U.join("\n"));
-  out.push(`[data-bs-theme=dark] .btn-primary{--bs-btn-color:${dOn};--bs-btn-bg:${darkPrimary};--bs-btn-border-color:${darkPrimary};--bs-btn-hover-color:${dOn};--bs-btn-hover-bg:${dHov};--bs-btn-hover-border-color:${dHov};--bs-btn-active-bg:${dHov};--bs-btn-active-color:${dOn}}
-[data-bs-theme=dark] .btn-outline-primary{--bs-btn-color:${darkPrimary};--bs-btn-border-color:${darkPrimary};--bs-btn-hover-bg:${darkPrimary};--bs-btn-hover-color:${dOn};--bs-btn-active-bg:${darkPrimary};--bs-btn-active-color:${dOn}}
-[data-bs-theme=dark] .text-bg-primary{color:${dOn}!important}`);
-  out.push(`.form-control,.form-select{border-radius:${R.input}px${D ? `;padding-top:${D.iy}px;padding-bottom:${D.iy}px;padding-left:${D.ix}px` : ""}${B != null ? `;border-width:${B}px` : ""}}${D ? `\n.form-control{padding-right:${D.ix}px}` : ""}
-.form-control:focus,.form-select:focus{border-color:var(--pt-focus-border);box-shadow:0 0 0 .25rem var(--bs-focus-ring-color)}
-.form-check-input:checked{background-color:var(--bs-primary);border-color:var(--bs-primary)}
-.form-check-input:focus{border-color:var(--pt-focus-border);box-shadow:0 0 0 .25rem var(--bs-focus-ring-color)}`);
-  out.push(`.card{${card.join(";")}}`);
-  if (!tpl) out.push(`.card-header{border-bottom:${bw}px solid var(--bs-border-color)}\n.card .table{--bs-table-bg:transparent}`);
-  if (D) out.push(`.card .table>:not(caption)>*>*{padding-left:${D.cx}px;padding-right:${D.cx}px}`);
-  out.push(`.badge{--bs-badge-border-radius:${R.badgePill ? "50rem" : `${R.badge}px`};--bs-badge-font-weight:600}
-.alert{--bs-alert-border-radius:${R.input}px}
-.modal{--bs-modal-border-radius:${R.card}px;--bs-modal-inner-border-radius:${Math.max(0, R.card - bw)}px${tpl ? "" : ";--bs-modal-bg:var(--pt-card-bg)"}}${SH ? `\n.modal-content{box-shadow:var(--pt-shadow-pop)}` : ""}`);
-  return out.join("\n");
+  out.push(
+    "",
+    heading(
+      "1. Colours",
+      "Each colour has three lines:",
+      "  --bs-NAME       the colour.",
+      "  --bs-NAME-rgb   the same colour as red, green, blue. Bootstrap needs this",
+      "                  form to make see-through versions (bg-opacity-50, focus",
+      "                  rings, and soft backgrounds in many templates).",
+      "  --pt-on-NAME    the text colour on top of it (buttons, badges).",
+      "If you change a colour by hand, change its -rgb line to match.",
+    ),
+    rule(":root,\n[data-bs-theme=\"light\"]", colours, { alignValues: true }),
+  );
+
+  // ---- 2. Page colours (plain Bootstrap only: a template keeps its own) ----
+  let n = 2;
+  if (!tpl) {
+    out.push(
+      "",
+      heading(`${n++}. Page colours`, "Backgrounds, text, borders and links in light mode. Dark mode is further down."),
+      rule(":root,\n[data-bs-theme=\"light\"]", [
+        `--bs-body-bg: ${surf.light.bg};               /* page background */`,
+        `--bs-body-bg-rgb: ${rgbTriplet(surf.light.bg)};`,
+        `--bs-body-color: ${fix ? fix.light.text : surf.light.text};            /* text */`,
+        `--bs-body-color-rgb: ${rgbTriplet(fix ? fix.light.text : surf.light.text)};`,
+        `--bs-secondary-color: ${fix ? fix.light.muted : surf.light.muted};       /* grey text */`,
+        `--bs-secondary-bg: ${surf.light.secondaryBg};`,
+        `--bs-tertiary-bg: ${surf.light.tertiary};          /* navbar, table stripes */`,
+        `--bs-tertiary-bg-rgb: ${rgbTriplet(surf.light.tertiary)};`,
+        `--bs-border-color: ${surf.light.border};`,
+        `--pt-card-bg: ${surf.light.card};              /* cards and pop-ups */`,
+        `--bs-link-color: ${sc["600"]};`,
+        `--bs-link-color-rgb: ${rgbTriplet(sc["600"])};`,
+        `--bs-link-hover-color: ${sc["700"]};`,
+        `--bs-link-hover-color-rgb: ${rgbTriplet(sc["700"])};`,
+      ]),
+    );
+  } else if (fix) {
+    out.push(
+      "",
+      heading(`${n++}. Text colours`, "Your template's text was hard to read, so it is a little darker here."),
+      rule(":root,\n[data-bs-theme=\"light\"]", [
+        `--bs-body-color: ${fix.light.text}${imp};`,
+        `--bs-body-color-rgb: ${rgbTriplet(fix.light.text)}${imp};`,
+        `--bs-secondary-color: ${fix.light.muted}${imp};`,
+      ]),
+    );
+  }
+
+  // ---- Text ----
+  out.push(
+    "",
+    heading(`${n++}. Text`),
+    rule(":root,\n[data-bs-theme=\"light\"]", [
+      `--bs-font-sans-serif: ${f.css};`,
+      `--bs-body-font-family: ${f.css};`,
+      `--bs-body-font-size: ${rem(k.size)};          /* ${k.size}px */`,
+      `--pt-heading-weight: ${k.weight};`,
+    ]),
+  );
+
+  // ---- Corners ----
+  out.push(
+    "",
+    heading(`${n++}. Corners`, "In px. 50rem makes a pill shape."),
+    rule(":root,\n[data-bs-theme=\"light\"]", [
+      `--pt-radius-button: ${R.buttonPill ? "50rem" : px(R.button)};`,
+      `--pt-radius-field: ${px(R.input)};        /* inputs, selects, alerts */`,
+      `--pt-radius-card: ${px(R.card)};         /* cards and pop-ups */`,
+      `--pt-radius-badge: ${R.badgePill ? "50rem" : px(R.badge)};`,
+    ]),
+  );
+
+  // ---- Borders and shadows ----
+  const bs: string[] = [];
+  if (B != null) bs.push(`--pt-border-width: ${px(B)};`);
+  if (k.cardOutline !== null) bs.push(`--pt-card-border-width: ${k.cardOutline ? (B != null ? "var(--pt-border-width)" : "1px") : "0px"};  /* 0px = no outline around cards */`);
+  if (SH) bs.push(`--pt-shadow: ${SH[0]};`, `--pt-shadow-pop: ${SH[1]};  /* pop-ups */`);
+  if (bs.length) out.push("", heading(`${n++}. Borders and shadows`), rule(":root,\n[data-bs-theme=\"light\"]", bs));
+
+  // ---- Spacing ----
+  if (D)
+    out.push(
+      "",
+      heading(`${n++}. Spacing`, "Padding inside buttons, fields and cards, in px."),
+      rule(":root,\n[data-bs-theme=\"light\"]", [
+        `--pt-button-padding-y: ${px(D.by)};`,
+        `--pt-button-padding-x: ${px(D.bx)};`,
+        `--pt-field-padding-y: ${px(D.iy)};`,
+        `--pt-field-padding-x: ${px(D.ix)};`,
+        `--pt-card-padding-y: ${px(D.cy)};`,
+        `--pt-card-padding-x: ${px(D.cx)};`,
+      ]),
+    );
+
+  // ---- Dark mode ----
+  const dark: string[] = [
+    `/* primary is lighter in dark mode, so it stays readable on dark backgrounds */`,
+    `--bs-primary: ${darkPrimary};`,
+    `--bs-primary-rgb: ${rgbTriplet(darkPrimary)};`,
+    `--pt-on-primary: ${ink(darkPrimary)};`,
+  ];
+  if (!tpl)
+    dark.push(
+      "",
+      `--bs-body-bg: ${surf.dark.bg};`,
+      `--bs-body-bg-rgb: ${rgbTriplet(surf.dark.bg)};`,
+      `--bs-body-color: ${fix ? fix.dark.text : surf.dark.text};`,
+      `--bs-body-color-rgb: ${rgbTriplet(fix ? fix.dark.text : surf.dark.text)};`,
+      `--bs-emphasis-color: #ffffff;`,
+      `--bs-secondary-color: ${fix ? fix.dark.muted : surf.dark.muted};`,
+      `--bs-secondary-bg: ${surf.dark.secondaryBg};`,
+      `--bs-tertiary-bg: ${surf.dark.tertiary};`,
+      `--bs-tertiary-bg-rgb: ${rgbTriplet(surf.dark.tertiary)};`,
+      `--bs-border-color: ${surf.dark.border};`,
+      `--pt-card-bg: ${surf.dark.card};`,
+      `--bs-link-color: ${sc["300"]};`,
+      `--bs-link-color-rgb: ${rgbTriplet(sc["300"])};`,
+      `--bs-link-hover-color: ${sc["200"]};`,
+      `--bs-link-hover-color-rgb: ${rgbTriplet(sc["200"])};`,
+    );
+  else if (fix) dark.push("", `--bs-body-color: ${fix.dark.text}${imp};`, `--bs-body-color-rgb: ${rgbTriplet(fix.dark.text)}${imp};`, `--bs-secondary-color: ${fix.dark.muted}${imp};`);
+  if (SH) dark.push("", `--pt-shadow: ${k.shadow === "none" ? "none" : "0 1px 2px rgba(0, 0, 0, .4), 0 2px 8px rgba(0, 0, 0, .3)"};`, `--pt-shadow-pop: ${k.shadow === "none" ? "none" : "0 24px 48px -12px rgba(0, 0, 0, .6)"};`);
+  out.push("", heading(`${n++}. Dark mode`, 'Used when the page has data-bs-theme="dark". Anything not set here stays as in light mode.'), rule('[data-bs-theme="dark"]', dark));
+
+  // ================= Generated =================
+  out.push(
+    "",
+    `/* ==========================================================================
+   Generated: everything below reads the values above. You don't need to
+   edit it. Change the sections above instead.
+   ========================================================================== */`,
+  );
+
+  out.push(
+    "",
+    heading("Soft versions of each colour", "Used by alerts, subtle backgrounds (bg-primary-subtle) and borders."),
+    rule(":root,\n[data-bs-theme=\"light\"]", k.palette.flatMap((c) => [`--bs-${c.name}-text-emphasis: ${cmix(c.name, 45, "#000")};`, `--bs-${c.name}-bg-subtle: ${cmix(c.name, 16, "#fff")};`, `--bs-${c.name}-border-subtle: ${cmix(c.name, 38, "#fff")};`])),
+    rule('[data-bs-theme="dark"]', k.palette.flatMap((c) => [`--bs-${c.name}-text-emphasis: ${cmix(c.name, 60, "#fff")};`, `--bs-${c.name}-bg-subtle: ${cmix(c.name, 18, "var(--bs-body-bg)")};`, `--bs-${c.name}-border-subtle: ${cmix(c.name, 45, "var(--bs-body-bg)")};`])),
+  );
+
+  out.push(
+    "",
+    heading("Bootstrap's own settings, from the sections above"),
+    rule(":root,\n[data-bs-theme]", [
+      `--bs-focus-ring-color: color-mix(in srgb, var(--bs-primary) 25%, transparent);`,
+      `--pt-focus-border: ${cmix("primary", 55, "#fff")};`,
+      `--bs-form-invalid-color: var(--bs-danger);`,
+      `--bs-form-invalid-border-color: var(--bs-danger);`,
+      B != null && `--bs-border-width: var(--pt-border-width);`,
+      `--bs-border-radius: var(--pt-radius-field);`,
+      `--bs-border-radius-sm: max(0px, calc(var(--pt-radius-field) - 2px));`,
+      `--bs-border-radius-lg: var(--pt-radius-card);`,
+    ]),
+  );
+  if (tpl) out.push(rule("body", [`font-family: var(--bs-body-font-family)${k.tpl!.bodyFontImportant ? " !important" : ""};`]));
+  out.push(rule("h1, h2, h3, h4, h5, h6,\n.h1, .h2, .h3, .h4, .h5, .h6", ["font-weight: var(--pt-heading-weight);"]));
+
+  out.push(
+    "",
+    heading("Buttons"),
+    rule(".btn", [
+      "--bs-btn-border-radius: var(--pt-radius-button);",
+      D && "--bs-btn-padding-y: var(--pt-button-padding-y);",
+      D && "--bs-btn-padding-x: var(--pt-button-padding-x);",
+      B != null && "--bs-btn-border-width: var(--pt-border-width);",
+      "--bs-btn-font-weight: 500;",
+    ]),
+    rule(".btn-sm", [
+      "--bs-btn-border-radius: max(0px, calc(var(--pt-radius-button) - 2px));",
+      D && "--bs-btn-padding-y: max(2px, calc(var(--pt-button-padding-y) - 2px));",
+      D && "--bs-btn-padding-x: calc(var(--pt-button-padding-x) - 4px);",
+    ]),
+    rule(".btn-lg", [
+      "--bs-btn-border-radius: calc(var(--pt-radius-button) + 2px);",
+      D && "--bs-btn-padding-y: calc(var(--pt-button-padding-y) + 3px);",
+      D && "--bs-btn-padding-x: calc(var(--pt-button-padding-x) + 6px);",
+    ]),
+  );
+
+  out.push("", heading("Colour classes", "btn-, btn-outline-, text-bg-, text-, bg-, border-, link- and alert- for every colour in section 1."));
+  for (const c of k.palette) out.push(`/* ${c.name} */`, colourRules(c.name));
+
+  out.push(
+    "",
+    heading("Fields"),
+    rule(".form-control,\n.form-select", [
+      "border-radius: var(--pt-radius-field);",
+      D && "padding-top: var(--pt-field-padding-y);",
+      D && "padding-bottom: var(--pt-field-padding-y);",
+      D && "padding-left: var(--pt-field-padding-x);",
+      B != null && "border-width: var(--pt-border-width);",
+    ]),
+    D ? rule(".form-control", ["padding-right: var(--pt-field-padding-x);"]) : "",
+    rule(".form-control:focus,\n.form-select:focus,\n.form-check-input:focus", ["border-color: var(--pt-focus-border);", "box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);"]),
+    rule(".form-check-input:checked", ["background-color: var(--bs-primary);", "border-color: var(--bs-primary);"]),
+  );
+
+  out.push(
+    "",
+    heading("Cards, badges, alerts and pop-ups"),
+    rule(".card", [
+      "--bs-card-border-radius: var(--pt-radius-card);",
+      `--bs-card-inner-border-radius: max(0px, calc(var(--pt-radius-card) - ${B != null ? "var(--pt-border-width)" : "1px"}));`,
+      D && "--bs-card-spacer-y: var(--pt-card-padding-y);",
+      D && "--bs-card-spacer-x: var(--pt-card-padding-x);",
+      D && "--bs-card-cap-padding-y: calc(var(--pt-card-padding-y) * .75);",
+      D && "--bs-card-cap-padding-x: var(--pt-card-padding-x);",
+      k.cardOutline !== null && "--bs-card-border-width: var(--pt-card-border-width);",
+      k.cardOutline === true && "--bs-card-border-color: var(--bs-border-color);",
+      !tpl && "--bs-card-bg: var(--pt-card-bg);",
+      SH && "--bs-card-box-shadow: var(--pt-shadow);",
+      SH && "box-shadow: var(--pt-shadow);",
+    ]),
+    !tpl ? rule(".card-header", [`border-bottom: ${B != null ? "var(--pt-border-width)" : "1px"} solid var(--bs-border-color);`]) : "",
+    !tpl ? rule(".card .table", ["--bs-table-bg: transparent;"]) : "",
+    D ? rule(".card .table > :not(caption) > * > *", ["padding-left: var(--pt-card-padding-x);", "padding-right: var(--pt-card-padding-x);"]) : "",
+    rule(".badge", ["--bs-badge-border-radius: var(--pt-radius-badge);", "--bs-badge-font-weight: 600;"]),
+    rule(".alert", ["--bs-alert-border-radius: var(--pt-radius-field);"]),
+    rule(".modal", [
+      "--bs-modal-border-radius: var(--pt-radius-card);",
+      `--bs-modal-inner-border-radius: max(0px, calc(var(--pt-radius-card) - ${B != null ? "var(--pt-border-width)" : "1px"}));`,
+      !tpl && "--bs-modal-bg: var(--pt-card-bg);",
+    ]),
+    SH ? rule(".modal-content", ["box-shadow: var(--pt-shadow-pop);"]) : "",
+  );
+
+  return `${out.filter((s, i, a) => s !== "" || a[i - 1] !== "").join("\n")}\n`;
 }
 
 const pad = (s: string, n: number) => s + " ".repeat(Math.max(1, n - s.length));
@@ -154,8 +403,20 @@ export function tokensScss(t: StudioTheme) {
   const fix = k.fixText ? fixedText(t) : null;
   const bw = typeof k.border === "number" ? k.border : 1;
   const L: string[] = [];
-  L.push(`// PurpleTab theme: ${t.name.replace(/[\r\n]+/g, " ")}`,"// This is the only file that changes when you edit your theme.", "// Change it in Theme Studio, download it again and replace this file.");
-  L.push("", "// Colours");
+  L.push(
+    "// ==========================================================================",
+    `// PurpleTab theme: ${t.name.replace(/[\r\n]+/g, " ")}`,
+    "// This is the only file that changes when you edit your theme.",
+    "//",
+    "// How to change it",
+    "// - The easy way: in Theme Studio choose Import, pick purpletab-theme.json",
+    "//   from your project, change what you need and download this file again.",
+    "// - By hand: change a value here, then run npm run dev (or npm run build).",
+    "//   Bootstrap is built from these values, so every class follows them.",
+    "//   Each colour is written once: Sass makes the -rgb and soft versions.",
+    "// ==========================================================================",
+  );
+  L.push("", "// Colours. Bootstrap's own 8 are always here; Bootstrap's default is noted.");
   for (const c of k.palette.filter((x) => !x.custom)) L.push(pad(`$${c.name}: ${c.hex};`, 30) + (c.hex === BOOTSTRAP_COLORS[c.name] ? "// Bootstrap default" : ""));
   const extra = k.palette.filter((x) => x.custom);
   L.push("", "// Your own colours. _theme.scss adds them to Bootstrap, so btn-…, text-…, bg-… and alert-… work for them too.");

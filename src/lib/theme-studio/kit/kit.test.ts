@@ -86,45 +86,92 @@ describe("template reader", () => {
   });
 });
 
+/** Every declaration in the CSS as "selector|property" → value (the last one wins, like the browser). */
+function decls(css: string) {
+  const map = new Map<string, string>();
+  postcss.parse(css).walkDecls((d) => {
+    const sel = d.parent && "selector" in d.parent ? (d.parent.selector as string).replace(/\s+/g, " ") : (d.parent as { name?: string })?.name ?? "";
+    map.set(`${sel}|${d.prop}`, d.value + (d.important ? " !important" : ""));
+  });
+  return map;
+}
+const ROOT = ':root, [data-bs-theme="light"]';
+
 describe("theme CSS (CDN, plain HTML and template projects)", () => {
   it("is valid CSS with every colour, including added ones", () => {
     const t = theme({ palette: [...defaultKit("#7c3aed").palette, { name: "brand-2", hex: "#0ea5e9", def: null, custom: true }] });
-    const css = themeCss(t);
-    expect(() => postcss.parse(css)).not.toThrow();
-    expect(css).toContain("--bs-primary:#7c3aed;--bs-primary-rgb:124, 58, 237;");
-    for (const cls of [".btn-brand-2{", ".btn-outline-brand-2{", ".text-bg-brand-2{", ".text-brand-2{", ".bg-brand-2{", ".alert-brand-2{"]) expect(css).toContain(cls);
-    expect(css).toContain("--bs-body-bg:"); // plain Bootstrap gets page colours from the neutral greys
+    const d = decls(themeCss(t));
+    expect(d.get(`${ROOT}|--bs-primary`)).toBe("#7c3aed");
+    expect(d.get(`${ROOT}|--bs-primary-rgb`)).toBe("124, 58, 237");
+    expect(d.get(`${ROOT}|--pt-on-primary`)).toBe("#ffffff");
+    for (const cls of [".btn-brand-2", ".btn-outline-brand-2", ".text-bg-brand-2", ".text-brand-2", ".bg-brand-2", ".border-brand-2", ".link-brand-2", ".alert-brand-2"])
+      expect([...d.keys()].some((key) => key.startsWith(`${cls}|`))).toBe(true);
+    expect(d.get(`${ROOT}|--bs-body-bg`)).toMatch(/^#/); // plain Bootstrap gets page colours from the neutral greys
+  });
+
+  it("is laid out in commented sections, with the generated rules last", () => {
+    const css = themeCss(theme());
+    const at = (s: string) => css.indexOf(s);
+    expect(at("/* 1. Colours")).toBeGreaterThan(0);
+    for (const s of ["2. Page colours", "3. Text", "4. Corners", "5. Borders and shadows", "6. Spacing", "7. Dark mode"]) expect(at(s)).toBeGreaterThan(at("/* 1. Colours"));
+    expect(at("Generated: everything below")).toBeGreaterThan(at("7. Dark mode"));
+    expect(css).toContain("If you change a colour by hand, change its -rgb line to match.");
+    // Nothing is minified: one declaration per line.
+    expect(css.split("\n").every((l) => (l.match(/;/g) ?? []).length <= 1 || l.trim().startsWith("/*"))).toBe(true);
+  });
+
+  it("the classes read the colour variable, so editing --bs-primary by hand changes them", () => {
+    const d = decls(themeCss(theme()));
+    expect(d.get(".bg-primary|background-color")).toBe("color-mix(in srgb, var(--bs-primary) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important");
+    expect(d.get(".text-primary|color")).toContain("var(--bs-primary)");
+    expect(d.get(".btn-primary|--bs-btn-bg")).toBe("var(--bs-primary)");
+    expect(d.get(".btn-primary|--bs-btn-hover-bg")).toContain("var(--bs-primary)");
+    expect(d.get(".btn-primary|--bs-btn-color")).toBe("var(--pt-on-primary)");
+    expect(d.get(`${ROOT}|--bs-primary-bg-subtle`)).toContain("var(--bs-primary)");
+    // Hex values appear in the settings sections only, not in the generated rules.
+    const generated = themeCss(theme()).split("Generated: everything below")[1];
+    expect(generated).not.toMatch(/#[0-9a-f]{6}\b/i);
   });
 
   it("uses corner, border, shadow, spacing and font settings", () => {
     const t = theme({ perPart: true, parts: { button: 6, input: 9, card: 14, badge: 4 }, pills: { button: true, badge: false }, border: 2, shadow: "strong", density: "compact", size: 16, weight: 700 });
-    const css = themeCss(t);
-    expect(css).toContain(".btn{--bs-btn-border-radius:50rem;--bs-btn-padding-y:4px;--bs-btn-padding-x:10px;--bs-btn-border-width:2px");
-    expect(css).toContain("--bs-border-radius:9px;");
-    expect(css).toContain("--bs-card-border-radius:14px");
-    expect(css).toContain("--bs-badge-border-radius:4px");
-    expect(css).toContain("--bs-body-font-size:1rem;");
-    expect(css).toContain("h6{font-weight:700}");
-    expect(css).toContain("'Figtree'".replace(/'/g, '"'));
+    const d = decls(themeCss(t));
+    expect(d.get(`${ROOT}|--pt-radius-button`)).toBe("50rem");
+    expect(d.get(`${ROOT}|--pt-radius-field`)).toBe("9px");
+    expect(d.get(`${ROOT}|--pt-radius-card`)).toBe("14px");
+    expect(d.get(`${ROOT}|--pt-radius-badge`)).toBe("4px");
+    expect(d.get(`${ROOT}|--pt-border-width`)).toBe("2px");
+    expect(d.get(`${ROOT}|--pt-button-padding-y`)).toBe("4px");
+    expect(d.get(`${ROOT}|--pt-button-padding-x`)).toBe("10px");
+    expect(d.get(`${ROOT}|--bs-body-font-size`)).toBe("1rem");
+    expect(d.get(`${ROOT}|--pt-heading-weight`)).toBe("700");
+    expect(d.get(`${ROOT}|--bs-body-font-family`)).toContain('"Figtree"');
+    expect(d.get(".btn|--bs-btn-border-radius")).toBe("var(--pt-radius-button)");
+    expect(d.get(".btn|--bs-btn-padding-y")).toBe("var(--pt-button-padding-y)");
+    expect(d.get(".btn|--bs-btn-border-width")).toBe("var(--pt-border-width)");
+    expect(d.get(".card|--bs-card-border-radius")).toBe("var(--pt-radius-card)");
+    expect(d.get(".badge|--bs-badge-border-radius")).toBe("var(--pt-radius-badge)");
+    expect(d.get(".card|box-shadow")).toBe("var(--pt-shadow)");
   });
 
   it("on a template, keeps the template's page colours and the settings left on Template's", () => {
     const css = themeCss(templateTheme());
-    expect(() => postcss.parse(css)).not.toThrow();
-    expect(css).not.toContain("--bs-body-bg:");
+    const d = decls(css);
+    expect(d.has(`${ROOT}|--bs-body-bg`)).toBe(false);
     expect(css).not.toContain("--bs-btn-padding-y");
-    expect(css).not.toContain("box-shadow:var(--pt-shadow)");
-    expect(css).toContain("--bs-secondary:#b30d0d;--bs-secondary-rgb:179, 13, 13;"); // the rgb mismatch is fixed
-    expect(css).toContain(".text-primary{color:RGBA(var(--bs-primary-rgb),var(--bs-text-opacity,1))!important}");
-    expect(css).toContain("body{font-family:var(--bs-body-font-family)!important}");
-    expect(css).toContain("Load after your template's styles.css.");
+    expect(css).not.toContain("--pt-shadow");
+    expect(d.get(`${ROOT}|--bs-secondary`)).toBe("#b30d0d");
+    expect(d.get(`${ROOT}|--bs-secondary-rgb`)).toBe("179, 13, 13"); // the rgb mismatch is fixed
+    expect(d.get("body|font-family")).toBe("var(--bs-body-font-family) !important");
+    expect(css).toContain("Load this file after your template's styles.css");
   });
 
   it("adds @font-face rules for uploaded fonts, except in the preview", () => {
     const t = theme({ fontSource: "upload", customFont: { family: "Satoshi", faces: [{ file: "Satoshi-Regular.woff2", weight: 400, style: "normal" }, { file: "Satoshi-Bold.ttf", weight: 700, style: "normal" }] } });
     const css = themeCss(t, { fontBase: "/fonts/" });
-    expect(css).toContain("@font-face{font-family:'Satoshi';src:url('/fonts/Satoshi-Bold.ttf') format('truetype');font-weight:700");
-    expect(css).toContain("--bs-body-font-family:'Satoshi'");
+    expect(css).toContain("src: url('/fonts/Satoshi-Bold.ttf') format('truetype');");
+    expect(css).toContain("font-family: 'Satoshi';");
+    expect(decls(css).get(`${ROOT}|--bs-body-font-family`)).toContain("'Satoshi'");
     expect(themeCss(t, { preview: true })).not.toContain("@font-face");
   });
 });
@@ -171,7 +218,7 @@ describe("readability", () => {
     expect(before.ratio).toBeLessThan(4.5);
     t.kit.fixText = true;
     for (const c of checks(t).filter((x) => x.label === "Body text" || x.label === "Grey text")) expect(c.ratio).toBeGreaterThanOrEqual(4.5);
-    expect(themeCss(t)).toMatch(/--bs-body-color:#[0-9a-f]{6}!important/);
+    expect(themeCss(t)).toMatch(/--bs-body-color: #[0-9a-f]{6} !important;/);
   });
 });
 
@@ -291,7 +338,8 @@ describe("saving and importing", () => {
         // The name may appear inside a one-line comment, but never as code.
         if (typeof f.data === "string" && /\.(s?css)$/.test(f.path)) {
           expect(f.data).not.toMatch(/^\s*@import[^\n]*evil/m);
-          expect(f.data.split("\n").filter((l) => l.includes("evil.example")).every((l) => /^\s*(\/\/|\/\*)/.test(l))).toBe(true);
+          const code = f.data.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+          expect(code).not.toContain("evil.example");
         }
       }
     }

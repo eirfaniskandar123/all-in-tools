@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { FONTS, NEUTRALS, toHex, type FontId, type NeutralId } from "@/lib/theme-studio/palette";
-import { PRESETS, RESERVED_COLOR_NAMES, isTemplate, radii, type DensityId, type Preset, type ShadowId } from "@/lib/theme-studio/kit/model";
+import { BOOTSTRAP_COLORS, PRESETS, RESERVED_COLOR_NAMES, isTemplate, radii, type DensityId, type Preset, type ShadowId } from "@/lib/theme-studio/kit/model";
 import { cn } from "@/lib/utils";
 import { TemplateBox } from "./TemplateBox";
 import { normalise, plainState, readFontFiles, setBrand, applyTemplate, useStudio } from "./studio";
@@ -200,25 +200,35 @@ export function StyleSettings() {
             <Label>Other colours</Label>
             <ul className="grid grid-cols-2 gap-1.5">
               {k.palette.slice(1).map((c, i) => (
-                <li key={c.name} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-1.5 py-1">
-                  <input
-                    type="color"
-                    value={c.hex}
-                    aria-label={`${c.name} colour`}
-                    onChange={(e) => setKit({ palette: k.palette.map((p, j) => (j === i + 1 ? { ...p, hex: e.target.value } : p)) })}
-                    className="size-6 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
-                  />
-                  <span className="min-w-0 flex-1 truncate text-[13px]">
-                    {c.name}
-                    {c.custom && <span className="ml-1.5 text-[11px] text-primary">yours</span>}
-                  </span>
+                <li key={c.name} className="flex min-w-0 items-center gap-1 rounded-lg border border-border bg-surface pr-1 transition-colors focus-within:border-primary/60 hover:border-primary/60">
+                  {/* The whole tile opens the colour picker, not only the square. */}
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1 pl-1.5">
+                    <input
+                      type="color"
+                      value={c.hex}
+                      aria-label={`${c.name} colour`}
+                      onChange={(e) => setKit({ palette: k.palette.map((p, j) => (j === i + 1 ? { ...p, hex: e.target.value } : p)) })}
+                      className="size-6 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-[13px]">
+                      {c.name}
+                      {c.custom && <span className="ml-1.5 text-[11px] text-primary">yours</span>}
+                    </span>
+                  </label>
                   {c.def && c.hex !== c.def && (
                     <button type="button" aria-label={`Reset ${c.name}`} title={tpl ? "Back to the template's colour" : "Back to Bootstrap's colour"} onClick={() => setKit({ palette: k.palette.map((p, j) => (j === i + 1 ? { ...p, hex: p.def! } : p)) })} className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground">
                       <RotateCcw className="size-3.5" />
                     </button>
                   )}
-                  {c.custom && (
-                    <button type="button" aria-label={`Remove ${c.name}`} onClick={() => setKit({ palette: k.palette.filter((_, j) => j !== i + 1) })} className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+                  {/* Bootstrap's own 8 colours are needed by its components, so only the others can go. */}
+                  {!(c.name in BOOTSTRAP_COLORS) && (
+                    <button
+                      type="button"
+                      aria-label={`Remove ${c.name}`}
+                      title={c.custom ? `Remove ${c.name}` : `Remove ${c.name} from your theme. Your template keeps its own ${c.name}.`}
+                      onClick={() => setKit({ palette: k.palette.filter((_, j) => j !== i + 1) })}
+                      className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
                       <X className="size-3.5" />
                     </button>
                   )}

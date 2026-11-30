@@ -17,12 +17,23 @@ const previewBg = (page: Page, selector: string) =>
       return el ? getComputedStyle(el).backgroundColor : null;
     }, selector);
 
+/** color-mix() results come back as color(srgb r g b); turn them into rgb(…) to compare. */
+function toRgb(v: string | null) {
+  const m = v?.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/);
+  return m ? `rgb(${m.slice(1).map((n) => Math.round(Number(n) * 255)).join(", ")})` : v;
+}
+
 test("the preview is a real Bootstrap page that follows the main colour", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/theme-studio");
   await expect(preview(page).getByRole("button", { name: "Save order" }).first()).toBeVisible();
   await page.getByLabel("Brand colour code").fill("#2563eb");
   await expect.poll(() => previewBg(page, ".btn-primary")).toBe("rgb(37, 99, 235)");
+  // The colour classes are built with color-mix from the colour variable.
+  expect(toRgb(await previewBg(page, ".badge.text-bg-success"))).toBe("rgb(25, 135, 84)");
+  // Changing only --bs-primary (as someone editing the theme file would) changes the classes too.
+  await page.locator('iframe[title="Preview of a Bootstrap page with your theme"]').evaluate((f: HTMLIFrameElement) => f.contentDocument!.documentElement.style.setProperty("--bs-primary", "#ff0000"));
+  await expect.poll(() => previewBg(page, ".btn-primary")).toBe("rgb(255, 0, 0)");
   // Corners: Sharp sets every part to 0.
   await page.getByRole("button", { name: "Sharp", exact: true }).click();
   await expect
@@ -43,6 +54,9 @@ test("Colours and Readability tabs list every colour and copy shades", async ({ 
 
   await page.getByRole("tab", { name: /Colours/ }).click();
   await expect(page.getByRole("tab", { name: /Colours/ })).toContainText("9");
+  // Clicking anywhere on a row shows that colour's shades.
+  await page.getByRole("row", { name: /success/ }).getByText("Bootstrap").click();
+  await expect(page.getByRole("heading", { name: "success shades" })).toBeVisible();
   await page.getByRole("button", { name: "brand-2", exact: true }).click();
   await expect(page.getByRole("heading", { name: "brand-2 shades" })).toBeVisible();
   await page.getByRole("button", { name: /^Copy brand-2 500/ }).click();
@@ -64,6 +78,10 @@ test("a Bootstrap template's CSS is read and the kit follows it", async ({ page 
   await expect(page.locator("#project")).toHaveText("Laravel + your template's CSS");
   await page.getByRole("tab", { name: /Template/ }).click();
   await expect(page.getByRole("heading", { name: "What we noticed" })).toBeVisible();
+  // The template's extra colours can be removed; Bootstrap's own can't.
+  await expect(page.getByRole("button", { name: "Remove secondary" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Remove muted" }).click();
+  await expect(page.getByLabel("muted colour")).toHaveCount(0);
 
   await page.getByRole("tab", { name: "Use in your project" }).click();
   await expect(page.getByRole("heading", { name: "Turn off the template's colour switcher" })).toBeVisible();
