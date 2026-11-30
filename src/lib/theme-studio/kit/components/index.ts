@@ -1,12 +1,15 @@
+import { ACTIONS } from "./actions";
 import { CORE } from "./core";
+import { DISPLAY } from "./display";
 import { FEEDBACK } from "./feedback";
 import { FORMS } from "./forms";
+import { LAYOUT } from "./layout";
 import { NAVIGATION } from "./navigation";
 import { CATEGORIES, type KitComponent } from "./types";
 
 export { CATEGORIES, cap, type Category, type Example, type KitComponent } from "./types";
 
-const ALL = [...CORE, ...FORMS, ...FEEDBACK, ...NAVIGATION];
+const ALL = [...CORE, ...ACTIONS, ...FORMS, ...DISPLAY, ...FEEDBACK, ...NAVIGATION, ...LAYOUT];
 
 /** Every component, in category order (as listed in CATEGORIES), then in the order written. */
 export const COMPONENTS: KitComponent[] = CATEGORIES.flatMap((cat) => ALL.filter((c) => c.category === cat.id));

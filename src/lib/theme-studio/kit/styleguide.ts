@@ -61,6 +61,48 @@ ${bodyScripts(kind)}${THEME_TOGGLE}
 `;
 }
 
+/** resources/views/components/ui/auth-layout.blade.php */
+export function authLayoutBlade(kind: "vite" | "cdn") {
+  return `{{-- A page with one centred card, for login and register. See /styleguide for examples. --}}
+@props(['title' => config('app.name'), 'heading' => null])
+
+<!doctype html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $title }}</title>
+${EARLY_THEME}
+${headAssets(kind)}
+</head>
+<body class="bg-body-tertiary">
+    <main class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-sm-10 col-md-7 col-lg-5 col-xl-4">
+                <div class="text-center mb-4">
+                    <a href="{{ url('/') }}" class="h4 fw-semibold text-body text-decoration-none">{{ config('app.name') }}</a>
+                </div>
+                <x-ui.flash />
+                <x-ui.card :title="$heading">
+                    {{ $slot }}
+                </x-ui.card>
+                @isset($footer)
+                    <p class="text-center small text-body-secondary mt-3 mb-0">{{ $footer }}</p>
+                @endisset
+            </div>
+        </div>
+    </main>
+${bodyScripts(kind)}</body>
+</html>
+`;
+}
+
+/** The file for a whole-page component (layout or auth-layout), which depends on how the project loads Bootstrap. */
+export function pageBlade(id: string, kind: "vite" | "cdn") {
+  return id === "auth-layout" ? authLayoutBlade(kind) : layoutBlade(kind);
+}
+
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** Text for a Blade page: also stops Blade from reading @directives or {{ }} in it. */
 const escapeBlade = (s: string) => escapeHtml(s).replace(/@/g, "&#64;").replace(/\{\{/g, "&#123;&#123;");

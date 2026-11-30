@@ -7,7 +7,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { CATEGORIES, componentsFor, type Example, type KitComponent } from "@/lib/theme-studio/kit/components";
 import { themeCss } from "@/lib/theme-studio/kit/css";
 import { isTemplate, kitTarget } from "@/lib/theme-studio/kit/model";
-import { layoutBlade } from "@/lib/theme-studio/kit/styleguide";
+import { pageBlade } from "@/lib/theme-studio/kit/styleguide";
 import { cn } from "@/lib/utils";
 import { BootstrapFrame } from "./BootstrapFrame";
 import { CodeBlock, useCopy } from "./CodeBlock";
@@ -218,7 +218,7 @@ export function ComponentsTab() {
               Component file <span className="font-mono text-xs font-normal text-muted-foreground">resources/views/components/ui/{c.id}.blade.php</span>
             </summary>
             <div className="border-t border-border p-3">
-              <CodeBlock title={`resources/views/components/ui/${c.id}.blade.php`} code={c.layoutOnly ? layoutBlade(target === "cdn" ? "cdn" : "vite") : c.source} maxHeight="420px" />
+              <CodeBlock title={`resources/views/components/ui/${c.id}.blade.php`} code={c.layoutOnly ? pageBlade(c.id, target === "cdn" ? "cdn" : "vite") : c.source} maxHeight="420px" />
               <p className="mt-2 text-xs text-muted-foreground">It&apos;s in the kit already. You only need this to see how it works or to change it.</p>
             </div>
           </details>

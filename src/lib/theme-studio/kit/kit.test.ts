@@ -245,13 +245,15 @@ describe("kit files", () => {
     const tp = paths(tpl);
     expect(tp).toContain("public/assets/css/purpletab-theme.css");
     expect(tp).not.toContain("resources/views/components/ui/layout.blade.php");
-    expect(tp.filter((p) => p.startsWith("resources/views/components/ui/"))).toHaveLength(COMPONENTS.length - 1);
+    expect(tp).not.toContain("resources/views/components/ui/auth-layout.blade.php");
+    expect(tp.filter((p) => p.startsWith("resources/views/components/ui/"))).toHaveLength(COMPONENTS.filter((c) => !c.layoutOnly).length);
   });
 
   it("components contain no colours or sizes, only classes", () => {
     for (const c of COMPONENTS.filter((x) => x.source)) {
       expect(c.source).not.toMatch(/#[0-9a-f]{3,6}\b/i);
-      expect(c.source).not.toMatch(/style=/);
+      // The only inline style allowed is a progress bar's width, which is data, not a design choice.
+      expect(c.source.replace('style="width: {{ $percent }}%"', "")).not.toMatch(/style=/);
       expect(c.source).not.toMatch(/\d+px/);
     }
   });
@@ -259,7 +261,7 @@ describe("kit files", () => {
   it("every component has a category, examples with Blade and HTML, and unique ids", () => {
     const colors = defaultKit("#7c3aed").palette.map((c) => c.name);
     expect(new Set(COMPONENTS.map((c) => c.id)).size).toBe(COMPONENTS.length);
-    expect(COMPONENTS.length).toBeGreaterThanOrEqual(29);
+    expect(COMPONENTS.length).toBeGreaterThanOrEqual(45);
     for (const c of COMPONENTS) {
       expect(CATEGORIES.some((cat) => cat.id === c.category)).toBe(true);
       const ex = c.examples(colors);
@@ -298,6 +300,24 @@ describe("kit files", () => {
   it("the tooltip look is in both kinds of theme file", () => {
     expect(themeCss(theme())).toContain(".pt-tooltip::after");
     expect(THEME_SCSS).toContain(".pt-tooltip::after");
+  });
+
+  it("phase 2 parts: sort links, form items, the login page and the extra styles", () => {
+    const table = COMPONENTS.find((c) => c.id === "table")!.source;
+    expect(table).toContain("request()->fullUrlWithQuery(['sort' => $key, 'direction' => $next, 'page' => null])");
+    expect(table).toContain("aria-sort=");
+    const item = COMPONENTS.find((c) => c.id === "dropdown-item")!.source;
+    expect(item).toContain("@csrf");
+    expect(item).toContain("@method($method)");
+    expect(COMPONENTS.find((c) => c.id === "confirm-delete")!.source).toContain("@method('DELETE')");
+    const files = kitFiles(theme({ project: "cdn" }));
+    const auth = files.find((f) => f.path === "resources/views/components/ui/auth-layout.blade.php")!.data as string;
+    expect(auth).toContain("{{ asset('css/purpletab-theme.css') }}");
+    expect(auth).toContain("<x-ui.card :title=\"$heading\">");
+    for (const cls of [".pt-avatar", ".pt-timeline-dot", ".pt-progress-sm", ".pt-tooltip::after"]) {
+      expect(themeCss(theme())).toContain(cls);
+      expect(THEME_SCSS).toContain(cls);
+    }
   });
 
   it("inline scripts escape ids for JavaScript and don't trip over document.URL", () => {

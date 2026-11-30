@@ -14,6 +14,8 @@ export const CORE: KitComponent[] = [
       ["size", "none", "sm for small, lg for large."],
       ["href", "none", "Give it a link and it becomes an <a> that looks like a button."],
       ["type", "button", 'Use type="submit" for the button that sends a form.'],
+      ["loading", "false", "Shows a spinner and stops more clicks, for example while a form sends."],
+      ["block", "false", "Makes the button as wide as its box."],
     ],
     examples: (colors) => [
       {
@@ -44,6 +46,11 @@ export const CORE: KitComponent[] = [
         blade: `<x-ui.button href="#" variant="secondary" outline>Cancel</x-ui.button>\n<x-ui.button type="submit">Save order</x-ui.button>\n<x-ui.button disabled>Disabled</x-ui.button>`,
         html: `<div class="d-flex flex-wrap gap-2">\n  <a href="#" class="btn btn-outline-secondary">Cancel</a>\n  <button type="submit" class="btn btn-primary">Save order</button>\n  <button type="button" class="btn btn-primary" disabled>Disabled</button>\n</div>`,
       },
+      {
+        title: "Loading and full width",
+        blade: `<x-ui.button loading>Saving…</x-ui.button>\n<x-ui.button variant="success" block>Pay now</x-ui.button>`,
+        html: `<button type="button" class="btn btn-primary" disabled aria-busy="true">\n  <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Saving…\n</button>\n<button type="button" class="btn btn-success w-100 mt-2">Pay now</button>`,
+      },
     ],
     usage: `<x-ui.button href="{{ route('orders.create') }}">New order</x-ui.button>
 
@@ -55,16 +62,23 @@ export const CORE: KitComponent[] = [
     'size' => null,
     'href' => null,
     'type' => 'button',
+    'loading' => false,
+    'block' => false,
 ])
 
 @php
-    $classes = 'btn btn-' . ($outline ? 'outline-' : '') . $variant . ($size ? ' btn-' . $size : '');
+    $classes = 'btn btn-' . ($outline ? 'outline-' : '') . $variant . ($size ? ' btn-' . $size : '') . ($block ? ' w-100' : '');
 @endphp
 
 @if ($href)
     <a href="{{ $href }}" {{ $attributes->merge(['class' => $classes]) }}>{{ $slot }}</a>
 @else
-    <button type="{{ $type }}" {{ $attributes->merge(['class' => $classes]) }}>{{ $slot }}</button>
+    <button type="{{ $type }}" @if ($loading) disabled aria-busy="true" @endif {{ $attributes->merge(['class' => $classes]) }}>
+        @if ($loading)
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        @endif
+        {{ $slot }}
+    </button>
 @endif
 `,
   },
@@ -239,9 +253,63 @@ export const CORE: KitComponent[] = [
     name: "Table",
     tag: "x-ui.table",
     category: "display",
-    desc: "A table that scrolls sideways on phones instead of breaking the page. Give it the column names, then loop over your rows.",
-    props: [["headers", "[]", "Column names, for example ['Order', 'Status', 'Total']."]],
+    desc: "A table that scrolls sideways on phones instead of breaking the page. Give it the column names, then loop over your rows. Columns with a key become sort links, and an empty table can show a message.",
+    props: [
+      ["headers", "[]", "Column names. Give a column a key to make it sortable: ['Order', 'total' => 'Total'] adds ?sort=total&direction=asc."],
+      ["empty", "none", "Message shown when there are no rows."],
+      ["striped", "false", "Shades every other row."],
+      ["hover", "false", "Highlights the row under the pointer."],
+    ],
     examples: () => [
+      {
+        title: "Sortable columns and row actions",
+        note: "Click Customer or Total: the address gets ?sort=…&direction=…, which your controller reads.",
+        blade: `<x-ui.card>
+    <x-ui.table hover :headers="['Order', 'customer' => 'Customer', 'total' => 'Total', '']">
+        <tr>
+            <td>#1041</td><td>Aisyah Rahman</td><td>128.00</td>
+            <td class="text-end"><x-ui.button size="sm" variant="secondary" outline href="#">View</x-ui.button></td>
+        </tr>
+        <tr>
+            <td>#1040</td><td>Daniel Lim</td><td>64.50</td>
+            <td class="text-end"><x-ui.button size="sm" variant="secondary" outline href="#">View</x-ui.button></td>
+        </tr>
+    </x-ui.table>
+</x-ui.card>`,
+        html: `<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 table-hover">
+        <thead><tr>
+          <th scope="col">Order</th>
+          <th scope="col" aria-sort="ascending"><a href="?sort=customer&amp;direction=desc" class="link-body-emphasis text-decoration-none">Customer <span aria-hidden="true">↑</span></a></th>
+          <th scope="col"><a href="?sort=total&amp;direction=asc" class="link-body-emphasis text-decoration-none">Total <span aria-hidden="true" class="text-body-tertiary">↕</span></a></th>
+          <th scope="col"></th>
+        </tr></thead>
+        <tbody>
+          <tr><td>#1041</td><td>Aisyah Rahman</td><td>128.00</td><td class="text-end"><a href="#" class="btn btn-outline-secondary btn-sm">View</a></td></tr>
+          <tr><td>#1040</td><td>Daniel Lim</td><td>64.50</td><td class="text-end"><a href="#" class="btn btn-outline-secondary btn-sm">View</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>`,
+      },
+      {
+        title: "No rows yet",
+        blade: `<x-ui.table :headers="['Order', 'Total']" empty="No orders yet." striped>
+    {{-- @foreach over an empty list prints nothing, so the message shows --}}
+</x-ui.table>`,
+        live: `<x-ui.table :headers="['Order', 'Total']" empty="No orders yet." striped></x-ui.table>`,
+        html: `<div class="table-responsive">
+  <table class="table align-middle mb-0 table-striped">
+    <thead><tr><th scope="col">Order</th><th scope="col">Total</th></tr></thead>
+    <tbody>
+      <tr><td colspan="2" class="text-center text-body-secondary py-4">No orders yet.</td></tr>
+    </tbody>
+  </table>
+</div>`,
+      },
       {
         title: "In a card",
         blade: `<x-ui.card>
@@ -265,8 +333,13 @@ export const CORE: KitComponent[] = [
 </div>`,
       },
     ],
-    usage: `<x-ui.card title="Recent orders">
-    <x-ui.table :headers="['Order', 'Customer', 'Status', 'Total']">
+    usage: `{{-- Controller: sort by the column in the address, only the ones you allow --}}
+$sort = in_array($request->sort, ['customer_name', 'total']) ? $request->sort : 'created_at';
+$orders = Order::orderBy($sort, $request->direction === 'asc' ? 'asc' : 'desc')->paginate(20);
+
+{{-- Page --}}
+<x-ui.card title="Recent orders">
+    <x-ui.table :headers="['Order', 'customer_name' => 'Customer', 'Status', 'total' => 'Total']" empty="No orders yet.">
         @foreach ($orders as $order)
             <tr>
                 <td>#{{ $order->id }}</td>
@@ -276,23 +349,47 @@ export const CORE: KitComponent[] = [
             </tr>
         @endforeach
     </x-ui.table>
-</x-ui.card>`,
-    source: `{{-- Table. See /styleguide for examples. --}}
-@props(['headers' => []])
+</x-ui.card>
+<x-ui.pagination :paginator="$orders" />`,
+    source: `{{-- Table. Columns with a key are sort links. See /styleguide for examples. --}}
+@props(['headers' => [], 'empty' => null, 'striped' => false, 'hover' => false])
 
 <div class="table-responsive">
-    <table {{ $attributes->merge(['class' => 'table align-middle mb-0']) }}>
+    <table {{ $attributes->class(['table align-middle mb-0', 'table-striped' => $striped, 'table-hover' => $hover]) }}>
         @if ($headers)
             <thead>
                 <tr>
-                    @foreach ($headers as $header)
-                        <th scope="col">{{ $header }}</th>
+                    @foreach ($headers as $key => $header)
+                        @if (is_string($key))
+                            @php
+                                $sorted = request('sort') === $key;
+                                $asc = request('direction') === 'asc';
+                                $next = $sorted && $asc ? 'desc' : 'asc';
+                            @endphp
+                            <th scope="col" @if ($sorted) aria-sort="{{ $asc ? 'ascending' : 'descending' }}" @endif>
+                                <a href="{{ request()->fullUrlWithQuery(['sort' => $key, 'direction' => $next, 'page' => null]) }}"
+                                    class="link-body-emphasis text-decoration-none">
+                                    {{ $header }}
+                                    @if ($sorted)
+                                        <span aria-hidden="true">{{ $asc ? '↑' : '↓' }}</span>
+                                    @else
+                                        <span aria-hidden="true" class="text-body-tertiary">↕</span>
+                                    @endif
+                                </a>
+                            </th>
+                        @else
+                            <th scope="col">{{ $header }}</th>
+                        @endif
                     @endforeach
                 </tr>
             </thead>
         @endif
         <tbody>
-            {{ $slot }}
+            @if (trim($slot) === '' && $empty)
+                <tr><td colspan="{{ max(1, count($headers)) }}" class="text-center text-body-secondary py-4">{{ $empty }}</td></tr>
+            @else
+                {{ $slot }}
+            @endif
         </tbody>
     </table>
 </div>

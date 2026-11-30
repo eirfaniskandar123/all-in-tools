@@ -409,13 +409,17 @@ export function themeCss(t: StudioTheme, opts: { preview?: boolean; fontBase?: s
     rule(".form-range:focus::-moz-range-thumb", ["box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 .25rem var(--bs-focus-ring-color);"]),
   );
 
-  out.push("", heading("Tooltip (x-ui.tooltip)", "Shown on hover and keyboard focus, without JavaScript."), TOOLTIP_CSS);
+  out.push("", heading("Extra parts for the kit's components", "Tooltip, avatar, timeline and thin progress bar. Bootstrap has no class for these."), EXTRAS_CSS);
 
   return `${out.filter((s, i, a) => s !== "" || a[i - 1] !== "").join("\n")}\n`;
 }
 
-/** The look of x-ui.tooltip. Plain CSS, so it works in the CSS and the SCSS theme files. */
-export const TOOLTIP_CSS = `.pt-tooltip {
+/**
+ * The look of the kit's components that Bootstrap has no class for.
+ * Plain CSS with only theme variables, so it works in the CSS and the SCSS theme files.
+ */
+export const EXTRAS_CSS = `/* Tooltip (x-ui.tooltip): shown on hover and keyboard focus, without JavaScript. */
+.pt-tooltip {
   position: relative;
   display: inline-block;
 }
@@ -451,6 +455,57 @@ export const TOOLTIP_CSS = `.pt-tooltip {
   .pt-tooltip::after {
     transition: none;
   }
+}
+
+/* Avatar (x-ui.avatar): a circle with a picture or initials. */
+.pt-avatar {
+  --pt-avatar-size: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--pt-avatar-size);
+  height: var(--pt-avatar-size);
+  border-radius: 50%;
+  font-size: calc(var(--pt-avatar-size) * .4);
+  font-weight: 600;
+  line-height: 1;
+  overflow: hidden;
+}
+.pt-avatar-sm {
+  --pt-avatar-size: 2rem;
+}
+.pt-avatar-lg {
+  --pt-avatar-size: 3.5rem;
+}
+
+/* Timeline (x-ui.timeline): a line on the left with a dot for each event. */
+.pt-timeline {
+  list-style: none;
+  margin: 0 0 0 .375rem;
+  padding: 0 0 0 1.25rem;
+  border-left: var(--bs-border-width) solid var(--bs-border-color);
+}
+.pt-timeline > li {
+  position: relative;
+  padding-bottom: 1.25rem;
+}
+.pt-timeline > li:last-child {
+  padding-bottom: 0;
+}
+.pt-timeline-dot {
+  position: absolute;
+  top: .3rem;
+  left: calc(-1.25rem - .375rem - var(--bs-border-width) / 2);
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 .25rem var(--bs-body-bg);
+}
+
+/* Thin progress bar (x-ui.progress size="sm"). */
+.pt-progress-sm {
+  --bs-progress-height: .5rem;
 }`;
 
 const pad = (s: string, n: number) => s + " ".repeat(Math.max(1, n - s.length));
@@ -577,8 +632,8 @@ $theme-colors: map-merge($theme-colors, $pt-extra-colors);
 .card { box-shadow: $pt-card-shadow; }
 .modal-content { box-shadow: $pt-modal-shadow; }
 
-// Tooltip (x-ui.tooltip), shown on hover and keyboard focus, without JavaScript.
-${TOOLTIP_CSS}
+// Extra parts for the kit's components: tooltip, avatar, timeline, thin progress bar.
+${EXTRAS_CSS}
 
 // A lighter primary in dark mode, so it stays readable on dark backgrounds.
 @include color-mode(dark) {
