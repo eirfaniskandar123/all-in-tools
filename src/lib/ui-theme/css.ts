@@ -1,0 +1,547 @@
+/**
+ * Writes ui.css: `--ui-*` variables plus the `ui-` component classes.
+ *
+ * Rules this file keeps (tests check them):
+ * - Every selector is :root, a theme attribute, or contains a `ui-` class, and every custom property
+ *   it sets starts with --ui- (or is a component's own short --c… variable on a ui- element). So adding
+ *   ui.css to a Bootstrap page changes nothing that is already there.
+ * - Values that read other variables (rings, shadows that use the text colour, the "match" ring colour)
+ *   are declared on the light/dark blocks or on the component itself, never only on :root, so they
+ *   follow data-bs-theme="dark" on any part of the page.
+ * - Dark mode follows Bootstrap's switch (data-bs-theme) by default, not the device.
+ */
+import { SITE_URL } from "@/lib/site";
+import { buildScale, inkOn, mixHex, contrast, type Scale } from "./scale";
+import {
+  BREAKPOINT_NAMES,
+  DEFAULT_UI,
+  SHADES,
+  UI_COLORS,
+  UI_FONTS,
+  cleanSettings,
+  type NeutralId,
+  type UiColor,
+  type UiSettings,
+} from "./settings";
+
+const LIGHT = ':root,\n[data-bs-theme="light"],\n[data-theme="light"]';
+const DARK = '[data-bs-theme="dark"],\n[data-theme="dark"]';
+const DEVICE_DARK = ':root:not([data-bs-theme="light"]):not([data-theme="light"])';
+
+interface Mode {
+  bg: string;
+  surface: string;
+  text: string;
+  muted: string;
+  border: string;
+  strong: string;
+}
+const NEUTRALS: Record<Exclude<NeutralId, "brand">, { light: Mode; dark: Mode }> = {
+  gray: {
+    light: { bg: "#ffffff", surface: "#f4f4f5", text: "#18181b", muted: "#71717a", border: "#e4e4e7", strong: "#a1a1aa" },
+    dark: { bg: "#18181b", surface: "#27272a", text: "#fafafa", muted: "#a1a1aa", border: "#303036", strong: "#52525b" },
+  },
+  cool: {
+    light: { bg: "#ffffff", surface: "#f1f5f9", text: "#0f172a", muted: "#64748b", border: "#e2e8f0", strong: "#94a3b8" },
+    dark: { bg: "#0f172a", surface: "#1e293b", text: "#f8fafc", muted: "#94a3b8", border: "#273449", strong: "#475569" },
+  },
+  warm: {
+    light: { bg: "#ffffff", surface: "#f5f5f4", text: "#1c1917", muted: "#78716c", border: "#e7e5e4", strong: "#a8a29e" },
+    dark: { bg: "#1c1917", surface: "#292524", text: "#fafaf9", muted: "#a8a29e", border: "#36322f", strong: "#57534e" },
+  },
+};
+
+function neutrals(s: UiSettings, p: Scale["shades"]): { light: Mode; dark: Mode } {
+  if (s.neutral !== "brand") return NEUTRALS[s.neutral];
+  return {
+    light: { bg: "#ffffff", surface: mixHex(p[50], "#f4f4f5", 0.7), text: mixHex(p[950], "#000000", 0.55), muted: mixHex(p[700], "#71717a", 0.3), border: mixHex(p[100], "#e4e4e7", 0.6), strong: mixHex(p[300], "#a1a1aa", 0.5) },
+    dark: { bg: mixHex(p[950], "#000000", 0.6), surface: mixHex(p[900], "#000000", 0.5), text: mixHex(p[50], "#ffffff", 0.4), muted: mixHex(p[300], "#a1a1aa", 0.35), border: mixHex(p[900], "#000000", 0.75), strong: mixHex(p[700], "#52525b", 0.4) },
+  };
+}
+
+const DENSITY = { compact: { sm: 30, md: 34, lg: 42, space: 0.8 }, comfy: { sm: 32, md: 38, lg: 46, space: 1 }, roomy: { sm: 36, md: 42, lg: 50, space: 1.2 } } as const;
+const HOVER = { subtle: { mix: 94, soft: 12, softHover: 18 }, medium: { mix: 88, soft: 14, softHover: 22 }, strong: { mix: 80, soft: 16, softHover: 28 } } as const;
+const PRESS = { none: 1, slight: 0.97, deep: 0.94 } as const;
+const MOTION = {
+  off: { fast: 0, base: 0, slow: 0, ease: "ease", lift: 0, enter: 0 },
+  subtle: { fast: 120, base: 180, slow: 240, ease: "cubic-bezier(.2, .8, .2, 1)", lift: 2, enter: 8 },
+  lively: { fast: 160, base: 240, slow: 340, ease: "cubic-bezier(.34, 1.4, .64, 1)", lift: 4, enter: 14 },
+} as const;
+const TRACKING = { classic: "normal", modern: "-.01em", soft: "-.01em", bold: "-.02em" } as const;
+
+/** [small controls, cards, raised cards] per shadow setting, for light and dark. */
+function shadows(id: UiSettings["shadow"], mode: "light" | "dark"): [string, string, string] {
+  const ink = mode === "light" ? "16 24 40" : "0 0 0";
+  const a = (n: number) => (mode === "light" ? n : +Math.min(0.6, n * 3).toFixed(2));
+  if (id === "none") return ["none", "none", `0 12px 24px -10px rgb(${ink} / ${a(0.2)})`];
+  if (id === "offset") return ["2px 2px 0 var(--ui-text)", "4px 4px 0 var(--ui-text)", "6px 6px 0 var(--ui-text)"];
+  if (id === "raised")
+    return [`0 1px 2px rgb(${ink} / ${a(0.1)})`, `0 1px 2px rgb(${ink} / ${a(0.06)}), 0 8px 20px -6px rgb(${ink} / ${a(0.16)})`, `0 16px 32px -10px rgb(${ink} / ${a(0.28)})`];
+  return [`0 1px 2px rgb(${ink} / ${a(0.08)})`, `0 1px 2px rgb(${ink} / ${a(0.06)}), 0 1px 3px rgb(${ink} / ${a(0.1)})`, `0 2px 4px rgb(${ink} / ${a(0.06)}), 0 12px 24px -8px rgb(${ink} / ${a(0.18)})`];
+}
+
+/** px → rem, e.g. 15 → ".9375rem". */
+export function rem(px: number): string {
+  const v = +(px / 16).toFixed(4);
+  return v === 0 ? "0" : `${String(v).replace(/^0\./, ".")}rem`;
+}
+
+function rule(selector: string, lines: (string | false | null | undefined)[]): string {
+  const body = lines.filter((l): l is string => typeof l === "string" && l !== "");
+  return `${selector} {\n${body.map((l) => `  ${l}`).join("\n")}\n}`;
+}
+const heading = (title: string, ...notes: string[]) => {
+  const top = `/* ${title} `.padEnd(76, "-");
+  return notes.length ? `${top}\n${notes.map((n) => `   ${n}`).join("\n")} */` : `${top} */`;
+};
+const indent = (block: string) => block.replace(/^(?=.)/gm, "  ");
+
+/** The settings, as one line of JSON that can't end the comment it sits in. */
+export function settingsLine(s: UiSettings): string {
+  return JSON.stringify(s).replace(/\//g, "\\/");
+}
+
+/** Read the settings back out of a ui.css. null when the file has none or they can't be read. */
+export function readSettings(css: string): UiSettings | null {
+  if (typeof css !== "string") return null;
+  const m = css.slice(0, 20_000).match(/@settings (\{[^\n]*\})/);
+  if (!m) return null;
+  try {
+    const raw = JSON.parse(m[1]) as unknown;
+    if (!raw || typeof raw !== "object" || (raw as { v?: unknown }).v !== 1) return null;
+    return cleanSettings(raw);
+  } catch {
+    return null;
+  }
+}
+
+/** The Google Fonts address for the theme's font, or null when it loads nothing. */
+export function fontImport(s: UiSettings): string | null {
+  const f = UI_FONTS[s.font];
+  if (!f.google) return null;
+  const weights = [...new Set([400, 500, 600, Math.min(f.max, s.headWeight)])].sort((a, b) => a - b).join(";");
+  return `https://fonts.googleapis.com/css2?family=${f.google.replace(/ /g, "+")}:wght@${weights}&display=swap`;
+}
+
+/* ---------- Variables ---------- */
+
+function colorVars(s: UiSettings, scales: Record<UiColor, Scale>): string[] {
+  const out: string[] = [];
+  for (const c of UI_COLORS) {
+    out.push(`--ui-${c}: ${s.colors[c]};`, `--ui-${c}-on: ${inkOn(s.colors[c])};`);
+    for (const sh of SHADES) out.push(`--ui-${c}-${sh}: ${scales[c].shades[sh]};`);
+  }
+  return out;
+}
+
+/** The shade used for coloured text: dark enough on the light background, light enough on the dark one. */
+function textShade(scale: Scale, bg: string, mode: "light" | "dark"): string {
+  const order = mode === "light" ? ([700, 800, 900] as const) : ([300, 200, 100] as const);
+  return order.map((sh) => scale.shades[sh]).find((hex) => contrast(hex, bg) >= 4.5) ?? scale.shades[order[2]];
+}
+
+function modeVars(s: UiSettings, m: Mode, mode: "light" | "dark", scales: Record<UiColor, Scale>): string[] {
+  const [sm, card, raised] = shadows(s.shadow, mode);
+  return [
+    `--ui-bg: ${m.bg};`,
+    `--ui-surface: ${m.surface};`,
+    `--ui-text: ${m.text};`,
+    `--ui-muted: ${m.muted};`,
+    `--ui-border: ${m.border};`,
+    `--ui-border-strong: ${m.strong};`,
+    `--ui-field: ${s.look === "soft" ? m.surface : m.bg};`,
+    ...UI_COLORS.map((c) => `--ui-${c}-text: ${textShade(scales[c], m.bg, mode)};`),
+    `--ui-shadow-sm: ${sm};`,
+    `--ui-shadow: ${card};`,
+    `--ui-shadow-raised: ${raised};`,
+    s.ring.color === "text" && "--ui-ring-color: var(--ui-text);",
+  ].filter((l): l is string => !!l);
+}
+
+function settingVars(s: UiSettings): string[] {
+  const D = DENSITY[s.density];
+  const H = HOVER[s.hover];
+  const M = MOTION[s.motion];
+  const stack = UI_FONTS[s.font].stack;
+  return [
+    "/* Text */",
+    stack && `--ui-font: ${stack};`,
+    `--ui-text-base: ${rem(s.base)};`,
+    `--ui-head-weight: ${s.headWeight};`,
+    `--ui-tracking: ${TRACKING[s.look]};`,
+    "/* Shape */",
+    `--ui-radius: ${s.radius}px;`,
+    `--ui-radius-card: ${Math.min(28, Math.round(s.radius * 1.5))}px;`,
+    `--ui-radius-badge: ${Math.round(s.radius * 0.75)}px;`,
+    `--ui-bw: ${s.border}px;`,
+    `--ui-h-sm: ${rem(D.sm)};`,
+    `--ui-h-md: ${rem(D.md)};`,
+    `--ui-h-lg: ${rem(D.lg)};`,
+    `--ui-fs-sm: ${rem(s.base * 0.8125)};`,
+    `--ui-fs-md: ${rem(s.base * 0.9375)};`,
+    `--ui-fs-lg: ${rem(s.base * 1.0625)};`,
+    `--ui-space: ${D.space};`,
+    "/* States */",
+    `--ui-hover-mix: ${H.mix}%;  /* solid buttons on hover: this much colour, the rest black */`,
+    `--ui-soft: ${H.soft}%;  /* soft buttons and badges: this much colour */`,
+    `--ui-soft-hover: ${H.softHover}%;`,
+    `--ui-ring-width: ${s.ring.width}px;  /* keyboard focus ring */`,
+    `--ui-ring-gap: ${s.ring.gap}px;`,
+    // "match" buttons use their own colour (set on .ui-btn); everything else falls back to the brand.
+    s.ring.color !== "text" && "--ui-ring-color: var(--ui-primary);",
+    `--ui-press: ${s.motion === "off" ? 1 : PRESS[s.press]};  /* buttons shrink to this when pressed */`,
+    `--ui-disabled: ${s.disabled / 100};  /* opacity of disabled controls */`,
+    "/* Motion. Set the three speeds to 0ms to turn it off. */",
+    `--ui-fast: ${M.fast}ms;  /* hover, press, focus */`,
+    `--ui-base: ${M.base}ms;  /* cards, switches */`,
+    `--ui-slow: ${M.slow}ms;  /* messages arriving */`,
+    `--ui-ease: ${M.ease};`,
+    `--ui-lift: ${M.lift}px;  /* clickable cards rise on hover */`,
+    `--ui-enter: ${M.enter}px;  /* how far messages travel in */`,
+  ].filter((l): l is string => !!l);
+}
+
+/* ---------- Components ---------- */
+
+const T = (props: string[], speed = "fast") => `transition: ${props.map((p) => `${p} var(--ui-${speed}) var(--ui-ease)`).join(",\n    ")};`;
+const RING = "--ui-ring: 0 0 0 var(--ui-ring-gap) var(--ui-bg), 0 0 0 calc(var(--ui-ring-gap) + var(--ui-ring-width)) color-mix(in srgb, var(--ui-ring-color) 60%, transparent);";
+const svgUrl = (svg: string) => `url("data:image/svg+xml,${svg.replace(/</g, "%3c").replace(/>/g, "%3e").replace(/#/g, "%23")}")`;
+
+const SIZE = {
+  sm: ["height: var(--ui-h-sm);", "padding: 0 calc(var(--ui-h-sm) * .38);", "font-size: var(--ui-fs-sm);"],
+  md: ["height: var(--ui-h-md);", "padding: 0 calc(var(--ui-h-md) * .42);", "font-size: var(--ui-fs-md);"],
+  lg: ["height: var(--ui-h-lg);", "padding: 0 calc(var(--ui-h-lg) * .46);", "font-size: var(--ui-fs-lg);"],
+};
+
+function buttons(s: UiSettings): string[] {
+  return [
+    heading("Button", '<button class="ui-btn">, plus a style (ui-btn-soft, -outline, -ghost, -link), a colour', "(ui-btn-danger, ui-btn-primary-700) and a size (ui-btn-sm, ui-btn-lg, md:ui-btn-lg)."),
+    rule(".ui-btn", [
+      "--c: var(--ui-primary);",
+      "--c-on: var(--ui-primary-on);",
+      "--c-text: var(--ui-primary-text);",
+      s.ring.color === "match" && "--ui-ring-color: var(--c);",
+      RING,
+      "box-sizing: border-box;",
+      "display: inline-flex;",
+      "align-items: center;",
+      "justify-content: center;",
+      "gap: .5em;",
+      ...SIZE.md,
+      "margin: 0;",
+      "font-family: var(--ui-font, inherit);",
+      "font-weight: 600;",
+      "line-height: 1;",
+      "letter-spacing: normal;",
+      "white-space: nowrap;",
+      "text-decoration: none;",
+      "vertical-align: middle;",
+      "color: var(--c-on);",
+      "background-color: var(--c);",
+      "border: var(--ui-bw) solid transparent;",
+      "border-radius: var(--ui-radius);",
+      "box-shadow: var(--ui-shadow-sm);",
+      "cursor: pointer;",
+      "user-select: none;",
+      "-webkit-tap-highlight-color: transparent;",
+      T(["color", "background-color", "border-color", "box-shadow", "transform"]),
+    ]),
+    rule(".ui-btn:hover", ["color: var(--c-on);", "background-color: color-mix(in srgb, var(--c) var(--ui-hover-mix), #000);", "text-decoration: none;"]),
+    rule(".ui-btn:focus-visible", ["outline: none;", "box-shadow: var(--ui-ring);"]),
+    rule('.ui-btn:active:not(:disabled):not([aria-disabled="true"])', ["transform: scale(var(--ui-press));"]),
+    rule('.ui-btn:disabled,\n.ui-btn[aria-disabled="true"]', ["opacity: var(--ui-disabled);", "box-shadow: none;", "pointer-events: none;"]),
+    rule('.ui-btn[aria-busy="true"]', ["pointer-events: none;"]),
+    rule(".ui-btn > svg,\n.ui-btn > .ui-icon", ["width: 1.15em;", "height: 1.15em;", "flex: none;"]),
+    "/* Styles */",
+    rule(".ui-btn-soft", ["color: var(--c-text);", "background-color: color-mix(in srgb, var(--c) var(--ui-soft), transparent);", "box-shadow: none;"]),
+    rule(".ui-btn-soft:hover", ["color: var(--c-text);", "background-color: color-mix(in srgb, var(--c) var(--ui-soft-hover), transparent);"]),
+    rule(".ui-btn-outline", ["color: var(--c-text);", "background-color: transparent;", "border-width: max(1px, var(--ui-bw));", "border-color: color-mix(in srgb, var(--c) 55%, var(--ui-border));", "box-shadow: none;"]),
+    rule(".ui-btn-outline:hover", ["color: var(--c-text);", "background-color: color-mix(in srgb, var(--c) 9%, transparent);"]),
+    rule(".ui-btn-ghost", ["color: var(--c-ghost, var(--ui-text));", "background-color: transparent;", "box-shadow: none;"]),
+    rule(".ui-btn-ghost:hover", ["color: var(--c-ghost, var(--ui-text));", "background-color: color-mix(in srgb, var(--c-ghost, var(--ui-text)) 8%, transparent);"]),
+    rule(".ui-btn.ui-btn-link", ["height: auto;", "padding: 0;", "color: var(--c-text);", "background-color: transparent;", "box-shadow: none;", "text-decoration: underline;", "text-underline-offset: .2em;"]),
+    rule(".ui-btn.ui-btn-link:hover", ["color: var(--c-text);", "background-color: transparent;", "text-decoration: underline;", "text-decoration-thickness: 2px;"]),
+    "/* Sizes and shapes */",
+    rule(".ui-btn-sm", SIZE.sm),
+    rule(".ui-btn-md", SIZE.md),
+    rule(".ui-btn-lg", SIZE.lg),
+    rule(".ui-btn.ui-btn-icon", ["aspect-ratio: 1;", "width: auto;", "padding: 0;"]),
+    rule(".ui-btn-block", ["display: flex;", "width: 100%;"]),
+  ];
+}
+
+function others(s: UiSettings): string[] {
+  const ink = inkOn(s.colors.primary);
+  const check = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='${ink}' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='m3.5 8.5 3 3 6-7'/></svg>`);
+  const dash = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='${ink}' stroke-linecap='round' stroke-width='2.5' d='M4 8h8'/></svg>`);
+  const chevron = svgUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='#71717a' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='m4 6 4 4 4-4'/></svg>");
+  return [
+    heading("Card", '<div class="ui-card">, with ui-card-title and ui-card-text. Make it a link with ui-card-link.'),
+    rule(".ui-card", [
+      "box-sizing: border-box;",
+      "display: flex;",
+      "flex-direction: column;",
+      "gap: calc(.75rem * var(--ui-space));",
+      "min-width: 0;",
+      "padding: calc(1.25rem * var(--ui-space));",
+      "color: var(--ui-text);",
+      "background-color: var(--ui-bg);",
+      "border: var(--ui-bw) solid var(--ui-border);",
+      "border-radius: var(--ui-radius-card);",
+      "box-shadow: var(--ui-shadow);",
+    ]),
+    rule(".ui-card-title", ["margin: 0;", "font-size: 1.125em;", "font-weight: var(--ui-head-weight);", "line-height: 1.3;", "letter-spacing: var(--ui-tracking);", "color: inherit;"]),
+    rule(".ui-card-text", ["margin: 0;", "color: var(--ui-muted);"]),
+    rule(".ui-card-link", [RING, "text-decoration: none;", "cursor: pointer;", T(["transform", "box-shadow", "border-color"], "base")]),
+    rule(".ui-card-link:hover", ["color: var(--ui-text);", "text-decoration: none;", "transform: translateY(calc(-1 * var(--ui-lift)));", "box-shadow: var(--ui-shadow-raised);"]),
+    rule(".ui-card-link:active", ["transform: translateY(0);", "transition-duration: var(--ui-fast);"]),
+    rule(".ui-card-link:focus-visible", ["outline: none;", "box-shadow: var(--ui-ring);"]),
+
+    heading("Badge", '<span class="ui-badge">, soft by default. ui-badge-solid, ui-badge-outline, ui-badge-dot.'),
+    rule(".ui-badge", [
+      "--c: var(--ui-primary);",
+      "--c-on: var(--ui-primary-on);",
+      "--c-text: var(--ui-primary-text);",
+      "box-sizing: border-box;",
+      "display: inline-flex;",
+      "align-items: center;",
+      "gap: .35em;",
+      "padding: .2em .6em;",
+      "font-family: var(--ui-font, inherit);",
+      "font-size: .75em;",
+      "font-weight: 600;",
+      "line-height: 1.25;",
+      "white-space: nowrap;",
+      "vertical-align: middle;",
+      "color: var(--c-text);",
+      "background-color: color-mix(in srgb, var(--c) var(--ui-soft), transparent);",
+      "border: var(--ui-bw) solid transparent;",
+      "border-radius: var(--ui-radius-badge);",
+    ]),
+    rule(".ui-badge-solid", ["color: var(--c-on);", "background-color: var(--c);"]),
+    rule(".ui-badge-outline", ["background-color: transparent;", "border-width: max(1px, var(--ui-bw));", "border-color: color-mix(in srgb, var(--c) 55%, var(--ui-border));"]),
+    rule(".ui-badge-dot::before", ['content: "";', "width: .5em;", "height: .5em;", "border-radius: 50%;", "background-color: var(--c);"]),
+
+    heading("Alert", '<div class="ui-alert ui-alert-success" role="status">, with an icon and ui-alert-body.'),
+    rule(".ui-alert", [
+      "--c: var(--ui-info);",
+      "--c-on: var(--ui-info-on);",
+      "--c-text: var(--ui-info-text);",
+      "box-sizing: border-box;",
+      "display: flex;",
+      "align-items: flex-start;",
+      "gap: .75em;",
+      "padding: calc(.875rem * var(--ui-space)) calc(1rem * var(--ui-space));",
+      "font-size: calc(var(--ui-text-base) * .9375);",
+      "line-height: 1.5;",
+      "color: var(--ui-text);",
+      "background-color: color-mix(in srgb, var(--c) 9%, var(--ui-bg));",
+      "border: max(1px, var(--ui-bw)) solid color-mix(in srgb, var(--c) 30%, transparent);",
+      "border-radius: var(--ui-radius);",
+      "animation: ui-enter var(--ui-slow) var(--ui-ease) both;",
+    ]),
+    rule(".ui-alert > svg,\n.ui-alert > .ui-icon", ["flex: none;", "width: 1.25em;", "height: 1.25em;", "margin-top: .1em;", "color: var(--c-text);"]),
+    rule(".ui-alert-body", ["flex: 1;", "min-width: 0;"]),
+    rule(".ui-alert-title", ["margin: 0 0 .15em;", "font-weight: 600;"]),
+    rule(".ui-alert-body > p", ["margin: 0;"]),
+
+    heading("Form fields", '<div class="ui-field"> with ui-label, an input, select or textarea with ui-input,', "and ui-help or ui-error. Laravel's is-invalid class and aria-invalid both show the error state."),
+    rule(".ui-field", ["display: flex;", "flex-direction: column;", "gap: .375rem;", "min-width: 0;"]),
+    rule(".ui-label", ["font-size: calc(var(--ui-text-base) * .875);", "font-weight: 600;", "line-height: 1.4;", "color: var(--ui-text);"]),
+    rule(".ui-input", [
+      "--ui-field-ring: var(--ui-primary);",
+      "box-sizing: border-box;",
+      "display: block;",
+      "width: 100%;",
+      "height: var(--ui-h-md);",
+      "margin: 0;",
+      "padding: 0 .75em;",
+      "font-family: var(--ui-font, inherit);",
+      "font-size: var(--ui-text-base);",
+      "line-height: 1.5;",
+      "color: var(--ui-text);",
+      "background-color: var(--ui-field);",
+      "border: max(1px, var(--ui-bw)) solid var(--ui-border);",
+      "border-radius: var(--ui-radius);",
+      "box-shadow: none;",
+      "appearance: none;",
+      T(["border-color", "box-shadow", "background-color"]),
+    ]),
+    rule(".ui-input::placeholder", ["color: var(--ui-muted);", "opacity: 1;"]),
+    rule(".ui-input:focus", ["outline: none;", "border-color: var(--ui-field-ring);", "background-color: var(--ui-bg);", "box-shadow: 0 0 0 calc(var(--ui-ring-width) + 1px) color-mix(in srgb, var(--ui-field-ring) 28%, transparent);"]),
+    rule('.ui-input.is-invalid,\n.ui-input[aria-invalid="true"]', ["--ui-field-ring: var(--ui-danger);", "border-color: var(--ui-danger);"]),
+    rule(".ui-input:disabled", ["opacity: var(--ui-disabled);", "cursor: not-allowed;"]),
+    rule("textarea.ui-input", ["height: auto;", "min-height: calc(var(--ui-h-md) * 2.4);", "padding: .55em .75em;", "resize: vertical;"]),
+    rule("select.ui-input", ["padding-right: 2.25em;", `background-image: ${chevron};`, "background-repeat: no-repeat;", "background-position: right .75em center;", "background-size: 1em;"]),
+    rule("select.ui-input[multiple],\nselect.ui-input[size]", ["height: auto;", "padding: .5em .75em;", "background-image: none;"]),
+    rule(".ui-input-sm", ["height: var(--ui-h-sm);", "font-size: var(--ui-fs-sm);"]),
+    rule(".ui-input-lg", ["height: var(--ui-h-lg);", "font-size: var(--ui-fs-lg);"]),
+    rule(".ui-help,\n.ui-error", ["margin: 0;", "font-size: calc(var(--ui-text-base) * .8125);", "line-height: 1.45;"]),
+    rule(".ui-help", ["color: var(--ui-muted);"]),
+    rule(".ui-error", ["font-weight: 500;", "color: var(--ui-danger-text);"]),
+
+    heading("Checkbox, radio and switch", '<label class="ui-check"><input type="checkbox"> Text</label>', '<label class="ui-switch"><input type="checkbox" role="switch"> Text</label>'),
+    rule(".ui-check,\n.ui-switch", ["display: inline-flex;", "align-items: flex-start;", "gap: .6em;", "font-size: calc(var(--ui-text-base) * .9375);", "line-height: 1.5;", "color: var(--ui-text);", "cursor: pointer;"]),
+    rule(".ui-switch", ["align-items: center;"]),
+    rule(".ui-check input,\n.ui-switch input", [RING, "box-sizing: border-box;", "flex: none;", "margin: 0;", "appearance: none;", "cursor: pointer;", T(["background-color", "background-position", "border-color", "box-shadow"])]),
+    rule(".ui-check input", [
+      "width: 1.125em;",
+      "height: 1.125em;",
+      "margin-top: .1875em;",
+      "background-color: var(--ui-bg);",
+      "background-position: center;",
+      "background-repeat: no-repeat;",
+      "background-size: .875em;",
+      "border: max(1px, var(--ui-bw)) solid var(--ui-border-strong);",
+      "border-radius: min(var(--ui-radius), .3125em);",
+    ]),
+    rule('.ui-check input[type="radio"]', ["border-radius: 50%;"]),
+    rule(".ui-check input:checked,\n.ui-check input:indeterminate", ["background-color: var(--ui-primary);", "border-color: var(--ui-primary);"]),
+    rule('.ui-check input[type="checkbox"]:checked', [`background-image: ${check};`]),
+    rule('.ui-check input[type="checkbox"]:indeterminate', [`background-image: ${dash};`]),
+    rule('.ui-check input[type="radio"]:checked', ["background-image: radial-gradient(circle, var(--ui-primary-on) 0 30%, transparent 34%);", "background-size: 100%;"]),
+    rule(".ui-check input.is-invalid,\n.ui-check input[aria-invalid=\"true\"]", ["border-color: var(--ui-danger);"]),
+    rule(".ui-switch input", [
+      "width: 2.25em;",
+      "height: 1.25em;",
+      "border: 0;",
+      "border-radius: 999px;",
+      "background-color: color-mix(in srgb, var(--ui-text) 20%, transparent);",
+      "background-image: radial-gradient(circle closest-side, #fff 78%, transparent 84%);",
+      "background-size: 1.25em 1.25em;",
+      "background-position: left center;",
+      "background-repeat: no-repeat;",
+    ]),
+    rule(".ui-switch input:checked", ["background-color: var(--ui-primary);", "background-position: right center;"]),
+    rule(".ui-check input:focus-visible,\n.ui-switch input:focus-visible", ["outline: none;", "box-shadow: var(--ui-ring);"]),
+    rule(".ui-check input:disabled,\n.ui-switch input:disabled", ["opacity: var(--ui-disabled);", "cursor: not-allowed;"]),
+
+    heading("Progress", '<div class="ui-progress" role="progressbar" aria-valuenow="80" …><div class="ui-progress-bar" style="width: 80%"></div></div>'),
+    rule(".ui-progress", [
+      "--c: var(--ui-primary);",
+      "box-sizing: border-box;",
+      "display: block;",
+      "width: 100%;",
+      "height: .5rem;",
+      "overflow: hidden;",
+      "background-color: color-mix(in srgb, var(--ui-text) 10%, transparent);",
+      "border-radius: 999px;",
+    ]),
+    rule(".ui-progress-bar", ["display: block;", "height: 100%;", "background-color: var(--c);", "border-radius: inherit;", T(["width"], "slow")]),
+
+    heading("Icon and spinner", 'Inline SVG icons: <svg class="ui-icon" …>. Spinner: <span class="ui-spinner" aria-hidden="true"></span>.'),
+    rule(".ui-icon", ["display: inline-block;", "flex: none;", "width: 1.25em;", "height: 1.25em;", "vertical-align: -.25em;"]),
+    rule(".ui-spinner", [
+      "box-sizing: border-box;",
+      "display: inline-block;",
+      "flex: none;",
+      "width: 1em;",
+      "height: 1em;",
+      "vertical-align: -.125em;",
+      "border: .15em solid currentColor;",
+      "border-right-color: transparent;",
+      "border-radius: 50%;",
+      "animation: ui-spin .7s linear infinite;",
+    ]),
+  ];
+}
+
+function tones(s: UiSettings): string[] {
+  const out = [heading("Colours", "ui-btn-success, ui-badge-danger, ui-alert-warning … and any shade: ui-btn-primary-700.")];
+  for (const c of UI_COLORS) {
+    out.push(rule(`.ui-btn-${c},\n.ui-badge-${c},\n.ui-alert-${c},\n.ui-progress-${c}`, [`--c: var(--ui-${c});`, `--c-on: var(--ui-${c}-on);`, `--c-text: var(--ui-${c}-text);`, `--c-ghost: var(--ui-${c}-text);`]));
+  }
+  for (const c of UI_COLORS) {
+    const sc = buildScale(s.colors[c]);
+    for (const sh of SHADES) {
+      out.push(rule(`.ui-btn-${c}-${sh},\n.ui-badge-${c}-${sh},\n.ui-progress-${c}-${sh}`, [`--c: var(--ui-${c}-${sh});`, `--c-on: ${inkOn(sc.shades[sh])};`, `--c-text: var(--ui-${c}-text);`, `--c-ghost: var(--ui-${c}-text);`]));
+    }
+  }
+  out.push(heading("Text colours"), rule(".ui-text-muted", ["color: var(--ui-muted);"]));
+  for (const c of UI_COLORS) out.push(rule(`.ui-text-${c}`, [`color: var(--ui-${c}-text);`]));
+  return out;
+}
+
+function lookRules(s: UiSettings): string[] {
+  const out: string[] = [];
+  if (s.look === "bold") {
+    out.push(
+      heading("Look: Bold", "Thick borders in the text colour and hard offset shadows."),
+      rule(".ui-btn:not(.ui-btn-ghost):not(.ui-btn-link),\n.ui-card,\n.ui-input,\n.ui-badge-outline", ["border-color: var(--ui-text);"]),
+    );
+    if (s.press !== "none" && s.motion !== "off") out.push(rule('.ui-btn:active:not(:disabled):not([aria-disabled="true"])', ["transform: translate(2px, 2px);", "box-shadow: none;"]));
+  }
+  if (s.look === "soft") {
+    out.push(heading("Look: Soft", "Filled fields; the border shows when you type in them."), rule(".ui-input", ["border-color: transparent;"]), rule(".ui-input:focus", ["border-color: var(--ui-field-ring);"]));
+  }
+  return out;
+}
+
+function responsive(s: UiSettings): string[] {
+  const out = [
+    heading(
+      "Screen sizes",
+      `sm ${s.breakpoints.sm}px · md ${s.breakpoints.md}px · lg ${s.breakpoints.lg}px · xl ${s.breakpoints.xl}px · xxl ${s.breakpoints.xxl}px.`,
+      "md:ui-btn-lg makes a button large from the md width up. Also: -sm, -md, -block and -auto.",
+    ),
+  ];
+  for (const bp of BREAKPOINT_NAMES) {
+    const p = `.${bp}\\:ui-btn`;
+    const rules = [
+      rule(`${p}-sm`, SIZE.sm),
+      rule(`${p}-md`, SIZE.md),
+      rule(`${p}-lg`, SIZE.lg),
+      rule(`${p}-block`, ["display: flex;", "width: 100%;"]),
+      rule(`${p}-auto`, ["display: inline-flex;", "width: auto;"]),
+    ];
+    out.push(`@media (min-width: ${s.breakpoints[bp]}px) {\n${indent(rules.join("\n"))}\n}`);
+  }
+  return out;
+}
+
+const KEYFRAMES = [
+  "@keyframes ui-spin {\n  to {\n    transform: rotate(360deg);\n  }\n}",
+  "@keyframes ui-enter {\n  from {\n    opacity: 0;\n    transform: translateY(var(--ui-enter));\n  }\n}",
+  heading("Less motion", "People who ask their device for less motion get no movement; spinners turn slowly."),
+  `@media (prefers-reduced-motion: reduce) {\n${indent(
+    [rule(":root", ["--ui-fast: 0ms;", "--ui-base: 0ms;", "--ui-slow: 0ms;", "--ui-press: 1;", "--ui-lift: 0px;", "--ui-enter: 0px;"]), rule(".ui-spinner", ["animation-duration: 1.6s;"])].join("\n"),
+  )}\n}`,
+];
+
+/** The whole ui.css. */
+export function uiCss(input: UiSettings): string {
+  const s = cleanSettings(input);
+  const scales = Object.fromEntries(UI_COLORS.map((c) => [c, buildScale(s.colors[c])])) as Record<UiColor, Scale>;
+  const N = neutrals(s, scales.primary.shades);
+  const font = fontImport(s);
+  const darkNote =
+    s.dark === "off"
+      ? "Dark mode is left out: components stay light."
+      : s.dark === "device"
+        ? 'Dark inside data-bs-theme="dark", and when the device is set to dark (unless data-bs-theme="light").'
+        : 'Dark inside data-bs-theme="dark" or data-theme="dark", the same switch Bootstrap uses.';
+  const parts: string[] = [
+    [
+      `/*! ui.css · ${s.name} · made with PurpleTab Theme Builder`,
+      ` *  Only --ui-* variables and ui- classes, so it never changes your existing styles.`,
+      ` *  Components to copy: ${SITE_URL}/components`,
+      ` *  To change this theme, open ${SITE_URL}/theme-builder, choose "Open my ui.css" and drop this file in.`,
+      ` *  @settings ${settingsLine(s)}`,
+      " */",
+    ].join("\n"),
+    font ? `@import url("${font}");` : "",
+    heading("Colours", "Each colour has shades 50 to 950. -on is the text colour on the solid colour."),
+    rule(":root", colorVars(s, scales)),
+    heading("Light and dark", darkNote),
+    rule(LIGHT, modeVars(s, N.light, "light", scales)),
+  ];
+  if (s.dark !== "off") {
+    parts.push(rule(DARK, modeVars(s, N.dark, "dark", scales)));
+    if (s.dark === "device") parts.push(`@media (prefers-color-scheme: dark) {\n${indent(rule(DEVICE_DARK, modeVars(s, N.dark, "dark", scales)))}\n}`);
+  }
+  parts.push(heading("Text, shape, states and motion"), rule(":root", settingVars(s)), ...buttons(s), ...others(s), ...tones(s), ...lookRules(s), ...responsive(s), ...KEYFRAMES);
+  return `${parts.filter(Boolean).join("\n\n")}\n`;
+}
+
+/** The default ui.css that works with no setup. */
+export const defaultUiCss = () => uiCss(DEFAULT_UI);
