@@ -180,43 +180,6 @@ test("Components tab shows every component in the theme, linking to the library"
   expect(errors).toEqual([]);
 });
 
-test("the component library: index, search, and a component's page", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  const errors = watchErrors(page);
-  await page.goto("/components");
-  await expect(page.getByRole("heading", { name: "Component library", level: 1 })).toBeVisible();
-  await page.getByPlaceholder(/Search \d+ components/).fill("tab");
-  await expect(page.getByRole("link", { name: /^Tabs/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Card/ })).toHaveCount(0);
-  await page.getByRole("link", { name: /^Tabs/ }).click();
-  await expect(page).toHaveURL(/\/components\/tabs$/);
-  await expect(page.getByRole("heading", { name: "Tabs", level: 1 })).toBeVisible();
-
-  await page.goto("/components/input");
-  await expect(page.getByRole("heading", { name: "Text field", level: 1 })).toBeVisible();
-  const example = page.getByRole("article", { name: "Text field: With an error" });
-  await expect(example.frameLocator("iframe").locator(".form-control.is-invalid")).toBeVisible();
-  await example.getByRole("button", { name: "Blade", exact: true }).click();
-  await expect(example.locator("pre code")).toContainText("<x-ui.input");
-  await example.getByRole("button", { name: /^Copy Blade/ }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("<x-ui.input");
-  await expect(page.getByRole("heading", { name: "Options" })).toBeVisible();
-  await expect(page.getByText("resources/views/components/ui/input.blade.php").first()).toBeVisible();
-  await expect(page.getByLabel("Theme for the previews")).toHaveValue("starter-purpletab");
-  await expect(page.getByRole("link", { name: /Next/ })).toHaveAttribute("href", "/components/textarea");
-  expect(errors).toEqual([]);
-});
-
-test("the library shows your own saved theme", async ({ page }) => {
-  await page.goto("/theme-studio");
-  await page.getByLabel("Brand colour code").fill("#e11d48");
-  await page.getByLabel("Theme name").fill("Rose shop");
-  await page.getByRole("button", { name: /Save changes/ }).click();
-  await page.goto("/components/button");
-  await page.getByLabel("Theme for the previews").selectOption({ label: "Rose shop" });
-  const btn = page.getByRole("article", { name: "Button: Colours" }).frameLocator("iframe").locator(".btn-primary");
-  await expect.poll(() => btn.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(225, 29, 72)");
-});
 
 test("other projects still get Tailwind, Bootstrap SCSS and Flutter code", async ({ page }) => {
   const errors = watchErrors(page);

@@ -40,7 +40,7 @@ export function DocExample({ c, e, lib }: { c: UiComponent; e: UiExample; lib: L
           <CopyButton text={code} label={`Copy ${lang} for ${e.title}`} />
         </div>
         {view === "preview" ? (
-          <LazyFrame title={`Preview of ${c.name}: ${e.title}`} html={e.html} theme={{ css: lib.css, mode: lib.mode }} minHeight={e.minHeight ?? 96} />
+          <LazyFrame title={`Preview of ${c.name}: ${e.title}`} html={e.preview ?? e.html} theme={{ css: lib.css, mode: lib.mode }} minHeight={e.minHeight ?? 96} />
         ) : (
           <pre className="max-h-[440px] overflow-auto bg-surface p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300">
             <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />

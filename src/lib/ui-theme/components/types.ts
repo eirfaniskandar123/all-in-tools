@@ -23,6 +23,8 @@ export interface UiExample {
   text: string;
   blade: string;
   html: string;
+  /** What the preview shows, when it differs from the HTML to copy (e.g. a pop-up drawn open). */
+  preview?: string;
   /** Lay the preview out as a column (full-width things like forms). */
   column?: boolean;
   /** Preview height to start with, before it fits its content. */

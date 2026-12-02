@@ -1,5 +1,6 @@
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
+import { COMPONENTS as OLD_COMPONENTS } from "@/lib/theme-studio/kit/components";
 import { defaultUiCss } from "../css";
 import { ICON_DATA } from "../icon-data";
 import { iconsIn } from "./icons";
@@ -43,7 +44,7 @@ describe("component library data", () => {
   it("every ui- class used in examples and Blade files exists in ui.css", () => {
     const missing: string[] = [];
     for (const c of UI_COMPONENTS) {
-      for (const e of c.examples) for (const cls of htmlClasses(e.html)) if (!DEFINED.has(cls)) missing.push(`${c.id}/${e.id}: ${cls}`);
+      for (const e of c.examples) for (const cls of htmlClasses(e.html + (e.preview ?? ""))) if (!DEFINED.has(cls)) missing.push(`${c.id}/${e.id}: ${cls}`);
       for (const cls of bladeClasses(c.source)) if (!DEFINED.has(cls)) missing.push(`${c.id}.blade.php: ${cls}`);
     }
     expect(missing).toEqual([]);
@@ -61,6 +62,11 @@ describe("component library data", () => {
       for (const id of c.uses ?? []) if (!componentById(id)) problems.push(`${c.id} uses ${id}`);
     }
     expect(problems).toEqual([]);
+  });
+
+  it("keeps every component page the old library had, so links and search results still work", () => {
+    const ids = new Set(UI_COMPONENTS.map((c) => c.id));
+    expect(OLD_COMPONENTS.map((c) => c.id).filter((id) => !ids.has(id))).toEqual([]);
   });
 
   it("a component's files include the ones it uses", () => {

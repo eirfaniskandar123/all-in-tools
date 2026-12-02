@@ -73,10 +73,11 @@ export function fromStudioTheme(saved: SavedTheme): UiSettings {
 
 /** Everything the theme picker offers, given what's saved in this browser. */
 export function libraryThemes(uiThemes: StoredUiTheme[], studioThemes: SavedTheme[]): LibraryTheme[] {
-  const studioStarters = new Set(STUDIO_STARTERS.map((s) => s.id));
+  // Theme Studio's untouched starters (never saved: updatedAt 0) aren't "yours". Saving a starter keeps its id.
+  const untouched = (t: SavedTheme) => STUDIO_STARTERS.some((s) => s.id === t.id) && !t.updatedAt;
   const yours: LibraryTheme[] = [
     ...uiThemes.map((t) => ({ id: `ui-${t.id}`, label: t.settings.name, group: "yours" as const, settings: cleanSettings(t.settings) })),
-    ...studioThemes.filter((t) => !studioStarters.has(t.id)).map((t) => ({ id: `studio-${t.id}`, label: `${t.name} (Theme Studio)`, group: "yours" as const, settings: fromStudioTheme(t) })),
+    ...studioThemes.filter((t) => !untouched(t)).map((t) => ({ id: `studio-${t.id}`, label: `${t.name} (Theme Studio)`, group: "yours" as const, settings: fromStudioTheme(t) })),
   ];
   return [DEFAULT_THEME, ...STARTER_THEMES, ...yours];
 }

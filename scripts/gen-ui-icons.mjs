@@ -12,6 +12,8 @@ const NAMES = [
   "circle-alert", "circle-check", "copy", "download", "ellipsis", "eye", "file-text", "filter", "house", "inbox", "info",
   "log-out", "mail", "menu", "package", "pencil", "plus", "search", "send", "settings", "shopping-cart", "trash-2",
   "triangle-alert", "upload", "user", "users", "x",
+  "arrow-down", "arrow-up", "chevrons-up-down", "credit-card", "image", "layout-dashboard", "moon", "printer",
+  "sliders-horizontal", "sun", "trending-down", "trending-up", "truck",
 ];
 
 const dir = join(process.cwd(), "node_modules", "lucide-react", "dist", "esm", "icons");

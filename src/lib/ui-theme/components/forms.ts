@@ -4,7 +4,7 @@ import { esc, type UiComponent } from "./types";
  * The top of every field file. Works out the error key (items[0][qty] → items.0.qty), the id,
  * the error message from Laravel's validation, and which hint/error texts describe the field.
  */
-const FIELD_PHP = `@php
+export const FIELD_PHP = `@php
     $key = rtrim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
     $id = $attributes->get('id', str_replace('.', '_', $key));
     $message = $error ?? $errors->first($key);
@@ -12,17 +12,17 @@ const FIELD_PHP = `@php
 @endphp`;
 
 /** The help and error lines under a field (Blade). */
-const FIELD_END = `    @if ($help)
+export const FIELD_END = `    @if ($help)
         <p id="{{ $id }}-help" class="ui-help">{{ $help }}</p>
     @endif
     @if ($message)
         <p id="{{ $id }}-error" class="ui-error">{{ $message }}</p>
     @endif`;
 
-const ARIA = `@if ($message) aria-invalid="true" @endif @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif`;
+export const ARIA = `@if ($message) aria-invalid="true" @endif @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif`;
 
-const HELP: [string, string, string] = ["help", "none", "A small grey hint under the field."];
-const ERROR: [string, string, string] = ["error", "none", "Show this error yourself. Normally the message comes from Laravel's validation by itself."];
+export const HELP: [string, string, string] = ["help", "none", "A small grey hint under the field."];
+export const ERROR: [string, string, string] = ["error", "none", "Show this error yourself. Normally the message comes from Laravel's validation by itself."];
 
 /** A field in plain HTML: label, control, hint and error, wired together for screen readers. */
 export function fieldHtml(o: { id: string; label?: string; control: (aria: string) => string; help?: string; error?: string }): string {
@@ -41,7 +41,7 @@ export function fieldHtml(o: { id: string; label?: string; control: (aria: strin
 }
 
 const input = (type: string, id: string, value = "", extra = "") => (aria: string) => `<input type="${type}" id="${id}" name="${id}" value="${esc(value)}" class="ui-input${extra}"${aria}>`;
-const stack = (...parts: string[]) => `<div class="d-grid gap-3" style="max-width: 26rem">\n${parts.join("\n")}\n</div>`;
+export const stack = (...parts: string[]) => `<div class="d-grid gap-3" style="max-width: 26rem">\n${parts.join("\n")}\n</div>`;
 const grouped = (id: string, type: string, value: string, before?: string, after?: string) => (aria: string) =>
   [
     '<div class="ui-input-group">',

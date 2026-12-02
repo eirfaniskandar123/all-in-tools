@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BootstrapFrame } from "@/components/theme-studio/BootstrapFrame";
 import { btnBlade, btnHtml, type Btn } from "@/lib/ui-theme/components/button";
 import { forcedStatesCss } from "@/lib/ui-theme/library";
@@ -10,8 +10,41 @@ import type { Library } from "./useLibrary";
 
 const STATES = { normal: "", hover: "is-hover", focus: "is-focus", pressed: "is-hover is-active", disabled: "", loading: "" } as const;
 type State = keyof typeof STATES;
-const WIDTHS = { phone: 375, tablet: 768, desktop: 0 } as const;
+/** Real frame widths, so the real md: and lg: media rules apply inside. */
+const WIDTHS = { phone: 375, tablet: 768, desktop: 1200 } as const;
 type Device = keyof typeof WIDTHS;
+
+/**
+ * A frame at its real width, scaled down to fit when the column is narrower. The page inside
+ * still sees the full width, so screen-size classes switch exactly as they would on a device.
+ */
+function DeviceFrame({ width, children }: { width: number; children: React.ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [avail, setAvail] = useState(0);
+  const [height, setHeight] = useState(150);
+  useEffect(() => {
+    const ro = new ResizeObserver(() => {
+      if (outer.current) setAvail(outer.current.clientWidth);
+      if (inner.current) setHeight(inner.current.offsetHeight);
+    });
+    if (outer.current) ro.observe(outer.current);
+    if (inner.current) ro.observe(inner.current);
+    return () => ro.disconnect();
+  }, []);
+  const scale = avail && width > avail ? avail / width : 1;
+  return (
+    <div ref={outer} className="overflow-hidden" style={{ height: height * scale }}>
+      <div
+        ref={inner}
+        className="overflow-hidden rounded-lg ring-1 ring-border"
+        style={{ width, transform: scale < 1 ? `scale(${scale})` : undefined, transformOrigin: "top left", margin: scale < 1 ? 0 : "0 auto" }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -122,12 +155,12 @@ export function Playground({ lib }: { lib: Library }) {
                 </button>
               ))}
             </div>
-            <span className="font-mono text-xs text-muted-foreground">{width ? `${width}px wide` : "full width"}</span>
+            <span className="font-mono text-xs text-muted-foreground">{width}px wide</span>
           </div>
-          <div className="overflow-x-auto bg-surface p-3">
-            <div className="mx-auto overflow-hidden rounded-lg ring-1 ring-border transition-[max-width] duration-300" style={{ maxWidth: width || "100%", width: "100%" }}>
+          <div className="bg-surface p-3">
+            <DeviceFrame width={width}>
               <BootstrapFrame title="Playground preview" body={`<div class="d-flex justify-content-center p-5">${previewHtml}</div>`} themeCss={css} mode={lib.mode} fit minHeight={150} />
-            </div>
+            </DeviceFrame>
           </div>
           <div className="flex items-start gap-2 border-t border-border bg-surface p-3">
             <pre className="min-w-0 flex-1 overflow-x-auto font-mono text-[12.5px] leading-relaxed text-zinc-300">

@@ -1,11 +1,30 @@
+import { BUTTON_GROUP, CONFIRM_DELETE, DROPDOWN, DROPDOWN_ITEM, MODAL } from "./actions";
 import { BUTTON, ICON } from "./button";
 import { ALERT, BADGE, CARD, PROGRESS, SPINNER } from "./display";
+import { ACCORDION, ACCORDION_ITEM, AVATAR, DETAILS, EMPTY, LIST_GROUP, STAT, TABLE, TIMELINE } from "./display-more";
+import { FLASH, SKELETON, TOAST, TOOLTIP } from "./feedback-more";
 import { CHECKBOX, INPUT, RADIO, SELECT, SWITCH, TEXTAREA } from "./forms";
+import { FILE, RANGE, SEARCH } from "./forms-more";
+import { AUTH_LAYOUT, DIVIDER, LAYOUT, OFFCANVAS, PAGE_HEADER } from "./layout";
+import { BREADCRUMB, NAVBAR, NAV_LINK, PAGINATION, SIDEBAR, STEPS, TABS } from "./navigation";
 import { GROUPS, type UiComponent } from "./types";
 
 export { GROUPS, cap, type GroupId, type UiComponent, type UiExample } from "./types";
 
-const ALL: UiComponent[] = [BUTTON, INPUT, TEXTAREA, SELECT, CHECKBOX, SWITCH, RADIO, CARD, BADGE, ICON, PROGRESS, ALERT, SPINNER];
+const ALL: UiComponent[] = [
+  // Actions
+  BUTTON, BUTTON_GROUP, DROPDOWN, DROPDOWN_ITEM, CONFIRM_DELETE, MODAL,
+  // Form inputs
+  INPUT, TEXTAREA, SELECT, CHECKBOX, SWITCH, RADIO, FILE, RANGE, SEARCH,
+  // Data display
+  CARD, BADGE, TABLE, STAT, AVATAR, DETAILS, LIST_GROUP, ACCORDION, ACCORDION_ITEM, TIMELINE, PROGRESS, EMPTY, ICON,
+  // Navigation
+  NAVBAR, NAV_LINK, SIDEBAR, BREADCRUMB, TABS, PAGINATION, STEPS,
+  // Feedback
+  ALERT, FLASH, TOAST, SPINNER, SKELETON, TOOLTIP,
+  // Layout
+  LAYOUT, PAGE_HEADER, AUTH_LAYOUT, OFFCANVAS, DIVIDER,
+];
 
 /** Every component, in group order, then in the order written. */
 export const UI_COMPONENTS: UiComponent[] = GROUPS.flatMap((g) => ALL.filter((c) => c.group === g.id));
