@@ -50,7 +50,7 @@ export default function Privacy() {
             <strong>Icon Refactor</strong> keeps up to 5 of your recent images (under 1.5 MB each) so you can reopen them.
           </li>
           <li>
-            <strong>Theme Studio</strong> keeps the themes you save (name, colours, radius and font).
+            <strong>Theme Builder</strong> keeps the themes you save (name, colours, font, shape and motion settings), and the component library remembers which theme, light or dark, and which code you chose. Themes made earlier in Theme Studio stay saved too.
           </li>
           <li>
             <strong>Pixel Profile Maker</strong> keeps your current drawing and recently used colours, so you can continue later.

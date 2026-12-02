@@ -35,7 +35,7 @@ export default function Home() {
                 <Link href="#tools">Browse {TOOLS.length} tools</Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link href="/theme-studio">Try Theme Studio</Link>
+                <Link href="/theme-builder">Try Theme Builder</Link>
               </Button>
             </div>
             <ul style={stagger(4)} className="motion-enter flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">

@@ -506,15 +506,6 @@
   box-shadow: 0 0 44px var(--glow);
 }
 
-/* Theme Studio preview: colours cross-fade when the theme or mode changes. */
-.theme-preview,
-.theme-preview * {
-  transition:
-    background-color var(--motion-panel) var(--motion-ease-in-out),
-    color var(--motion-panel) var(--motion-ease-in-out),
-    border-color var(--motion-panel) var(--motion-ease-in-out),
-    border-radius var(--motion-panel) var(--motion-ease-in-out);
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -117,7 +117,7 @@ test("Remove background: plain background becomes transparent, subject stays", a
   expect(Array.from(img.rgba.slice(mid, mid + 4))).toEqual([220, 30, 60, 255]);
 });
 
-test("Color palette: finds the colours and opens a theme in Theme Studio", async ({ page }) => {
+test("Color palette: finds the colours and opens a theme in Theme Builder", async ({ page }) => {
   await page.goto("/color-palette");
   await page.locator('input[type="file"]').first().setInputFiles([pngWithBox("brand.png", 400, 300, [255, 255, 255], [124, 58, 237])]);
   await expect(page.getByRole("button", { name: "Copy HEX #7C3AED" })).toBeVisible();
@@ -125,9 +125,11 @@ test("Color palette: finds the colours and opens a theme in Theme Studio", async
   await page.getByRole("button", { name: "JSON" }).click();
   await expect(page.locator("pre")).toContainText('"hex": "#7c3aed"');
   const card = page.locator("li").filter({ has: page.getByRole("button", { name: "Copy HEX #7C3AED" }) });
-  await card.getByRole("button", { name: "Use in Theme Studio" }).click();
-  await expect(page).toHaveURL(/\/theme-studio$/);
-  await expect(page.getByLabel("Theme name")).toHaveValue("From image palette");
+  await card.getByRole("button", { name: "Use in Theme Builder" }).click();
+  await expect(page).toHaveURL(/\/theme-builder$/);
+  await expect(page.getByLabel("Theme name")).toHaveValue("From my palette");
+  await page.getByRole("button", { name: /Colours$/ }).first().click();
+  await expect(page.getByLabel("Brand colour code")).toHaveValue("#7c3aed");
 });
 
 test("Social media sizes: make the common sizes as a ZIP", async ({ page }) => {

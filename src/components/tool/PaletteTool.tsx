@@ -69,7 +69,7 @@ function SwatchCard({ s, index, onTheme }: { s: Swatch; index: number; onTheme: 
         onClick={() => onTheme(s.hex)}
         className="mt-auto flex items-center justify-center gap-1.5 border-t border-border px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-accent"
       >
-        <SwatchBook aria-hidden="true" className="size-3.5" /> Use in Theme Studio
+        <SwatchBook aria-hidden="true" className="size-3.5" /> Use in Theme Builder
       </button>
     </li>
   );
@@ -106,7 +106,7 @@ export function PaletteTool() {
 
   const toTheme = (hex: string) => {
     setThemeSeed(hex);
-    router.push("/theme-studio");
+    router.push("/theme-builder");
   };
 
   if (!file) return <ImageIntake accept={accept} onFiles={onFiles} error={error} title="Drop a photo, logo or screenshot" />;

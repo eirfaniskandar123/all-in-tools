@@ -14,8 +14,8 @@ Please **do not open a public issue** for security problems. Report them private
   - Referrer-Policy, Permissions-Policy (camera, microphone, geolocation and others disabled)
   - Cross-Origin-Opener-Policy (`same-origin-allow-popups`, so ad clicks can open new tabs), HSTS
   - The `X-Powered-By` header is removed
-- **Local storage** holds only the user's own recent images (Icon Refactor) and saved themes (Theme Studio), on their own device.
-- **Pasted code** in Theme Studio's Import is only scanned with regular expressions for a colour value. It is never evaluated or inserted as HTML.
+- **Local storage** holds only the user's own recent images (Icon Refactor) and saved themes (Theme Builder, and older Theme Studio themes), on their own device.
+- **Files opened in Theme Builder** (a template's CSS, your own CSS, a ui.css or a purpletab-theme.json) are read in the browser and only scanned for values. Every value is checked before it goes into the CSS (`cleanSettings`), and the theme name can't end the file's comment. Nothing is evaluated or inserted as HTML.
 - **Structured data** (JSON-LD on tool pages) is built from the static tool registry at build time, with `<` escaped.
 - **Advertising:** Google AdSense runs in its own iframes and never has access to the user's images, which exist only as in-memory `data:`/`blob:` URLs. Ad spots are fixed and labelled, and render nothing until their ad unit ID is configured.
 - **Dependencies** are checked with `npm audit` (0 known vulnerabilities at release). PostCSS is pinned to a patched version via `overrides` in `package.json`.

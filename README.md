@@ -7,8 +7,8 @@ PurpleTab is a free library of simple tools in the style of iLovePDF: compress, 
 | Home | Mega menu |
 | --- | --- |
 | ![Home](docs/screenshots/home.png) | ![Mega menu](docs/screenshots/mega-menu.png) |
-| **A tool** | **Theme Studio** |
-| ![Compress image](docs/screenshots/tool.png) | ![Theme Studio](docs/screenshots/theme-studio.png) |
+| **A tool** | **Theme Builder** |
+| ![Compress image](docs/screenshots/tool.png) | ![Theme Builder](docs/screenshots/theme-builder.png) |
 
 ## Tools
 
@@ -20,7 +20,7 @@ PurpleTab is a free library of simple tools in the style of iLovePDF: compress, 
 | **Convert** | Convert to JPG · Convert to PNG · Convert to WebP · HEIC to JPG · SVG to PNG · Image to PDF |
 | **Edit** | Rotate & flip · Add watermark · Blur & pixelate · Remove metadata · Remove background |
 | **Create** | Pixel Profile Maker · Icon Refactor · Social media sizes · Color palette |
-| **Code** | Theme Studio · Image to Base64 |
+| **Code** | Theme Builder · Image to Base64 |
 
 Every image tool handles up to 50 files at once, shows a before/after comparison, downloads one file or a ZIP, and can pass its results straight to the next tool ("Continue with"). iPhone photos (HEIC) work in every image tool, not only HEIC to JPG.
 
@@ -31,7 +31,7 @@ Every image tool handles up to 50 files at once, shows a before/after comparison
 
 The logo is a round table with seven chairs around it, which also reads as a paw. Motion follows a small set of rules (quick, eased, staggered, and off when the system asks for reduced motion); see [docs/MOTION.md](docs/MOTION.md).
 
-**Theme Studio** builds one colour theme and exports it for **Tailwind v4, Tailwind v3, Bootstrap 5 (SCSS or CSS), shadcn/ui, CSS variables, SCSS, design tokens (JSON), Flutter, SwiftUI, Jetpack Compose and Android XML**. See [docs/THEME_STUDIO.md](docs/THEME_STUDIO.md).
+**Components and Theme Builder**: `/components` has 46 components for Laravel and Bootstrap (Blade `<x-pt.*>` and plain HTML) that only use `ui-` classes from one file, `ui.css`, so existing pages don't change. **Theme Builder** makes your own `ui.css` in six steps, and also exports the colours for Tailwind, shadcn/ui, Flutter, SwiftUI and more. See [docs/UI_CSS.md](docs/UI_CSS.md) and [docs/THEME_BUILDER.md](docs/THEME_BUILDER.md).
 
 ## Quick start
 
@@ -65,14 +65,15 @@ GitHub Actions runs lint, type check, unit tests, build and browser tests on eve
 
 ```
 src/
-  app/                    pages: home, /[tool] (standard image tools), icon-refactor, theme-studio,
+  app/                    pages: home, /[tool] (standard image tools), icon-refactor, theme-builder,
                           image-to-base64, privacy, terms, sitemap, robots, icons
   components/
     ui/                   shadcn/ui-style components (Radix underneath)
     site/                 Navbar + mega menu, mobile menu, Footer, Logo
     home/                 tool library, home drop zone
     tool/                 ToolShell (upload → settings → result), ToolPage, Dropzone, BeforeAfter, Base64Tool
-    theme-studio/         Theme Studio screen
+    theme-builder/        Theme Builder screen
+    ui-library/           component library pages, preview frames
     icon-refactor/        Icon Refactor screens
   tools/
     registry.ts           all 24 tools: name, category, icon, status, accepted files, page text, FAQ
@@ -81,7 +82,8 @@ src/
     image/                pipeline (crop, resize, rotate, encode, target size), decoding, ZIP
     workers/              image.worker.ts (batch processing off the main thread)
     store/handoff.ts      files passed between tools
-    theme-studio/         OKLCH palette, 12 exporters, saved themes
+    ui-theme/             ui.css generator, components (Blade + HTML), Theme Builder logic
+    theme-studio/         palette and exporters for other frameworks, template reader
     icon-refactor/        Icon Refactor engine
 e2e/                      Playwright tests and the screenshot script
 scripts/make-icons.mjs    regenerates favicon.ico and apple-icon.png from src/app/icon.svg

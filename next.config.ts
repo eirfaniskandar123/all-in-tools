@@ -51,8 +51,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async redirects() {
     return [
-      // ui.css files link to /theme-builder. Until Theme Builder is built (phase C), send people to Theme Studio.
-      { source: "/theme-builder", destination: "/theme-studio", permanent: false },
+      // Theme Studio became Theme Builder.
+      { source: "/theme-studio", destination: "/theme-builder", permanent: true },
     ];
   },
   async headers() {

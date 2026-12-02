@@ -1,0 +1,31 @@
+# Theme Builder
+
+`/theme-builder` makes a personalised `ui.css`: the one theme file behind the [component library](UI_CSS.md). It replaced Theme Studio (`/theme-studio` redirects here permanently). The default `ui.css` at `/ui.css` works without it.
+
+## Steps
+
+1. **Start**: Bootstrap, a Bootstrap template (its CSS is read with `kit/template.ts`), Tailwind (the Tailwind file comes in phase D; until then people are sent to Other frameworks → Tailwind v4), your own CSS (`importTheme` finds a brand colour and corners), nothing yet, or open a `ui.css` (`readSettings`) or a Theme Studio `purpletab-theme.json` (`fromStudioTheme`). Five ready-made themes.
+2. **Colours**: brand colour, a 50–950 scale per colour with contrast numbers (the exact colour is ringed at its nearest shade), other colours, greys (gray, cool, warm, tinted), dark mode (follows `data-bs-theme`, also the device, or light only), readability checks with "Use a darker shade".
+3. **Text**: font (every font is hosted in `public/vendor/fonts`, so the preview shows it), base size, heading weight.
+4. **Shape**: look (Classic, Modern, Soft, Bold), corners, borders, shadows, spacing, and screen sizes for `sm:`–`xxl:` (match Bootstrap, match Tailwind, or custom).
+5. **States and motion**: hover strength, focus ring (width, colour, gap), pressed, disabled, motion.
+6. **Get file**: download or copy `ui.css`, the one `<link>` line, open the library in this theme, the file itself, and **Other frameworks** (the older exporters: Tailwind v4/v3, shadcn/ui, CSS, SCSS, tokens, Flutter, SwiftUI, Compose, Android), fed by `toThemeInput`.
+
+The preview is one sandboxed `BootstrapFrame` showing a sample app page (`SAMPLE_SCREEN`) or every state at once (`STATES_SCREEN` with `forcedStatesCss`), in light or dark, at real phone, tablet and desktop widths (`DeviceFrame`), so `md:` and `lg:` switch exactly as on a device.
+
+## Saving
+
+Themes are saved in `localStorage` under `purpletab:ui-themes` as `{ id, settings, updatedAt }`, the same list the component library reads, so a theme shows in the library straight away. Theme Studio's old themes (`purpletab:themes`) are never changed: the builder lists them under "From Theme Studio" and opening one makes a copy. The library also shows them as "(Theme Studio)".
+
+Every setting is also saved in the downloaded file's header (`@settings {…}`), so opening the file later brings the theme back.
+
+## Code
+
+- `src/lib/ui-theme/builder.ts`: reading start files, readability, `darkerShade`, `toThemeInput`, the preview pages. Tested in `builder.test.ts`.
+- `src/components/theme-builder/`: `useBuilder` (state, saving, Theme Studio import, the Color palette tool's colour handoff), `steps.tsx`, `ThemeBuilder.tsx`.
+- Browser tests: `e2e/theme-builder.spec.ts`.
+
+## Not yet
+
+- Uploading your own font file (Theme Studio had it; `UiSettings` has no custom font yet).
+- The Tailwind version of `ui.css` (phase D).

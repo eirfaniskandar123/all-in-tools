@@ -1,6 +1,12 @@
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
-import { COMPONENTS as OLD_COMPONENTS } from "@/lib/theme-studio/kit/components";
+/** The old library's 45 pages, which must keep their addresses. */
+const OLD_IDS = [
+  "button-group", "dropdown", "dropdown-item", "confirm-delete", "button", "modal", "card", "badge", "table", "page-header", "layout",
+  "stat", "avatar", "details", "list-group", "accordion", "accordion-item", "timeline", "progress", "empty", "alert", "flash", "toast",
+  "spinner", "skeleton", "tooltip", "input", "textarea", "select", "checkbox", "switch", "radio", "file", "range", "search",
+  "auth-layout", "offcanvas", "divider", "navbar", "nav-link", "sidebar", "breadcrumb", "tabs", "pagination", "steps",
+];
 import { defaultUiCss } from "../css";
 import { ICON_DATA } from "../icon-data";
 import { iconsIn } from "./icons";
@@ -66,7 +72,8 @@ describe("component library data", () => {
 
   it("keeps every component page the old library had, so links and search results still work", () => {
     const ids = new Set(UI_COMPONENTS.map((c) => c.id));
-    expect(OLD_COMPONENTS.map((c) => c.id).filter((id) => !ids.has(id))).toEqual([]);
+    expect(OLD_IDS).toHaveLength(45);
+    expect(OLD_IDS.filter((id) => !ids.has(id))).toEqual([]);
   });
 
   it("a component's files include the ones it uses", () => {

@@ -1,0 +1,579 @@
+"use client";
+
+import { ChevronRight, Download, FileCode, FileUp, FolderOpen, LayoutTemplate, MonitorSmartphone, Sparkles, Wind } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
+import { CodeBox, CopyButton } from "@/components/ui-library/Code";
+import { downloadBlob } from "@/lib/image/process";
+import { EXPORTERS, getExporter } from "@/lib/theme-studio/exporters";
+import { buildTheme } from "@/lib/theme-studio/palette";
+import { MAX_FILE_BYTES, colorLabel, darkerShade, readStartFile, readability, toThemeInput } from "@/lib/ui-theme/builder";
+import { uiCss } from "@/lib/ui-theme/css";
+import { DEFAULT_THEME, LIBRARY_PREFS_KEY, STARTER_THEMES } from "@/lib/ui-theme/library";
+import { buildScale, contrast } from "@/lib/ui-theme/scale";
+import { BREAKPOINTS, BREAKPOINT_NAMES, LOOKS, SHADES, UI_COLORS, UI_FONTS, withLook, type Breakpoints, type LookId, type UiColor, type UiFontId } from "@/lib/ui-theme/settings";
+import { cn } from "@/lib/utils";
+import { Group, Hint, Seg, StepHead, Sub, selectCls } from "./controls";
+import type { Builder } from "./useBuilder";
+
+export type StartChoice = "bootstrap" | "template" | "tailwind" | "own" | "none" | "open";
+
+/* ---------- 1. Start ---------- */
+
+const CHOICES: [StartChoice, string, string, typeof Wind][] = [
+  ["bootstrap", "Bootstrap", "Laravel Blade or plain HTML.", LayoutTemplate],
+  ["template", "A Bootstrap template", "Upload its CSS. We read its colours, font and corners.", FileUp],
+  ["tailwind", "Tailwind CSS", "Version 4. The Tailwind file comes in the next update.", Wind],
+  ["own", "My own CSS", "Upload it. We find your brand colour and corners.", FileCode],
+  ["none", "Nothing yet", "Start from the default look.", Sparkles],
+  ["open", "Open my ui.css", "Or a purpletab-theme.json from Theme Studio.", FolderOpen],
+];
+
+export function StartStep({ b, choice, setChoice }: { b: Builder; choice: StartChoice; setChoice: (c: StartChoice) => void }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const wantsFile = choice === "template" || choice === "own" || choice === "open";
+  const pick = (c: StartChoice) => {
+    setChoice(c);
+    setMsg(null);
+    if (b.settings.breakpointPreset !== "custom") {
+      if (c === "tailwind") b.update({ breakpointPreset: "tailwind" });
+      if (c === "bootstrap" || c === "template") b.update({ breakpointPreset: "bootstrap" });
+    }
+  };
+  const read = async (file: File) => {
+    if (file.size > MAX_FILE_BYTES) return setMsg({ ok: false, text: "That file is too big to be a theme file." });
+    const r = readStartFile(choice as "template" | "own" | "open", file.name, await file.text(), b.settings);
+    if ("error" in r) return setMsg({ ok: false, text: r.error });
+    b.replace(r.settings, choice !== "open");
+    setMsg({ ok: true, text: r.summary });
+  };
+  return (
+    <>
+      <StepHead title="What do you have?" text="Your answer sets the screen sizes and reads your existing colours. You can change everything later." />
+      <Group title="Start from">
+        <div role="group" aria-label="What do you have" className="grid gap-2 sm:grid-cols-2">
+          {CHOICES.map(([id, title, text, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={choice === id}
+              onClick={() => pick(id)}
+              className={cn(
+                "flex flex-col gap-0.5 rounded-xl border p-3 text-left transition",
+                choice === id ? "border-primary bg-accent shadow-[0_0_0_1px_var(--primary)]" : "border-border bg-surface hover:border-primary/50",
+              )}
+            >
+              <span className="flex items-center gap-2 text-sm font-semibold">
+                <Icon className="size-4 text-primary" aria-hidden="true" />
+                {title}
+              </span>
+              <span className="text-xs text-muted-foreground">{text}</span>
+            </button>
+          ))}
+        </div>
+        {choice === "tailwind" && (
+          <Hint className="rounded-lg border border-primary/30 bg-accent/60 p-3">
+            The Tailwind version of ui.css comes in the next update. For now, the <b>Get file</b> step has your colours as Tailwind v4 code under <b>Other frameworks</b>.
+          </Hint>
+        )}
+        {wantsFile && (
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-primary/50 bg-accent/40 p-4 text-center text-sm">
+            <FileUp className="size-5 text-primary" aria-hidden="true" />
+            <span className="text-muted-foreground">
+              {choice === "open" ? "Choose your ui.css or purpletab-theme.json" : choice === "template" ? "Choose the template's main CSS file, like assets/css/styles.css" : "Choose the CSS file your pages use"}. It&apos;s read in your browser and never uploaded.
+            </span>
+            <button type="button" onClick={() => fileRef.current?.click()} className="h-8 rounded-lg border border-border bg-card px-3 text-xs font-medium hover:border-primary/60">
+              Choose a file
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              hidden
+              aria-label={choice === "open" ? "Open a ui.css or purpletab-theme.json" : "Choose a CSS file"}
+              accept={choice === "open" ? ".css,.json,text/css,application/json" : ".css,text/css"}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) void read(f);
+              }}
+            />
+            {msg && (
+              <p role={msg.ok ? "status" : "alert"} className={cn("text-xs", msg.ok ? "text-success" : "text-destructive")}>
+                {msg.text}
+              </p>
+            )}
+          </div>
+        )}
+      </Group>
+      <Group title="Or start from a ready-made theme" note="you can change everything after">
+        <div className="flex flex-wrap gap-2">
+          {[DEFAULT_THEME, ...STARTER_THEMES].map((t) => (
+            <button key={t.id} type="button" onClick={() => b.replace(t.settings)} className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-surface pl-1.5 pr-3 text-xs font-medium hover:border-primary/60">
+              <span className="size-5 rounded-full ring-1 ring-white/20" style={{ background: t.settings.colors.primary }} aria-hidden="true" />
+              {t.id === "default" ? "Default" : t.label}
+            </button>
+          ))}
+        </div>
+      </Group>
+    </>
+  );
+}
+
+/* ---------- 2. Colours ---------- */
+
+function HexField({ value, onChange, label }: { value: string; onChange: (hex: string) => void; label: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <div className="flex items-center gap-2">
+      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="h-9 w-11 cursor-pointer rounded-lg border border-border bg-surface p-1" />
+      <input
+        value={draft ?? value}
+        onChange={(e) => {
+          const v = e.target.value.trim();
+          setDraft(v);
+          const hex = v.startsWith("#") ? v : `#${v}`;
+          if (/^#[0-9a-f]{6}$/i.test(hex)) onChange(hex.toLowerCase());
+        }}
+        onBlur={() => setDraft(null)}
+        aria-label={`${label} code`}
+        spellCheck={false}
+        className="h-9 w-24 rounded-lg border border-border bg-surface px-2 font-mono text-[13px]"
+      />
+    </div>
+  );
+}
+
+export function ColoursStep({ b }: { b: Builder }) {
+  const s = b.settings;
+  const [scaleOf, setScaleOf] = useState<UiColor>("primary");
+  const scale = useMemo(() => buildScale(s.colors[scaleOf]), [s.colors, scaleOf]);
+  const brandAnchor = useMemo(() => buildScale(s.colors.primary).anchor, [s.colors.primary]);
+  const checks = useMemo(() => readability(s), [s]);
+  const setColor = (c: UiColor, hex: string) => b.update({ colors: { ...s.colors, [c]: hex } });
+  return (
+    <>
+      <StepHead title="Colours" text="Pick your brand colour. Every colour gets a full scale from 50 to 950, like Tailwind." />
+      <Group title="Brand colour">
+        <div className="flex flex-wrap items-center gap-3">
+          <HexField value={s.colors.primary} onChange={(h) => setColor("primary", h)} label="Brand colour" />
+          <Hint>
+            Your colour sits at <b>{brandAnchor}</b> in its scale.
+          </Hint>
+        </div>
+      </Group>
+      <Group title="Colour scale" note="numbers show contrast with the text on top">
+        <Seg label="Colour scale to show" value={scaleOf} options={UI_COLORS.map((c) => [c, colorLabel(c)] as [UiColor, string])} onChange={setScaleOf} />
+        <div className="grid grid-cols-11 gap-1">
+          {SHADES.map((sh) => {
+            const hex = scale.shades[sh];
+            const white = contrast(hex, "#ffffff");
+            const dark = contrast(hex, "#111111");
+            const useWhite = white >= dark;
+            return (
+              <div key={sh} className="flex min-w-0 flex-col items-center gap-1">
+                <span
+                  title={`${scaleOf}-${sh} ${hex}`}
+                  className={cn("grid h-11 w-full place-items-center rounded-md text-[10.5px] font-semibold", sh === scale.anchor && "ring-2 ring-foreground ring-offset-2 ring-offset-card")}
+                  style={{ background: hex, color: useWhite ? "#fff" : "#111" }}
+                >
+                  {(useWhite ? white : dark).toFixed(1)}
+                </span>
+                <span className={cn("font-mono text-[10px] text-muted-foreground", sh === scale.anchor && "font-semibold text-foreground")}>{sh}</span>
+              </div>
+            );
+          })}
+        </div>
+        <Hint>
+          Use any shade by name: <code>ui-btn-{scaleOf}-700</code> in HTML, <code>color=&quot;{scaleOf}-700&quot;</code> in Blade. The ringed shade is your exact colour.
+        </Hint>
+      </Group>
+      <Group title="Other colours" note="for status and less important actions">
+        <div className="grid grid-cols-1 gap-2">
+          {UI_COLORS.filter((c) => c !== "primary").map((c) => (
+            <div key={c} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface py-1 pl-3 pr-1">
+              <span className="text-sm">{colorLabel(c)}</span>
+              <HexField value={s.colors[c]} onChange={(h) => setColor(c, h)} label={`${colorLabel(c)} colour`} />
+            </div>
+          ))}
+        </div>
+      </Group>
+      <Group title="Backgrounds and text">
+        <Seg label="Greys" value={s.neutral} options={[["gray", "Gray"], ["cool", "Cool"], ["warm", "Warm"], ["brand", "Tinted with brand"]]} onChange={(neutral) => b.update({ neutral })} />
+        <Sub label="Dark mode">
+          <Seg
+            label="Dark mode"
+            full
+            value={s.dark}
+            options={[
+              ["attribute", "Follows data-bs-theme"],
+              ["device", "Also the device"],
+              ["off", "Light only"],
+            ]}
+            onChange={(dark) => b.update({ dark })}
+          />
+        </Sub>
+        <Hint>
+          {s.dark === "attribute"
+            ? 'Components turn dark inside data-bs-theme="dark", the switch Bootstrap uses. A light page stays light, even on a computer set to dark mode.'
+            : s.dark === "device"
+              ? 'Also dark when the device is set to dark mode, unless the page says data-bs-theme="light".'
+              : "Components always stay light."}
+        </Hint>
+      </Group>
+      <Group title="Readability" note="in light mode">
+        <ul className="flex flex-col gap-1.5">
+          {checks.map((c) => {
+            const v = c.ratio >= 4.5 ? "ok" : c.ratio >= 3 ? "mid" : "bad";
+            return (
+              <li key={c.label} className="flex items-center gap-2 text-[13px]">
+                <span className="grid h-6 w-9 shrink-0 place-items-center rounded-md text-[11px] font-bold ring-1 ring-border" style={{ background: c.bg, color: c.fg }} aria-hidden="true">
+                  Aa
+                </span>
+                <span className="min-w-0 flex-1">
+                  {c.label}
+                  {v !== "ok" && c.fix && (
+                    <button type="button" onClick={() => setColor(c.fix!, darkerShade(s.colors[c.fix!]))} className="ml-2 text-xs text-primary underline underline-offset-2">
+                      Use a darker shade
+                    </button>
+                  )}
+                </span>
+                <span className="font-mono text-xs text-muted-foreground">{c.ratio.toFixed(1)}</span>
+                <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", v === "ok" ? "bg-success/15 text-success" : v === "mid" ? "bg-amber-400/15 text-amber-400" : "bg-destructive/15 text-destructive")}>
+                  {v === "ok" ? "Passes" : v === "mid" ? "Large text only" : "Hard to read"}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </Group>
+    </>
+  );
+}
+
+/* ---------- 3. Text ---------- */
+
+export function TextStep({ b }: { b: Builder }) {
+  const s = b.settings;
+  const stack = UI_FONTS[s.font].stack ?? "var(--font-sans, ui-sans-serif, system-ui, sans-serif)";
+  const sizes: [string, number, string][] = [
+    ["xs", 0.8, "Helper text"],
+    ["sm", 0.875, "Labels and badges"],
+    ["base", 1, "Body text and fields"],
+    ["lg", 1.125, "Card titles"],
+    ["2xl", 1.75, "Page titles"],
+  ];
+  return (
+    <>
+      <StepHead title="Text" text="One font for the whole interface. Sizes grow from your base size." />
+      <Group title="Font">
+        <select className={selectCls} value={s.font} onChange={(e) => b.update({ font: e.target.value as UiFontId })} aria-label="Font">
+          {(Object.keys(UI_FONTS) as UiFontId[]).map((id) => (
+            <option key={id} value={id}>
+              {UI_FONTS[id].label}
+            </option>
+          ))}
+        </select>
+        <Hint>
+          {s.font === "inherit"
+            ? "Components use whatever font your page already has, and nothing is downloaded."
+            : UI_FONTS[s.font].google
+              ? "The file loads the font from Google Fonts with one @import at the top."
+              : "Uses the device's own font, so nothing is downloaded."}
+        </Hint>
+      </Group>
+      <Group title="Sizes">
+        <Sub label="Base size">
+          <Seg label="Base size" full value={s.base} options={[[14, "14px"], [15, "15px"], [16, "16px"]]} onChange={(base) => b.update({ base })} />
+        </Sub>
+        <Sub label="Heading weight">
+          <Seg label="Heading weight" full value={s.headWeight} options={[[600, "Semibold"], [700, "Bold"], [800, "Extra bold"]]} onChange={(headWeight) => b.update({ headWeight })} />
+        </Sub>
+        <div className="flex flex-col gap-1 overflow-hidden rounded-xl bg-white p-3 text-zinc-900" style={{ fontFamily: stack }}>
+          {sizes.map(([k, f, t]) => (
+            <div key={k} className="flex items-baseline gap-3 whitespace-nowrap">
+              <span className="w-20 shrink-0 font-mono text-[11px] text-zinc-500">
+                {k} · {Math.round(s.base * f)}px
+              </span>
+              <span style={{ fontSize: s.base * f, fontWeight: f >= 1.125 ? s.headWeight : 400 }}>{t}</span>
+            </div>
+          ))}
+        </div>
+      </Group>
+    </>
+  );
+}
+
+/* ---------- 4. Shape ---------- */
+
+function BreakpointsBox({ b }: { b: Builder }) {
+  const s = b.settings;
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [problem, setProblem] = useState("");
+  const commit = (next: Record<string, string>) => {
+    const vals = BREAKPOINT_NAMES.map((k) => Number(next[k] ?? s.breakpoints[k]));
+    const ok = vals.every((v, i) => Number.isInteger(v) && v >= 200 && v <= 4000 && (i === 0 || v > vals[i - 1]));
+    if (!ok) return setProblem("Each width must be a whole number from 200 to 4000, wider than the one before.");
+    setProblem("");
+    b.update({ breakpointPreset: "custom", breakpoints: Object.fromEntries(BREAKPOINT_NAMES.map((k, i) => [k, vals[i]])) as Breakpoints });
+  };
+  return (
+    <details className="group rounded-xl border border-border bg-surface">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-[13.5px] font-semibold">
+        <ChevronRight className="size-4 text-muted-foreground transition group-open:rotate-90" aria-hidden="true" />
+        <MonitorSmartphone className="size-4 text-muted-foreground" aria-hidden="true" />
+        Screen sizes for sm: md: lg:
+        <span className="ml-auto text-xs font-normal capitalize text-muted-foreground">{s.breakpointPreset}</span>
+      </summary>
+      <div className="flex flex-col gap-3 px-3 pb-3">
+        <Hint>
+          A class like <code>md:ui-btn-lg</code> switches on at the <b>md</b> width and wider. Match the framework you use, so components change at the same widths as your grid.
+        </Hint>
+        <Seg
+          label="Screen sizes"
+          full
+          value={s.breakpointPreset}
+          options={[["bootstrap", "Match Bootstrap"], ["tailwind", "Match Tailwind"], ["custom", "Custom"]]}
+          onChange={(p) => {
+            setDraft({});
+            setProblem("");
+            b.update(p === "custom" ? { breakpointPreset: "custom", breakpoints: s.breakpoints } : { breakpointPreset: p, breakpoints: { ...BREAKPOINTS[p] } });
+          }}
+        />
+        <div className="grid grid-cols-5 gap-1.5">
+          {BREAKPOINT_NAMES.map((k) => (
+            <label key={k} className="flex flex-col gap-1 font-mono text-xs font-semibold">
+              {k}
+              <input
+                inputMode="numeric"
+                aria-label={`${k} width in pixels`}
+                disabled={s.breakpointPreset !== "custom"}
+                value={draft[k] ?? String(s.breakpoints[k])}
+                onChange={(e) => {
+                  const next = { ...draft, [k]: e.target.value };
+                  setDraft(next);
+                  commit(next);
+                }}
+                className="h-8 w-full min-w-0 rounded-md border border-border bg-card px-1.5 text-[12.5px] font-normal disabled:text-muted-foreground"
+              />
+            </label>
+          ))}
+        </div>
+        {problem && (
+          <p role="alert" className="text-xs text-destructive">
+            {problem}
+          </p>
+        )}
+      </div>
+    </details>
+  );
+}
+
+export function ShapeStep({ b }: { b: Builder }) {
+  const s = b.settings;
+  const L = LOOKS[s.look];
+  const changed = s.radius !== L.radius || s.border !== L.border || s.shadow !== L.shadow || s.density !== L.density;
+  return (
+    <>
+      <StepHead title="Shape" text="Choose a look, then fine-tune it. Screen sizes are at the bottom." />
+      <Group title="Look" note={changed ? `based on ${L.label}, changed` : undefined}>
+        <div role="group" aria-label="Look" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {(Object.keys(LOOKS) as LookId[]).map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={s.look === id}
+              onClick={() => b.replace(withLook(s, id))}
+              className={cn("flex flex-col items-center gap-2 rounded-xl border px-2 py-3 text-xs font-semibold", s.look === id ? "border-primary bg-accent shadow-[0_0_0_1px_var(--primary)]" : "border-border bg-surface hover:border-primary/50")}
+            >
+              <span
+                className="h-5 w-14 bg-primary"
+                style={{ borderRadius: LOOKS[id].radius, border: LOOKS[id].border > 1 ? "2px solid #fff" : undefined, boxShadow: id === "bold" ? "3px 3px 0 #fff" : id === "soft" ? "0 6px 12px -4px var(--glow)" : undefined }}
+                aria-hidden="true"
+              />
+              {LOOKS[id].label}
+            </button>
+          ))}
+        </div>
+      </Group>
+      <Group title="Details">
+        <Sub label={`Corners · ${s.radius}px`}>
+          <input type="range" min={0} max={24} value={s.radius} onChange={(e) => b.update({ radius: Number(e.target.value) })} aria-label="Corner size in pixels" className="accent-primary" />
+        </Sub>
+        <Sub label="Borders">
+          <Seg label="Borders" full value={s.border} options={[[0, "None"], [1, "Thin"], [2, "Thick"], [3, "Heavy"]]} onChange={(border) => b.update({ border })} />
+        </Sub>
+        <Sub label="Shadows">
+          <Seg label="Shadows" full value={s.shadow} options={[["none", "None"], ["subtle", "Subtle"], ["raised", "Raised"], ["offset", "Offset"]]} onChange={(shadow) => b.update({ shadow })} />
+        </Sub>
+        <Sub label="Spacing">
+          <Seg label="Spacing" full value={s.density} options={[["compact", "Compact"], ["comfy", "Comfortable"], ["roomy", "Roomy"]]} onChange={(density) => b.update({ density })} />
+        </Sub>
+      </Group>
+      <Group title="Screen sizes">
+        <BreakpointsBox b={b} />
+      </Group>
+    </>
+  );
+}
+
+/* ---------- 5. States and motion ---------- */
+
+export function StatesStep({ b }: { b: Builder }) {
+  const s = b.settings;
+  return (
+    <>
+      <StepHead title="States and motion" text="How components react to the mouse, the keyboard and taps. The preview shows every state side by side." />
+      <Group title="Hover" note="how much darker on hover">
+        <Seg label="Hover" full value={s.hover} options={[["subtle", "Subtle"], ["medium", "Medium"], ["strong", "Strong"]]} onChange={(hover) => b.update({ hover })} />
+      </Group>
+      <Group title="Focus ring" note="shows for keyboard users only">
+        <Sub label="Width">
+          <Seg label="Ring width" value={s.ring.width} options={[[1, "1px"], [2, "2px"], [3, "3px"], [4, "4px"]]} onChange={(width) => b.update({ ring: { ...s.ring, width } })} />
+        </Sub>
+        <Sub label="Colour">
+          <Seg label="Ring colour" value={s.ring.color} options={[["brand", "Brand"], ["match", "Same as the button"], ["text", "Text colour"]]} onChange={(color) => b.update({ ring: { ...s.ring, color } })} />
+        </Sub>
+        <Sub label="Gap">
+          <Seg label="Ring gap" value={s.ring.gap} options={[[0, "None"], [2, "2px"], [4, "4px"]]} onChange={(gap) => b.update({ ring: { ...s.ring, gap } })} />
+        </Sub>
+      </Group>
+      <Group title="Pressed and disabled">
+        <Sub label="Pressed: buttons shrink a little">
+          <Seg label="Pressed" full value={s.press} options={[["none", "None"], ["slight", "Slight"], ["deep", "Deep"]]} onChange={(press) => b.update({ press })} />
+        </Sub>
+        <Sub label="Disabled: how faded">
+          <Seg label="Disabled" full value={s.disabled} options={[[40, "Very faded"], [55, "Faded"], [70, "A little"]]} onChange={(disabled) => b.update({ disabled })} />
+        </Sub>
+      </Group>
+      <Group title="Motion">
+        <Seg label="Motion" full value={s.motion} options={[["off", "Off"], ["subtle", "Subtle"], ["lively", "Lively"]]} onChange={(motion) => b.update({ motion })} />
+        <Hint>
+          {s.motion === "off" ? "Nothing moves. Colours still change on hover and focus." : s.motion === "subtle" ? "Quick fades and small movements. Good for most apps." : "Springy presses, and cards and messages that settle into place."} When the device asks for less motion, motion
+          always turns off.
+        </Hint>
+      </Group>
+    </>
+  );
+}
+
+/* ---------- 6. Get file ---------- */
+
+const LINK = `<link rel="stylesheet" href="{{ asset('css/ui.css') }}">`;
+
+export function GetFileStep({ b, goStep }: { b: Builder; goStep: (n: number) => void }) {
+  const s = b.settings;
+  const css = useMemo(() => uiCss(s), [s]);
+  const [unfold, setUnfold] = useState(false);
+  const [exporterId, setExporterId] = useState("tailwind4");
+  const exporter = getExporter(exporterId);
+  const otherCode = useMemo(() => exporter.build(buildTheme(toThemeInput(s))), [exporter, s]);
+  const rows: [string, React.ReactNode, number][] = [
+    [
+      "Colours",
+      <span key="c" className="flex flex-wrap items-center gap-1">
+        {UI_COLORS.map((c) => (
+          <span key={c} className="size-3.5 rounded ring-1 ring-white/20" style={{ background: s.colors[c] }} aria-hidden="true" />
+        ))}
+        <span className="ml-1 font-mono text-xs">{s.colors.primary}</span>
+      </span>,
+      1,
+    ],
+    ["Text", `${UI_FONTS[s.font].label}, ${s.base}px`, 2],
+    ["Shape", `${LOOKS[s.look].label}, ${s.radius}px corners`, 3],
+    ["Screens", `md ${s.breakpoints.md}px, lg ${s.breakpoints.lg}px`, 3],
+    ["States", `${s.hover} hover, ${s.ring.width}px ring, ${s.motion === "off" ? "no" : s.motion} motion`, 4],
+  ];
+  return (
+    <>
+      <StepHead title="Get your file" text="One file, one line to add. Your component code never changes when you update the theme." />
+      <Group title="Your theme">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-xl border border-border bg-surface p-3 text-[13px]">
+          {rows.map(([k, v, step]) => (
+            <div key={k} className="contents">
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="m-0 min-w-0">{v}</dd>
+              <button type="button" onClick={() => goStep(step)} className="text-xs text-primary underline underline-offset-2" aria-label={`Change ${k.toLowerCase()}`}>
+                Change
+              </button>
+            </div>
+          ))}
+        </dl>
+      </Group>
+      <Group title="Add it to your project" note="Bootstrap">
+        <ol className="flex flex-col gap-4">
+          <li className="flex flex-col gap-2">
+            <span className="text-sm font-medium">1. Save ui.css in public/css (Laravel), or next to your other CSS.</span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => downloadBlob(new Blob([css], { type: "text/css" }), "ui.css")}
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              >
+                <Download className="size-4" aria-hidden="true" /> Download ui.css
+              </button>
+              <CopyButton text={css} label="Copy the whole ui.css" className="h-9 px-3" />
+            </div>
+          </li>
+          <li className="flex flex-col gap-2">
+            <span className="text-sm font-medium">2. Add one line after Bootstrap, in your layout.</span>
+            <div className="flex items-center gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1.5">
+              <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[12.5px] text-zinc-300">{LINK}</code>
+              <CopyButton text={LINK} label="Copy the ui.css line" />
+            </div>
+          </li>
+          <li className="flex flex-col gap-2">
+            <span className="text-sm font-medium">3. Copy components. The library shows every one in this theme.</span>
+            <Link
+              href="/components"
+              onClick={() => {
+                try {
+                  const prefs = JSON.parse(localStorage.getItem(LIBRARY_PREFS_KEY) ?? "{}");
+                  localStorage.setItem(LIBRARY_PREFS_KEY, JSON.stringify({ ...prefs, theme: `ui-${b.id}` }));
+                } catch {
+                  /* storage blocked: the library opens in its default look */
+                }
+              }}
+              className="inline-flex h-9 w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-sm font-medium hover:border-primary/60"
+            >
+              Open the component library in this theme
+            </Link>
+          </li>
+        </ol>
+        <Hint>
+          <b>To change it later:</b> on the first step choose <b>Open my ui.css</b> and pick the file. Your settings are saved inside it. Then replace the file.
+        </Hint>
+      </Group>
+      <Group title="Inside the file" note={`${(css.length / 1024).toFixed(0)} KB`}>
+        <div className={cn("relative", !unfold && "max-h-64 overflow-hidden")}>
+          <CodeBox title="ui.css" code={css} copyLabel="Copy ui.css" />
+          {!unfold && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-card to-transparent" />}
+        </div>
+        <button type="button" onClick={() => setUnfold((u) => !u)} className="text-xs text-primary underline underline-offset-2">
+          {unfold ? "Show less" : "Show the whole file"}
+        </button>
+      </Group>
+      <Group title="Other frameworks">
+        <details className="group rounded-xl border border-border bg-surface">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-[13.5px] font-medium">
+            <ChevronRight className="size-4 text-muted-foreground transition group-open:rotate-90" aria-hidden="true" />
+            Your colours, greys, corners and font for Tailwind, shadcn/ui, Flutter, SwiftUI…
+          </summary>
+          <div className="flex flex-col gap-3 px-3 pb-3">
+            <select className={selectCls} value={exporterId} onChange={(e) => setExporterId(e.target.value)} aria-label="Framework">
+              {EXPORTERS.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.label}
+                </option>
+              ))}
+            </select>
+            <Hint>
+              <b>Where:</b> {exporter.where}
+            </Hint>
+            <CodeBox title={`${exporter.file} · ${exporter.language}`} code={otherCode} copyLabel={`Copy the ${exporter.label} code`} maxHeight={360} />
+          </div>
+        </details>
+      </Group>
+    </>
+  );
+}

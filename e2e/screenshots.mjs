@@ -59,9 +59,9 @@ await page.getByRole("heading", { name: /^Done\./ }).waitFor({ timeout: 30000 })
 await page.waitForTimeout(400);
 await shot("04-result", true);
 
-await page.goto(base + "/theme-studio");
+await page.goto(base + "/theme-builder");
 await page.waitForTimeout(500);
-await shot("05-theme-studio", true);
+await shot("05-theme-builder", true);
 
 await page.goto(base + "/icon-refactor");
 await page.getByRole("button", { name: /Try a sample logo/ }).click();

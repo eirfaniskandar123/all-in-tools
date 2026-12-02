@@ -8,8 +8,8 @@ PurpleTab is a statically built Next.js app. There is no server code: every tool
 | --- | --- |
 | `/` | Home: drop zone ("What do you want to do?"), searchable tool library with category tabs |
 | `/[tool]` | Every standard image tool, generated from the registry at build time (`generateStaticParams`, `dynamicParams = false`) |
-| `/icon-refactor`, `/theme-studio`, `/image-to-base64`, `/pixel-profile-maker`, `/image-to-pdf`, `/blur-image`, `/remove-background`, `/color-palette`, `/social-media-sizes` | Tools with their own screens (`kind: "custom"` in the registry) |
-| `/components`, `/components/[id]` | Component library: the Theme Studio kit's Blade components, with live previews, code and options (static pages) |
+| `/icon-refactor`, `/theme-builder`, `/image-to-base64`, `/pixel-profile-maker`, `/image-to-pdf`, `/blur-image`, `/remove-background`, `/color-palette`, `/social-media-sizes` | Tools with their own screens (`kind: "custom"` in the registry) |
+| `/components`, `/components/[id]` | Component library: 46 components (Blade `<x-pt.*>` and HTML) on the `ui-` layer, with live previews, code and options (static pages). `/ui.css` is the default theme file. See [UI_CSS.md](UI_CSS.md) |
 | `/about`, `/contact`, `/privacy`, `/terms` | About, contact and legal pages |
 | `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/og/[slug]` | Search, the installable-app manifest, and 1200 × 630 share images (one per tool, built at deploy time with `next/og`) |
 | `/offline` | Shown by the service worker when a page that was never opened can't load offline |
@@ -72,7 +72,7 @@ Before processing, `exifr` reads only privacy-relevant blocks (EXIF, GPS, XMP, I
 | Image to PDF | `ImageToPdf.tsx` | `src/lib/pdf/layout.ts` (page size, orientation, margins); PDFs are written with pdf-lib, loaded on demand |
 | Blur & pixelate | `BlurTool.tsx` | `src/lib/image/obscure.ts` (scale down and up, no canvas `filter`, so it works in every browser) |
 | Remove background | `RemoveBgTool.tsx` | `src/lib/image/background.ts` (border colour detection, flood fill with tolerance, soft edges, de-tinting) |
-| Color palette | `PaletteTool.tsx` | `src/lib/image/palette.ts` (k-means in OKLab, CSS/Tailwind/SCSS/JSON export). "Use in Theme Studio" passes the colour with `setThemeSeed` |
+| Color palette | `PaletteTool.tsx` | `src/lib/image/palette.ts` (k-means in OKLab, CSS/Tailwind/SCSS/JSON export). "Use in Theme Builder" passes the colour with `setThemeSeed` |
 | Social media sizes | `SocialSizesTool.tsx` | `src/lib/image/social.ts` (presets, cover and contain maths) |
 
 One-image tools share `useSingleImage`, `ImageIntake`, `FileBar` and `ContinueWith` from `SingleImage.tsx`. Add watermark and HEIC to JPG use the standard shell; the watermark is a pipeline step (`drawWatermark`) that also draws the live preview.
@@ -85,9 +85,9 @@ One-image tools share `useSingleImage`, `ImageIntake`, `FileBar` and `ContinueWi
 
 `src/app/manifest.ts` and `public/icons/` make the site installable. `public/sw.js` (registered by `InstallApp` in the footer, production only) caches PurpleTab's own pages network-first and `/_next/static` files cache-first. It ignores other origins (ads, analytics) and never sees user images, which are never fetched. `/sw.js` is served with `no-cache` so updates arrive straight away. Recently used tools are kept in localStorage (`src/lib/store/recent.ts`).
 
-## Theme Studio
+## Theme Builder
 
-See [THEME_STUDIO.md](THEME_STUDIO.md). The colour maths (`src/lib/theme-studio/palette.ts`), the 12 exporters (`exporters.ts`) and the Bootstrap kit (`kit/`: template reader, theme CSS/SCSS, readability, Blade components, install guide, kit files) are plain TypeScript with no React, unit tested in Node. The screens are in `src/components/theme-studio/` and share state through `StudioContext` (`studio.ts`). The preview is a script-free sandboxed iframe that loads Bootstrap and fonts from `public/vendor`.
+See [THEME_BUILDER.md](THEME_BUILDER.md) and [UI_CSS.md](UI_CSS.md). The `ui.css` generator, colour scales, components and builder logic (`src/lib/ui-theme/`) are plain TypeScript with no React, unit tested in Node. `src/lib/theme-studio/` keeps the older palette and the 12 exporters (Other frameworks) and the Bootstrap template reader. Previews are script-free sandboxed iframes (`src/components/ui-library/BootstrapFrame.tsx`) that load Bootstrap and fonts from `public/vendor`.
 
 ## Styling
 
@@ -95,5 +95,5 @@ See [THEME_STUDIO.md](THEME_STUDIO.md). The colour maths (`src/lib/theme-studio/
 
 ## Tests
 
-- **Vitest** (`src/**/*.test.ts`): geometry, palette and contrast, theme import, all 12 exporters, the Theme Studio kit (template reader, theme CSS, a real Sass compile with Bootstrap, components, JSON import), registry rules.
-- **Playwright** (`e2e/`): home and search, mega menu (hover and keyboard), phone menu, headers and AdSense tags, legal pages, every live tool's main flow including ZIP downloads, "Continue with", metadata removal, Theme Studio (live preview, template upload, kit ZIP, import/save, fonts, components, other exports), Icon Refactor end to end. No console or CSP errors are allowed.
+- **Vitest** (`src/**/*.test.ts`): geometry, palette and contrast, theme import, all 12 exporters, the template reader, ui.css (scoped selectors, valid CSS, settings round trip, readable shades), the components (every class exists, every tag and icon exists), Theme Builder's file reading, registry rules.
+- **Playwright** (`e2e/`): home and search, mega menu (hover and keyboard), phone menu, headers and AdSense tags, legal pages, every live tool's main flow including ZIP downloads, "Continue with", metadata removal, ui.css on a real Bootstrap page (nothing Bootstrap styles changes), the component library (search, code, themes, Open my ui.css, playground), Theme Builder (preview, md: sizes, states, download, imports, library link, phone), Icon Refactor end to end. No console or CSP errors are allowed.

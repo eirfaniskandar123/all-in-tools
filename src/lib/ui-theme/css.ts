@@ -51,6 +51,11 @@ const NEUTRALS: Record<Exclude<NeutralId, "brand">, { light: Mode; dark: Mode }>
   },
 };
 
+/** The theme's light and dark backgrounds, text and borders. */
+export function themeSurfaces(s: UiSettings): { light: Mode; dark: Mode } {
+  return neutrals(s, buildScale(s.colors.primary).shades);
+}
+
 function neutrals(s: UiSettings, p: Scale["shades"]): { light: Mode; dark: Mode } {
   if (s.neutral !== "brand") return NEUTRALS[s.neutral];
   return {

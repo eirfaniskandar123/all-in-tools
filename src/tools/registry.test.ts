@@ -64,7 +64,7 @@ describe("tool registry", () => {
         "rotate-image",
         "remove-metadata",
         "icon-refactor",
-        "theme-studio",
+        "theme-builder",
         "image-to-base64",
         "heic-to-jpg",
         "image-to-pdf",
