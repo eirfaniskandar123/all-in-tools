@@ -94,8 +94,8 @@ ${HEAD}
                 onclick="const d = document.documentElement; d.dataset.bsTheme = d.dataset.bsTheme === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', d.dataset.bsTheme)" />
         </x-slot:actions>
     </x-pt.navbar>
-    <main class="container py-4">
-        <x-pt.flash class="mb-3" />
+    <main class="ui-main">
+        <x-pt.flash />
         {{ $slot }}
     </main>
     ${BS_JS}

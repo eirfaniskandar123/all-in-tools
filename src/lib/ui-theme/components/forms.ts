@@ -333,7 +333,7 @@ export const CHECKBOX: UiComponent = {
 
 ${CHECKED_PHP}
 
-<div class="d-grid gap-1">
+<div class="ui-stack-xs">
     <label class="ui-check">
         <input type="checkbox" id="{{ $id }}" name="{{ $name }}" value="{{ $value }}" @checked($isChecked)
             @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif
@@ -422,7 +422,7 @@ export const RADIO: UiComponent = {
     @if ($label)
         <legend class="ui-label">{{ $label }}</legend>
     @endif
-    <div @class(['d-flex flex-wrap gap-3' => $inline, 'd-grid gap-2' => ! $inline])>
+    <div @class(['ui-row-lg' => $inline, 'ui-stack' => ! $inline])>
         @foreach ($options as $optionValue => $text)
             <label class="ui-check">
                 <input type="radio" name="{{ $name }}" value="{{ $optionValue }}" @checked((string) $optionValue === $chosen) @class(['is-invalid' => $message])>

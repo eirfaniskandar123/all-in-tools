@@ -101,7 +101,7 @@ export const RANGE: UiComponent = {
 
 <div class="ui-field">
     @if ($label)
-        <label for="{{ $id }}" class="ui-label d-flex justify-content-between">
+        <label for="{{ $id }}" class="ui-label ui-spread">
             {{ $label }} <output id="{{ $id }}-value" for="{{ $id }}">{{ $current }}</output>
         </label>
     @endif
@@ -149,7 +149,7 @@ export const SEARCH: UiComponent = {
             <input type="hidden" name="{{ $key }}" value="{{ $val }}">
         @endif
     @endforeach
-    <label for="{{ $name }}" class="visually-hidden">{{ $placeholder }}</label>
+    <label for="{{ $name }}" class="ui-sr-only">{{ $placeholder }}</label>
     <div class="ui-search-field">
         <x-pt.icon name="search" />
         <input type="search" id="{{ $name }}" name="{{ $name }}" value="{{ request($name) }}" placeholder="{{ $placeholder }}" class="ui-input">

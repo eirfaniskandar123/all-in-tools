@@ -174,6 +174,10 @@ function settingVars(s: UiSettings): string[] {
   const M = MOTION[s.motion];
   const stack = UI_FONTS[s.font].stack;
   return [
+    "/* Pictures for checkboxes and dropdowns (Tailwind: bg-(image:--ui-check-image)) */",
+    `--ui-check-image: ${images(s).check};`,
+    `--ui-dash-image: ${images(s).dash};`,
+    `--ui-chevron-image: ${images(s).chevron};`,
     "/* Text */",
     stack && `--ui-font: ${stack};`,
     `--ui-text-base: ${rem(s.base)};`,
@@ -280,11 +284,18 @@ function buttons(s: UiSettings): string[] {
   ];
 }
 
-function others(s: UiSettings): string[] {
+/** The tick, dash and select arrow, drawn in the right colours for the theme. */
+function images(s: UiSettings) {
   const ink = inkOn(s.colors.primary);
-  const check = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='${ink}' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='m3.5 8.5 3 3 6-7'/></svg>`);
-  const dash = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='${ink}' stroke-linecap='round' stroke-width='2.5' d='M4 8h8'/></svg>`);
-  const chevron = svgUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='#71717a' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='m4 6 4 4 4-4'/></svg>");
+  return {
+    check: svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='${ink}' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='m3.5 8.5 3 3 6-7'/></svg>`),
+    dash: svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='${ink}' stroke-linecap='round' stroke-width='2.5' d='M4 8h8'/></svg>`),
+    chevron: svgUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='#71717a' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='m4 6 4 4 4-4'/></svg>"),
+  };
+}
+
+function others(s: UiSettings): string[] {
+  const { check, dash, chevron } = images(s);
   return [
     heading("Card", '<div class="ui-card">, with ui-card-title and ui-card-text. Make it a link with ui-card-link.'),
     rule(".ui-card", [
@@ -475,6 +486,31 @@ function others(s: UiSettings): string[] {
       "animation: ui-spin .7s linear infinite;",
     ]),
     rule(".ui-spinner-lg", ["width: 2rem;", "height: 2rem;", "border-width: .2rem;"]),
+  ];
+}
+
+/**
+ * Layout helpers the Blade components use instead of Bootstrap utilities, so the same x-pt files
+ * work in Bootstrap and Tailwind projects.
+ */
+function helpers(): string[] {
+  return [
+    heading("Layout helpers", "Used inside the x-pt Blade components, so they work with or without Bootstrap."),
+    rule(".ui-sr-only", ["position: absolute;", "width: 1px;", "height: 1px;", "padding: 0;", "margin: -1px;", "overflow: hidden;", "clip: rect(0, 0, 0, 0);", "white-space: nowrap;", "border: 0;"]),
+    rule(".ui-stack", ["display: grid;", "gap: .5rem;"]),
+    rule(".ui-stack-xs", ["display: grid;", "gap: .25rem;"]),
+    rule(".ui-stack-lg", ["display: grid;", "gap: 1rem;"]),
+    rule(".ui-row", ["display: flex;", "flex-wrap: wrap;", "align-items: center;", "gap: .5rem;"]),
+    rule(".ui-row-lg", ["display: flex;", "flex-wrap: wrap;", "gap: 1rem;"]),
+    rule(".ui-spread", ["display: flex;", "justify-content: space-between;", "align-items: baseline;", "gap: .5rem;"]),
+    rule(".ui-pager", ["display: flex;", "flex-wrap: wrap;", "align-items: center;", "justify-content: space-between;", "gap: .5rem;"]),
+    rule(".ui-push", ["margin-left: auto;"]),
+    rule(".ui-grow", ["flex: 1 1 0%;", "min-width: 0;"]),
+    rule(".ui-fixed", ["flex-shrink: 0;"]),
+    rule(".ui-fill", ["height: 100%;"]),
+    rule(".ui-flush", ["margin: 0;"]),
+    rule(".ui-main", ["box-sizing: border-box;", "display: grid;", "gap: 1rem;", "width: 100%;", "max-width: 80rem;", "margin: 0 auto;", "padding: 1.5rem 1rem;"]),
+    rule(".ui-page-label", ["display: none;"]),
   ];
 }
 
@@ -780,7 +816,7 @@ function more(): string[] {
     rule(".ui-empty", ["display: flex;", "flex-direction: column;", "align-items: center;", "gap: .5rem;", "padding: 3rem 1rem;", "text-align: center;", "color: var(--ui-text);", `border: ${line} dashed var(--ui-border-strong);`, "border-radius: var(--ui-radius-card);"]),
     rule(".ui-empty-icon", ["display: grid;", "place-items: center;", "width: 3rem;", "height: 3rem;", "margin-bottom: .25rem;", "color: var(--ui-muted);", "background-color: var(--ui-surface);", "border-radius: 50%;"]),
     rule(".ui-empty-icon > svg", ["width: 1.5rem;", "height: 1.5rem;"]),
-    rule(".ui-empty-title", ["margin: 0;", "font-size: 1.0625em;", "font-weight: 600;"]),
+    rule(".ui-empty-title", ["margin: 0;", "font-size: 1.0625em;", "font-weight: 600;", "line-height: 1.2;"]),
     rule(".ui-empty-text", ["max-width: 38ch;", "margin: 0 0 .5rem;", "color: var(--ui-muted);"]),
 
     heading("Avatar", "A picture or initials: <span class=\"ui-avatar\">AR</span> or <img class=\"ui-avatar\" …>."),
@@ -894,8 +930,8 @@ function responsive(s: UiSettings): string[] {
       rule(`${p}-block`, ["display: flex;", "width: 100%;"]),
       rule(`${p}-auto`, ["display: inline-flex;", "width: auto;"]),
     ];
-    // Details lists put the label next to the value from the sm width up.
-    if (bp === "sm") rules.push(rule(".ui-details-row", ["grid-template-columns: minmax(8rem, 1fr) 2fr;"]));
+    // Details lists put the label next to the value from the sm width up; page links show their words.
+    if (bp === "sm") rules.push(rule(".ui-details-row", ["grid-template-columns: minmax(8rem, 1fr) 2fr;"]), rule(".ui-page-label", ["display: inline;"]));
     out.push(`@media (min-width: ${s.breakpoints[bp]}px) {\n${indent(rules.join("\n"))}\n}`);
   }
   return out;
@@ -923,10 +959,14 @@ const TW_DARK = `${DARK},\n.dark`;
  * (`inline`), so dark sections and a new ui.css change them too.
  */
 function tailwindTheme(s: UiSettings): string[] {
-  const colors = UI_COLORS.flatMap((c) => [
+  const colors = UI_COLORS.flatMap((c) => {
+    const shades = buildScale(s.colors[c]).shades;
+    return [
     `--color-ui-${c}: var(--ui-${c});`,
     ...SHADES.map((sh) => `--color-ui-${c}-${sh}: var(--ui-${c}-${sh});`),
     `--color-ui-on-${c}: var(--ui-${c}-on);`,
+    // Readable text on each shade, picked for this theme: text-ui-on-primary-700.
+    ...SHADES.map((sh) => `--color-ui-on-${c}-${sh}: ${inkOn(shades[sh])};`),
     `--color-ui-${c}-text: var(--ui-${c}-text);`,
     `--color-ui-${c}-hover: color-mix(in srgb, var(--ui-${c}) var(--ui-hover-mix), #000);`,
     `--color-ui-${c}-soft: color-mix(in srgb, var(--ui-${c}) var(--ui-soft), transparent);`,
@@ -935,7 +975,8 @@ function tailwindTheme(s: UiSettings): string[] {
     `--color-ui-${c}-tint: color-mix(in srgb, var(--ui-${c}) 9%, transparent);`,
     `--color-ui-${c}-wash: color-mix(in srgb, var(--ui-${c}) 9%, var(--ui-bg));`,
     `--color-ui-${c}-edge: color-mix(in srgb, var(--ui-${c}) 30%, transparent);`,
-  ]);
+    ];
+  });
   const tokens = [
     "/* Colours: bg-ui-primary, bg-ui-primary-700, text-ui-on-primary, hover:bg-ui-primary-hover, bg-ui-primary-soft … */",
     ...colors,
@@ -993,6 +1034,7 @@ function tailwindTheme(s: UiSettings): string[] {
     "@utility border-ui-min {\n  border-style: solid;\n  border-width: max(1px, var(--ui-bw));\n}",
     "@utility opacity-ui-disabled {\n  opacity: var(--ui-disabled);\n}",
     "@utility animate-ui-enter {\n  animation: ui-enter var(--ui-slow) var(--ui-ease) both;\n}",
+    "@utility animate-ui-pulse {\n  animation: ui-pulse 1.6s ease-in-out infinite;\n}",
   );
   return out;
 }
@@ -1037,7 +1079,7 @@ export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string
     if (s.dark === "device") parts.push(`@media (prefers-color-scheme: dark) {\n${indent(rule(DEVICE_DARK, modeVars(s, N.dark, "dark", scales)))}\n}`);
   }
   parts.push(heading("Text, shape, states and motion"), rule(":root", settingVars(s)));
-  const components = [...buttons(s), ...others(s), ...more(), ...tones(s), ...lookRules(s), ...responsive(s)];
+  const components = [...buttons(s), ...others(s), ...more(), ...helpers(), ...tones(s), ...lookRules(s), ...responsive(s)];
   if (tw) {
     parts.push(...tailwindTheme(s));
     // In a layer, so Tailwind utilities on the same element still win (rounded-none on a ui-btn works).
