@@ -49,6 +49,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  async redirects() {
+    return [
+      // ui.css files link to /theme-builder. Until Theme Builder is built (phase C), send people to Theme Studio.
+      { source: "/theme-builder", destination: "/theme-studio", permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
