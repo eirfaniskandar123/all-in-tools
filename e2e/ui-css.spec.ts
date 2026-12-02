@@ -52,6 +52,8 @@ test("serves the default ui.css as CSS", async ({ request }) => {
   const css = await res.text();
   expect(css).toContain("--ui-primary: #4f46e5;");
   expect(css).toContain(".md\\:ui-btn-lg {");
+  // The links in the file's header work.
+  for (const path of ["/components", "/theme-builder"]) expect((await request.get(path)).status()).toBe(200);
 });
 
 test("adding ui.css changes nothing on an existing Bootstrap page, in light and dark", async ({ page, baseURL }) => {

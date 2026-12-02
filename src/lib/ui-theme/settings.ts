@@ -123,7 +123,10 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object"
 /** A theme name that is safe inside a CSS comment: one line, no comment end, at most 60 characters. */
 export function cleanName(v: unknown): string {
   if (typeof v !== "string") return "My theme";
-  const s = v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\*\//g, "").replace(/\s+/g, " ").trim().slice(0, 60).trim();
+  let s = v.replace(/[\u0000-\u001f\u007f]+/g, " ");
+  // Repeat: removing one "*/" can join "*" and "/" around it into a new one ("**//").
+  while (s.includes("*/")) s = s.replace(/\*\//g, "");
+  s = s.replace(/\s+/g, " ").trim().slice(0, 60).trim();
   return s || "My theme";
 }
 

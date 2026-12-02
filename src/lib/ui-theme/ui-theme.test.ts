@@ -129,6 +129,14 @@ describe("settings", () => {
     expect(css.split("*/")[0]).toContain("@settings");
     expect(readSettings(css)!.name).toBe("x body { display: none } /*");
   });
+  it.each(["**//", "x **// body { display: none } /*", "a ***/// b", "*/*/ body{color:red}"])("name %j can't close the header comment either", (name) => {
+    const css = uiCss({ ...DEFAULT_UI, name });
+    const selectors: string[] = [];
+    postcss.parse(css).walkRules((r) => void selectors.push(r.selector));
+    expect(selectors.filter((sel) => /(^|[\s,])body\b/.test(sel))).toEqual([]);
+    expect(css.indexOf("*/")).toBeGreaterThan(css.indexOf("@settings"));
+    expect(readSettings(css)!.name).not.toContain("*/");
+  });
   it("slashes in the name are escaped in the header and come back", () => {
     const s = { ...DEFAULT_UI, name: "Shop / admin" };
     expect(settingsLine(cleanSettings(s))).toContain("Shop \\/ admin");
