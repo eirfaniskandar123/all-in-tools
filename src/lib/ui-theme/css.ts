@@ -120,6 +120,11 @@ export function readSettings(css: string): UiSettings | null {
   }
 }
 
+/** Which kind of ui.css a file is, from its header. */
+export function readFlavour(css: string): Flavour {
+  return /^\/\*! ui\.css \(Tailwind v4\)/.test(css.trimStart()) ? "tailwind" : "bootstrap";
+}
+
 /** The Google Fonts address for the theme's font, or null when it loads nothing. */
 export function fontImport(s: UiSettings): string | null {
   const f = UI_FONTS[s.font];
@@ -907,9 +912,95 @@ const KEYFRAMES = [
   )}\n}`,
 ];
 
-/** The whole ui.css. */
-export function uiCss(input: UiSettings): string {
+export type Flavour = "bootstrap" | "tailwind";
+
+/** Tailwind also switches dark mode with a .dark class. */
+const TW_DARK = `${DARK},\n.dark`;
+
+/**
+ * Tailwind v4 tokens. Everything starts with ui-, so a project's own `primary`, `background` …
+ * (shadcn/ui and others define them) are never replaced. They read the --ui-* variables
+ * (`inline`), so dark sections and a new ui.css change them too.
+ */
+function tailwindTheme(s: UiSettings): string[] {
+  const colors = UI_COLORS.flatMap((c) => [
+    `--color-ui-${c}: var(--ui-${c});`,
+    ...SHADES.map((sh) => `--color-ui-${c}-${sh}: var(--ui-${c}-${sh});`),
+    `--color-ui-on-${c}: var(--ui-${c}-on);`,
+    `--color-ui-${c}-text: var(--ui-${c}-text);`,
+    `--color-ui-${c}-hover: color-mix(in srgb, var(--ui-${c}) var(--ui-hover-mix), #000);`,
+    `--color-ui-${c}-soft: color-mix(in srgb, var(--ui-${c}) var(--ui-soft), transparent);`,
+    `--color-ui-${c}-soft-hover: color-mix(in srgb, var(--ui-${c}) var(--ui-soft-hover), transparent);`,
+    `--color-ui-${c}-line: color-mix(in srgb, var(--ui-${c}) 55%, var(--ui-border));`,
+    `--color-ui-${c}-tint: color-mix(in srgb, var(--ui-${c}) 9%, transparent);`,
+    `--color-ui-${c}-wash: color-mix(in srgb, var(--ui-${c}) 9%, var(--ui-bg));`,
+    `--color-ui-${c}-edge: color-mix(in srgb, var(--ui-${c}) 30%, transparent);`,
+  ]);
+  const tokens = [
+    "/* Colours: bg-ui-primary, bg-ui-primary-700, text-ui-on-primary, hover:bg-ui-primary-hover, bg-ui-primary-soft … */",
+    ...colors,
+    "/* Backgrounds and text: bg-ui-bg, bg-ui-surface, text-ui-text, text-ui-muted, border-ui-border … */",
+    "--color-ui-bg: var(--ui-bg);",
+    "--color-ui-surface: var(--ui-surface);",
+    "--color-ui-text: var(--ui-text);",
+    "--color-ui-muted: var(--ui-muted);",
+    "--color-ui-border: var(--ui-border);",
+    "--color-ui-border-strong: var(--ui-border-strong);",
+    "--color-ui-field: var(--ui-field);",
+    "--color-ui-hover: color-mix(in srgb, var(--ui-text) 8%, transparent);",
+    "/* Shape: rounded-ui, rounded-ui-card, shadow-ui, h-ui-md, px-ui-pad-md, p-ui-card … */",
+    "--radius-ui: var(--ui-radius);",
+    "--radius-ui-card: var(--ui-radius-card);",
+    "--radius-ui-badge: var(--ui-radius-badge);",
+    "--shadow-ui-sm: var(--ui-shadow-sm);",
+    "--shadow-ui: var(--ui-shadow);",
+    "--shadow-ui-raised: var(--ui-shadow-raised);",
+    "--spacing-ui-sm: var(--ui-h-sm);",
+    "--spacing-ui-md: var(--ui-h-md);",
+    "--spacing-ui-lg: var(--ui-h-lg);",
+    "--spacing-ui-pad-sm: calc(var(--ui-h-sm) * .38);",
+    "--spacing-ui-pad-md: calc(var(--ui-h-md) * .42);",
+    "--spacing-ui-pad-lg: calc(var(--ui-h-lg) * .46);",
+    "--spacing-ui-card: calc(1.25rem * var(--ui-space));",
+    "--spacing-ui-gap: calc(.75rem * var(--ui-space));",
+    "/* Text: font-ui, font-ui-head, text-ui-sm / -md / -lg / -base, tracking-ui */",
+    "--font-ui: var(--ui-font, inherit);",
+    "--font-weight-ui-head: var(--ui-head-weight);",
+    "--text-ui-sm: var(--ui-fs-sm);",
+    "--text-ui-md: var(--ui-fs-md);",
+    "--text-ui-lg: var(--ui-fs-lg);",
+    "--text-ui-base: var(--ui-text-base);",
+    "--tracking-ui: var(--ui-tracking);",
+    "--ease-ui: var(--ui-ease);",
+  ];
+  const out = [heading("Tailwind tokens", "Utilities for your theme. Use them in your own markup too."), `@theme inline {\n${tokens.map((l) => `  ${l}`).join("\n")}\n}`];
+  if (s.breakpointPreset !== "tailwind") {
+    const bp = s.breakpoints;
+    const names: [string, number][] = [["sm", bp.sm], ["md", bp.md], ["lg", bp.lg], ["xl", bp.xl], ["2xl", bp.xxl]];
+    out.push(
+      heading("Screen sizes", "Your theme uses other widths than Tailwind's, so sm: md: lg: xl: 2xl: change across your", "project to match. Choose \"Match Tailwind\" in Theme Builder to leave Tailwind's own."),
+      `@theme {\n${names.map(([k, v]) => `  --breakpoint-${k}: ${rem(v)};  /* ${v}px */`).join("\n")}\n}`,
+    );
+  }
+  out.push(
+    heading("Helpers", "What tokens can't say: focus-visible:ring-ui, active:press-ui, transition-ui, border-ui …"),
+    "@utility ring-ui {\n  box-shadow: 0 0 0 var(--ui-ring-gap) var(--ui-bg), 0 0 0 calc(var(--ui-ring-gap) + var(--ui-ring-width)) color-mix(in srgb, var(--ui-ring-color) 60%, transparent);\n}",
+    "@utility ring-ui-field {\n  box-shadow: 0 0 0 calc(var(--ui-ring-width) + 1px) color-mix(in srgb, var(--ui-primary) 28%, transparent);\n}",
+    "@utility ring-ui-danger {\n  box-shadow: 0 0 0 calc(var(--ui-ring-width) + 1px) color-mix(in srgb, var(--ui-danger) 28%, transparent);\n}",
+    "@utility press-ui {\n  transform: scale(var(--ui-press));\n}",
+    "@utility transition-ui {\n  transition-property: color, background-color, border-color, box-shadow, transform, opacity;\n  transition-duration: var(--ui-fast);\n  transition-timing-function: var(--ui-ease);\n}",
+    "@utility border-ui {\n  border-style: solid;\n  border-width: var(--ui-bw);\n}",
+    "@utility border-ui-min {\n  border-style: solid;\n  border-width: max(1px, var(--ui-bw));\n}",
+    "@utility opacity-ui-disabled {\n  opacity: var(--ui-disabled);\n}",
+    "@utility animate-ui-enter {\n  animation: ui-enter var(--ui-slow) var(--ui-ease) both;\n}",
+  );
+  return out;
+}
+
+/** The whole ui.css, for Bootstrap (the default) or Tailwind v4. */
+export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string {
   const s = cleanSettings(input);
+  const tw = flavour === "tailwind";
   const scales = Object.fromEntries(UI_COLORS.map((c) => [c, buildScale(s.colors[c])])) as Record<UiColor, Scale>;
   const N = neutrals(s, scales.primary.shades);
   const font = fontImport(s);
@@ -918,27 +1009,41 @@ export function uiCss(input: UiSettings): string {
       ? "Dark mode is left out: components stay light."
       : s.dark === "device"
         ? 'Dark inside data-bs-theme="dark", and when the device is set to dark (unless data-bs-theme="light").'
-        : 'Dark inside data-bs-theme="dark" or data-theme="dark", the same switch Bootstrap uses.';
+        : tw
+          ? 'Dark inside class="dark", data-theme="dark" or data-bs-theme="dark".'
+          : 'Dark inside data-bs-theme="dark" or data-theme="dark", the same switch Bootstrap uses.';
   const parts: string[] = [
     [
-      `/*! ui.css · ${s.name} · made with PurpleTab Theme Builder`,
-      ` *  Only --ui-* variables and ui- classes, so it never changes your existing styles.`,
+      `/*! ui.css${tw ? " (Tailwind v4)" : ""} · ${s.name} · made with PurpleTab Theme Builder`,
+      ` *  Only --ui-* variables and ui- ${tw ? "tokens and classes" : "classes"}, so it never changes your existing styles.`,
+      tw ? ' *  Add it after Tailwind in resources/css/app.css: @import "tailwindcss"; @import "./ui.css";' : "",
+      tw && font ? ` *  Your font: put @import url("${font}"); before @import "tailwindcss".` : "",
       ` *  Components to copy: ${SITE_URL}/components`,
       ` *  To change this theme, open ${SITE_URL}/theme-builder, choose "Open my ui.css" and drop this file in.`,
       ` *  @settings ${settingsLine(s)}`,
       " */",
-    ].join("\n"),
-    font ? `@import url("${font}");` : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    // In Tailwind the font goes before @import "tailwindcss" (see above): an @import here would come after Tailwind's CSS and be ignored.
+    font && !tw ? `@import url("${font}");` : "",
     heading("Colours", "Each colour has shades 50 to 950. -on is the text colour on the solid colour."),
     rule(":root", colorVars(s, scales)),
     heading("Light and dark", darkNote),
     rule(LIGHT, modeVars(s, N.light, "light", scales)),
   ];
   if (s.dark !== "off") {
-    parts.push(rule(DARK, modeVars(s, N.dark, "dark", scales)));
+    parts.push(rule(tw ? TW_DARK : DARK, modeVars(s, N.dark, "dark", scales)));
     if (s.dark === "device") parts.push(`@media (prefers-color-scheme: dark) {\n${indent(rule(DEVICE_DARK, modeVars(s, N.dark, "dark", scales)))}\n}`);
   }
-  parts.push(heading("Text, shape, states and motion"), rule(":root", settingVars(s)), ...buttons(s), ...others(s), ...more(), ...tones(s), ...lookRules(s), ...responsive(s), ...KEYFRAMES);
+  parts.push(heading("Text, shape, states and motion"), rule(":root", settingVars(s)));
+  const components = [...buttons(s), ...others(s), ...more(), ...tones(s), ...lookRules(s), ...responsive(s)];
+  if (tw) {
+    parts.push(...tailwindTheme(s));
+    // In a layer, so Tailwind utilities on the same element still win (rounded-none on a ui-btn works).
+    parts.push(heading("ui- components", "The same classes as the Bootstrap file, for x-pt Blade components."), `@layer components {\n${indent(components.join("\n\n"))}\n}`);
+  } else parts.push(...components);
+  parts.push(...KEYFRAMES);
   return `${parts.filter(Boolean).join("\n\n")}\n`;
 }
 
