@@ -17,17 +17,22 @@ writeFileSync(out("bootstrap", "bootstrap.min.css"), bs);
 copyFileSync(nm("bootstrap", "LICENSE"), out("bootstrap", "LICENSE.txt"));
 const { version } = JSON.parse(readFileSync(nm("bootstrap", "package.json"), "utf8"));
 
+// [package id, family, weight range]. Every font Theme Builder offers is here, so previews show the real font.
 const fonts = [
-  ["figtree", "Figtree"],
-  ["nunito", "Nunito"],
-  ["inter", "Inter"],
+  ["figtree", "Figtree", "300 900"],
+  ["nunito", "Nunito", "200 1000"],
+  ["inter", "Inter", "100 900"],
+  ["geist", "Geist", "100 900"],
+  ["dm-sans", "DM Sans", "100 1000"],
+  ["plus-jakarta-sans", "Plus Jakarta Sans", "200 800"],
+  ["ibm-plex-sans", "IBM Plex Sans", "100 700"],
 ];
 const faces = [];
-for (const [id, family] of fonts) {
+for (const [id, family, weights] of fonts) {
   const pkg = nm("@fontsource-variable", id);
   copyFileSync(join(pkg, "files", `${id}-latin-wght-normal.woff2`), out("fonts", `${id}.woff2`));
   copyFileSync(join(pkg, "LICENSE"), out("fonts", `${id}-LICENSE.txt`));
-  faces.push(`@font-face{font-family:'${family}';font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/fonts/${id}.woff2) format('woff2-variations'),url(/vendor/fonts/${id}.woff2) format('woff2')}`);
+  faces.push(`@font-face{font-family:'${family}';font-style:normal;font-display:swap;font-weight:${weights};src:url(/vendor/fonts/${id}.woff2) format('woff2-variations'),url(/vendor/fonts/${id}.woff2) format('woff2')}`);
 }
-writeFileSync(out("fonts", "fonts.css"), `/* Figtree, Nunito and Inter (SIL Open Font License 1.1), latin, from @fontsource-variable. */\n${faces.join("\n")}\n`);
+writeFileSync(out("fonts", "fonts.css"), `/* ${fonts.map((f) => f[1]).join(", ")} (SIL Open Font License 1.1), latin, from @fontsource-variable. */\n${faces.join("\n")}\n`);
 console.log(`Copied Bootstrap ${version} and ${fonts.length} fonts to public/vendor`);

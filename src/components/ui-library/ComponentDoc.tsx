@@ -31,7 +31,11 @@ export function SetupNote({ html }: { html: boolean }) {
           <a href="/ui.css" download="ui.css" className="font-medium text-primary hover:underline">
             Download ui.css (default look)
           </a>{" "}
-          · Want your own colours, font and corners? Theme Builder (coming soon) makes a personalised ui.css.
+          · Want your own colours, font and corners?{" "}
+          <Link href="/theme-builder" className="font-medium text-primary hover:underline">
+            Make your own in Theme Builder
+          </Link>{" "}
+          (optional).
         </p>
       </div>
     </div>

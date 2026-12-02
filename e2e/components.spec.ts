@@ -59,10 +59,10 @@ test("examples follow the theme: starter themes, dark mode and themes saved in T
   await page.getByRole("group", { name: "Light or dark examples" }).getByRole("button", { name: "Dark" }).click();
   await expect.poll(() => page.getByRole("article", { name: article, exact: true }).frameLocator("iframe").locator("html").getAttribute("data-bs-theme", { timeout: 2000 })).toBe("dark");
 
-  await page.goto("/theme-studio");
-  await page.getByLabel("Brand colour code").fill("#e11d48");
-  await page.getByLabel("Theme name").fill("Rose shop");
-  await page.getByRole("button", { name: /Save changes/ }).click();
+  // A theme saved earlier in Theme Studio (it lives on in the browser after Theme Studio is gone).
+  await page.evaluate(() =>
+    localStorage.setItem("purpletab:themes", JSON.stringify([{ id: "rose", name: "Rose shop", brand: "#e11d48", neutral: "zinc", radius: 0.5, font: "inter", updatedAt: Date.now() }])),
+  );
   await page.goto("/components/button");
   await page.getByLabel("Theme for the examples").selectOption({ label: "Rose shop (Theme Studio)" });
   await expect.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(225, 29, 72)");

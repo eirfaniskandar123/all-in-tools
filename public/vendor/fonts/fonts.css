@@ -1,4 +1,8 @@
-/* Figtree, Nunito and Inter (SIL Open Font License 1.1), latin, from @fontsource-variable. */
-@font-face{font-family:'Figtree';font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/fonts/figtree.woff2) format('woff2-variations'),url(/vendor/fonts/figtree.woff2) format('woff2')}
-@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/fonts/nunito.woff2) format('woff2-variations'),url(/vendor/fonts/nunito.woff2) format('woff2')}
+/* Figtree, Nunito, Inter, Geist, DM Sans, Plus Jakarta Sans, IBM Plex Sans (SIL Open Font License 1.1), latin, from @fontsource-variable. */
+@font-face{font-family:'Figtree';font-style:normal;font-display:swap;font-weight:300 900;src:url(/vendor/fonts/figtree.woff2) format('woff2-variations'),url(/vendor/fonts/figtree.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:200 1000;src:url(/vendor/fonts/nunito.woff2) format('woff2-variations'),url(/vendor/fonts/nunito.woff2) format('woff2')}
 @font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/fonts/inter.woff2) format('woff2-variations'),url(/vendor/fonts/inter.woff2) format('woff2')}
+@font-face{font-family:'Geist';font-style:normal;font-display:swap;font-weight:100 900;src:url(/vendor/fonts/geist.woff2) format('woff2-variations'),url(/vendor/fonts/geist.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-display:swap;font-weight:100 1000;src:url(/vendor/fonts/dm-sans.woff2) format('woff2-variations'),url(/vendor/fonts/dm-sans.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-display:swap;font-weight:200 800;src:url(/vendor/fonts/plus-jakarta-sans.woff2) format('woff2-variations'),url(/vendor/fonts/plus-jakarta-sans.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-display:swap;font-weight:100 700;src:url(/vendor/fonts/ibm-plex-sans.woff2) format('woff2-variations'),url(/vendor/fonts/ibm-plex-sans.woff2) format('woff2')}

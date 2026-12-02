@@ -11,19 +11,19 @@ test("home lists the tools and filters them", async ({ page }) => {
   await expect(grid.getByRole("link", { name: /Convert to WebP/ })).toBeVisible();
   await expect(grid.getByRole("link", { name: /Compress image/ })).toHaveCount(0);
   await page.getByRole("button", { name: /^All \d+$/ }).click();
-  await page.getByLabel("Search tools").fill("bootstrap");
-  await expect(page.locator("#tools").getByRole("link", { name: /Theme Studio/ })).toBeVisible();
+  await page.getByLabel("Search tools").fill("theme");
+  await expect(page.locator("#tools").getByRole("link", { name: /Theme Builder/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test("mega menu opens on hover and links to tools", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("banner").getByRole("button", { name: "Code" }).hover();
-  const panel = page.getByRole("link", { name: /Theme Studio.*New/ }).first();
+  const panel = page.getByRole("link", { name: /Theme Builder.*New/ }).first();
   await expect(panel).toBeVisible();
   await panel.click();
-  await expect(page).toHaveURL(/\/theme-studio$/);
-  await expect(page.getByRole("heading", { level: 1, name: /Theme Studio/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/theme-builder$/);
+  await expect(page.getByRole("heading", { level: 1, name: /Theme Builder/ })).toBeVisible();
 });
 
 test("keyboard users can open the mega menu", async ({ page }) => {
