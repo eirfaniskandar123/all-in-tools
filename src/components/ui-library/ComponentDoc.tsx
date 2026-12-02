@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Info } from "lucide-react";
 import Link from "next/link";
 import { GROUPS, UI_COMPONENTS, filesFor, type UiComponent } from "@/lib/ui-theme/components";
 import { iconFile, iconsIn } from "@/lib/ui-theme/components/icons";
+import { NEEDS_BOOTSTRAP_JS, type Framework } from "@/lib/ui-theme/tailwind-native";
 import { CodeBox, CopyButton } from "./Code";
 import { DocExample } from "./DocExample";
 import { SearchButton, Sidebar, Toc } from "./Nav";
@@ -15,22 +16,41 @@ const LINK = `<link rel="stylesheet" href="{{ asset('css/ui.css') }}">`;
 const proseCode = "[&_code]:rounded [&_code]:border [&_code]:border-border [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-foreground";
 
 /** "Before you start": ui.css once, then copy. */
-export function SetupNote({ html }: { html: boolean }) {
+const TW_LINES = `@import "tailwindcss";\n@import "./ui.css";`;
+
+export function SetupNote({ html, fw = "bootstrap", both }: { html: boolean; fw?: Framework; both?: boolean }) {
+  const tw = fw === "tailwind";
+  const line = tw ? TW_LINES : html ? `<link rel="stylesheet" href="css/ui.css">` : LINK;
   return (
     <div className="mt-5 flex gap-3 rounded-xl border border-primary/30 bg-accent/60 p-4 text-sm">
       <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-2">
-        <p>
-          <b>Before you start:</b> add <code className="font-mono">ui.css</code> once, after Bootstrap. It has a default look, so that&apos;s all you need. Your own Bootstrap styles don&apos;t change.
-        </p>
-        <div className="flex items-center gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1.5">
-          <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[12.5px] text-zinc-300">{html ? `<link rel="stylesheet" href="css/ui.css">` : LINK}</code>
-          <CopyButton text={html ? `<link rel="stylesheet" href="css/ui.css">` : LINK} label="Copy the ui.css line" />
+        {tw ? (
+          <p>
+            <b>Before you start:</b> save the Tailwind <code className="font-mono">ui.css</code> next to <code className="font-mono">resources/css/app.css</code> and import it after Tailwind. It adds utilities like{" "}
+            <code className="font-mono">bg-ui-primary</code> and <code className="font-mono">rounded-ui</code>, all starting with <code className="font-mono">ui-</code>, so your own classes don&apos;t change.
+          </p>
+        ) : (
+          <p>
+            <b>Before you start:</b> add <code className="font-mono">ui.css</code> once, after Bootstrap. It has a default look, so that&apos;s all you need. Your own Bootstrap styles don&apos;t change.
+          </p>
+        )}
+        <div className="flex items-start gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1.5">
+          <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-[12.5px] text-zinc-300">{line}</code>
+          <CopyButton text={line} label="Copy the ui.css line" />
         </div>
         <p className="text-muted-foreground">
-          <a href="/ui.css" download="ui.css" className="font-medium text-primary hover:underline">
-            Download ui.css (default look)
+          <a href={tw ? "/ui-tailwind.css" : "/ui.css"} download="ui.css" className="font-medium text-primary hover:underline">
+            {tw ? "Download ui.css for Tailwind (default look)" : "Download ui.css (default look)"}
           </a>{" "}
+          {both && (
+            <>
+              ·{" "}
+              <a href="/ui-tailwind.css" download="ui.css" className="font-medium text-primary hover:underline">
+                Tailwind v4 version
+              </a>{" "}
+            </>
+          )}
           · Want your own colours, font and corners?{" "}
           <Link href="/theme-builder" className="font-medium text-primary hover:underline">
             Make your own in Theme Builder
@@ -53,13 +73,26 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-function Files({ c }: { c: UiComponent }) {
+function Files({ c, fw }: { c: UiComponent; fw: Framework }) {
   const files = filesFor(c);
   const icons = [...new Set([...c.examples.flatMap((e) => iconsIn(e.blade)), ...files.flatMap((f) => [...iconsIn(f.source), ...(f.icons ?? [])])])];
+  const bootstrapOnly = NEEDS_BOOTSTRAP_JS.includes(c.id);
   return (
     <Section id="files" title="Component files">
       <p className={`mb-3 max-w-[68ch] text-muted-foreground ${proseCode}`}>
         For Blade, save {files.length > 1 ? "these files" : "this file"} once in <code>resources/views/components/pt</code>. Then use <code>&lt;{c.tag}&gt;</code> anywhere. Plain HTML needs no files: copy the HTML from the examples.
+        {fw === "tailwind" &&
+          (bootstrapOnly ? (
+            <>
+              {" "}
+              <b className="text-foreground">In a Tailwind project:</b> this one uses Bootstrap&apos;s JavaScript, so copy the Tailwind HTML instead.
+            </>
+          ) : (
+            <>
+              {" "}
+              <b className="text-foreground">In a Tailwind project</b> the same files work: they use the <code>ui-</code> classes that come with the Tailwind ui.css.
+            </>
+          ))}
       </p>
       <div className="flex flex-col gap-3">
         {files.map((f) => (
@@ -113,7 +146,7 @@ export function ComponentDoc({ id }: { id: string }) {
         <p className="mt-3">
           <code className="rounded-md bg-muted px-2 py-1 font-mono text-sm">&lt;{c.tag}&gt;</code>
         </p>
-        <SetupNote html={lib.lang === "html"} />
+        <SetupNote html={lib.lang === "html"} fw={lib.fw} />
         <div className="mt-6" />
         <ThemeBar lib={lib} />
         {c.id === "button" && <Playground lib={lib} />}
@@ -158,7 +191,7 @@ export function ComponentDoc({ id }: { id: string }) {
           </ul>
         </Section>
 
-        <Files c={c} />
+        <Files c={c} fw={lib.fw} />
 
         {c.usage && (
           <Section id="usage" title="In a real page">

@@ -50,7 +50,7 @@ export default function Page() {
               </li>
             ))}
           </ol>
-          <SetupNote html={false} />
+          <SetupNote html={false} both />
         </section>
 
         {GROUPS.map((g) => {

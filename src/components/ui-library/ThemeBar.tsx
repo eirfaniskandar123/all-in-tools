@@ -77,7 +77,8 @@ export function ThemeBar({ lib, sticky = true }: { lib: Library; sticky?: boolea
         }}
       />
       <Seg label="Light or dark examples" value={lib.mode} options={[["light", "Light"], ["dark", "Dark"]]} onChange={lib.setMode} />
-      <div className="ml-auto">
+      <div className="ml-auto flex flex-wrap gap-2">
+        <Seg label="Framework" value={lib.fw} options={[["bootstrap", "Bootstrap"], ["tailwind", "Tailwind"]]} onChange={lib.setFw} />
         <Seg label="Code to show" value={lib.lang} options={[["blade", "Blade"], ["html", "HTML"]]} onChange={lib.setLang} />
       </div>
       {problem && (

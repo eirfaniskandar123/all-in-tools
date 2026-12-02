@@ -4,7 +4,8 @@
 
 - Default file: `/ui.css` (route: `src/app/ui.css/route.ts`). It loads no font and needs no setup.
 - Generator: `src/lib/ui-theme/css.ts` (`uiCss(settings)`), settings in `settings.ts`, colour scales in `scale.ts`.
-- Theme Builder (phase C) makes a personalised version of the same file.
+- Theme Builder (phase C) makes a personalised version of the same file, for Bootstrap or Tailwind v4.
+- Tailwind v4 version: `/ui-tailwind.css` (`uiCss(settings, "tailwind")`, see below).
 
 ## Install
 
@@ -12,6 +13,33 @@
 <link rel="stylesheet" href="{{ asset('css/bootstrap.min.css') }}">
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}">
 ```
+
+## Tailwind v4
+
+The Tailwind version has everything the Bootstrap one has (variables, the `ui-` classes, inside `@layer components`) plus tokens, so a Tailwind project gets utilities in the theme:
+
+```css
+/* resources/css/app.css */
+@import "tailwindcss";
+@import "./ui.css";
+```
+
+- **Tokens** (`@theme inline`, read from the `--ui-*` variables so dark sections and a new ui.css change them): `bg-ui-primary`, `bg-ui-primary-700`, `text-ui-on-primary`, `text-ui-on-primary-700` (readable text on that shade, picked for the theme), `text-ui-primary-text`, `hover:bg-ui-primary-hover`, `bg-ui-primary-soft`, `-soft-hover`, `border-ui-primary-line`, `bg-ui-primary-tint`, `-wash`, `-edge`; `bg-ui-bg`, `bg-ui-surface`, `text-ui-text`, `text-ui-muted`, `border-ui-border`, `-border-strong`, `bg-ui-field`; `rounded-ui`, `-card`, `-badge`; `shadow-ui-sm`, `shadow-ui`, `-raised`; `h-ui-sm/md/lg`, `px-ui-pad-sm/md/lg`, `p-ui-card`, `gap-ui-gap`; `font-ui`, `font-ui-head`, `text-ui-sm/md/lg/base`, `tracking-ui`, `ease-ui`.
+- **Everything starts with `ui-`**, so a project's own `primary`, `background` … (shadcn/ui and others define them) are never replaced.
+- **Helpers** (`@utility`): `ring-ui`, `ring-ui-field`, `ring-ui-danger`, `press-ui`, `transition-ui`, `border-ui`, `border-ui-min`, `opacity-ui-disabled`, `animate-ui-enter`, `animate-ui-pulse`.
+- **Screen sizes**: only when the theme's widths differ from Tailwind's, a second `@theme` sets `--breakpoint-*`, so `md:` means the same everywhere.
+- **No remote `@import`** (Tailwind needs imports first); the header says where to put the font line.
+- **Dark mode**: also inside `class="dark"`. Add `@custom-variant dark (&:where(.dark, .dark *));` to make Tailwind's own `dark:` follow the same class.
+
+### Tailwind versions of the examples
+
+The library's **Framework** switch shows each example for Tailwind:
+
+- **Tailwind HTML**: `toTailwind(html)` in `src/lib/ui-theme/tailwind.ts` maps each element's whole class list (a button's look depends on its style and colour at once) to utilities with the tokens. Bootstrap utilities (`d-flex`, `row`/`col-md-6` …) become Tailwind ones.
+- **Native versions** (`tailwind-native.ts`): components that need Bootstrap's JavaScript use what the browser has instead: `<details>` for menus and the accordion, `<dialog>` for pop-ups, confirm-delete and the side panel, a line of `onclick` for the phone menu and closing an alert.
+- **Tailwind Blade**: the same `<x-pt.*>` files work, because the Tailwind ui.css has the `ui-` classes too; only the classes in the example are converted. The Blade files of the components in `NEEDS_BOOTSTRAP_JS` (menus, pop-ups, side panel, accordion, top bar, page layouts) still need Bootstrap, and the page says so.
+- The Blade files use `ui-` helpers (`ui-stack`, `ui-row`, `ui-spread`, `ui-sr-only`, `ui-pager` …) instead of Bootstrap utilities, so they work in both.
+- Previews are drawn once, with Bootstrap and ui.css. A real-browser comparison (below) checks the Tailwind versions look the same.
 
 ## Settings inside the file
 
@@ -30,7 +58,7 @@ Values that read other variables (the focus ring in the text colour, offset shad
 - Every `ui-` class used in an example or a Blade file must exist in `ui.css` (unit test).
 - Components that need Bootstrap's JavaScript (menus, pop-ups, side panels, accordion, top bar) keep Bootstrap's structural classes and get a skin class: `.dropdown-menu.ui-menu`, `.modal.ui-modal`, `.offcanvas.ui-panel`, `.navbar.ui-navbar`. Only these rules may set `--bs-*` variables.
 - Icons in examples come from Lucide via `scripts/gen-ui-icons.mjs` (writes `src/lib/ui-theme/icon-data.ts`).
-- Try the Blade files in a real Laravel app: `PT_LARAVEL=/path/to/app npx vitest run laravel-export` writes the components, icons and one view per example there.
+- Try the Blade files in a real Laravel app: `PT_LARAVEL=/path/to/app npx vitest run laravel-export` writes the components, icons and one view per example there, plus `resources/css/ui.css` (Tailwind) and four comparison pages in `resources/views/pt-cmp/` (Bootstrap HTML, Tailwind HTML, Bootstrap Blade, Tailwind Blade), each example in a `<section data-ex>`, so a script can compare the two frameworks element by element.
 
 More classes from phase B: `ui-btn-group`, `ui-menu`, `ui-modal`, `ui-panel`, `ui-toast(s)`, `ui-tooltip`, `ui-accordion`, `ui-table(-wrap)`, `ui-pagination` / `ui-page`, `ui-breadcrumb`, `ui-tabs` / `ui-tab`, `ui-navbar`, `ui-nav-link`, `ui-sidebar`, `ui-steps`, `ui-page-header`, `ui-stat-*`, `ui-details`, `ui-list`, `ui-timeline`, `ui-empty`, `ui-avatar`, `ui-skeleton`, `ui-search`, `ui-range`, `ui-divider`, `ui-shell`, `ui-auth`, `ui-input-group`.
 
@@ -60,4 +88,6 @@ More classes from phase B: `ui-btn-group`, `ui-menu`, `ui-modal`, `ui-panel`, `u
 ## Tests
 
 - `src/lib/ui-theme/ui-theme.test.ts`: every selector, custom property and keyframe is scoped to `ui-`; the CSS parses; settings survive the header; hostile names and values are cleaned; readable text shades; scales.
+- `src/lib/ui-theme/tailwind-css.test.ts`: the Tailwind file compiles with Tailwind v4; every token and helper works; `md:` follows custom widths; no `@import`; scoping and layer order.
+- `src/lib/ui-theme/tailwind.test.ts`: no `ui-` or Bootstrap class and no `data-bs-` is left in a Tailwind example; every class compiles; no element has two classes that set the same property (which one wins would depend on Tailwind's order).
 - `e2e/ui-css.spec.ts`: on a real Bootstrap 5.3 page, adding ui.css leaves every computed style of Bootstrap's own elements unchanged (light and dark); components follow `data-bs-theme`, not the device; link buttons keep their colour; focus ring; `md:` sizes.
