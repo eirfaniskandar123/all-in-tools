@@ -1,0 +1,90 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { readSettings } from "@/lib/ui-theme/css";
+import { DEFAULT_THEME, LIBRARY_PREFS_KEY, UI_THEMES_KEY, libraryThemes, previewCss, readUiThemes, type LibraryTheme, type StoredUiTheme } from "@/lib/ui-theme/library";
+import { loadThemes } from "@/lib/theme-studio/storage";
+
+export type Lang = "blade" | "html";
+export type Mode = "light" | "dark";
+
+interface Prefs {
+  theme: string;
+  mode: Mode;
+  lang: Lang;
+}
+const DEFAULT_PREFS: Prefs = { theme: "default", mode: "light", lang: "blade" };
+
+function readPrefs(): Prefs {
+  try {
+    const p = JSON.parse(localStorage.getItem(LIBRARY_PREFS_KEY) ?? "{}") as Partial<Prefs>;
+    return {
+      theme: typeof p.theme === "string" ? p.theme : DEFAULT_PREFS.theme,
+      mode: p.mode === "dark" ? "dark" : "light",
+      lang: p.lang === "html" ? "html" : "blade",
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+/**
+ * The component library's shared state: which theme the examples show in, light or dark, and
+ * Blade or HTML code. Remembered in this browser. The default look needs nothing saved.
+ */
+export function useLibrary() {
+  const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  const [uiThemes, setUiThemes] = useState<StoredUiTheme[]>([]);
+  const [themes, setThemes] = useState<LibraryTheme[]>(() => libraryThemes([], []));
+
+  useEffect(() => {
+    let stored: StoredUiTheme[] = [];
+    try {
+      stored = readUiThemes(localStorage.getItem(UI_THEMES_KEY));
+    } catch {
+      /* storage blocked: only the built-in themes */
+    }
+    setUiThemes(stored);
+    setThemes(libraryThemes(stored, loadThemes()));
+    setPrefs(readPrefs());
+  }, []);
+
+  const update = useCallback((patch: Partial<Prefs>) => {
+    setPrefs((p) => {
+      const next = { ...p, ...patch };
+      try {
+        localStorage.setItem(LIBRARY_PREFS_KEY, JSON.stringify(next));
+      } catch {
+        /* storage blocked: the choice lasts for this visit */
+      }
+      return next;
+    });
+  }, []);
+
+  /** Open a ui.css: read the settings in its header, save it as one of "your themes", and show it. */
+  const openFile = useCallback(
+    async (file: File): Promise<string | null> => {
+      if (file.size > 2_000_000) return "That file is too big to be a ui.css.";
+      const settings = readSettings(await file.text());
+      if (!settings) return "That file has no Theme Builder settings. Choose a ui.css made with Theme Builder.";
+      const entry: StoredUiTheme = { id: `file-${Date.now().toString(36)}`, settings, updatedAt: Date.now() };
+      const next = [entry, ...uiThemes].slice(0, 20);
+      try {
+        localStorage.setItem(UI_THEMES_KEY, JSON.stringify(next));
+      } catch {
+        /* storage blocked: the theme is shown for this visit only */
+      }
+      setUiThemes(next);
+      setThemes(libraryThemes(next, loadThemes()));
+      update({ theme: `ui-${entry.id}` });
+      return null;
+    },
+    [uiThemes, update],
+  );
+
+  const theme = themes.find((t) => t.id === prefs.theme) ?? DEFAULT_THEME;
+  const css = useMemo(() => previewCss(theme.settings), [theme]);
+  return { themes, theme, css, mode: prefs.mode, lang: prefs.lang, setTheme: (id: string) => update({ theme: id }), setMode: (mode: Mode) => update({ mode }), setLang: (lang: Lang) => update({ lang }), openFile };
+}
+
+export type Library = ReturnType<typeof useLibrary>;

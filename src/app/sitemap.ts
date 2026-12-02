@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
-import { COMPONENTS } from "@/lib/theme-studio/kit/components";
+import { UI_COMPONENTS as COMPONENTS } from "@/lib/ui-theme/components";
 import { LIVE_TOOLS } from "@/tools/registry";
 
 export const dynamic = "force-static";
