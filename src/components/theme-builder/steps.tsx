@@ -36,12 +36,8 @@ export function StartStep({ b, choice, setChoice, setFormat }: { b: Builder; cho
   const pick = (c: StartChoice) => {
     setChoice(c);
     setMsg(null);
-    if (c === "tailwind") setFormat("tailwind");
-    if (c === "bootstrap" || c === "template") setFormat("bootstrap");
-    if (b.settings.breakpointPreset !== "custom") {
-      if (c === "tailwind") b.update({ breakpointPreset: "tailwind" });
-      if (c === "bootstrap" || c === "template") b.update({ breakpointPreset: "bootstrap" });
-    }
+    if (c === "tailwind") switchFormat(b, setFormat, "tailwind");
+    if (c === "bootstrap" || c === "template") switchFormat(b, setFormat, "bootstrap");
   };
   const read = async (file: File) => {
     if (file.size > MAX_FILE_BYTES) return setMsg({ ok: false, text: "That file is too big to be a theme file." });
@@ -465,6 +461,15 @@ export function StatesStep({ b }: { b: Builder }) {
 
 const LINK = `<link rel="stylesheet" href="{{ asset('css/ui.css') }}">`;
 
+/**
+ * Bootstrap or Tailwind. Screen sizes follow the framework unless they are custom, so the Tailwind
+ * file never moves a project's own sm: md: lg: widths by accident.
+ */
+function switchFormat(b: Builder, setFormat: (f: Flavour) => void, f: Flavour) {
+  setFormat(f);
+  if (b.settings.breakpointPreset !== "custom") b.update({ breakpointPreset: f });
+}
+
 export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goStep: (n: number) => void; format: Flavour; setFormat: (f: Flavour) => void }) {
   const s = b.settings;
   const tw = format === "tailwind";
@@ -516,7 +521,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
             ["bootstrap", "Bootstrap"],
             ["tailwind", "Tailwind v4"],
           ]}
-          onChange={setFormat}
+          onChange={(f) => switchFormat(b, setFormat, f)}
         />
         <ol className="flex flex-col gap-4">
           <li className="flex flex-col gap-2">

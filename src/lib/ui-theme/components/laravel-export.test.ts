@@ -1,8 +1,8 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { it } from "vitest";
-import { defaultUiCss, uiCss } from "../css";
-import { DEFAULT_UI } from "../settings";
+import { uiCss } from "../css";
+import { DEFAULT_UI, cleanSettings } from "../settings";
 import { NEEDS_BOOTSTRAP_JS, exampleCode } from "../tailwind-native";
 import { ICON_DATA } from "../icon-data";
 import { iconFile } from "./icons";
@@ -16,8 +16,11 @@ import { UI_COMPONENTS } from "./index";
  *
  * For Tailwind v4 + Vite it also writes resources/css/ui.css (the Tailwind version) and four pages
  * that show every example the same way, so the two frameworks can be compared element by element:
- * pt-cmp/bs-html, pt-cmp/tw-html (Tailwind HTML), pt-cmp/bs-blade and pt-cmp/tw-blade.
+ * pt-cmp/bs-html, pt-cmp/tw-html (Tailwind HTML), pt-cmp/bs-blade and pt-cmp/tw-blade. Add ?mode=dark:
+ * Bootstrap pages get data-bs-theme="dark", Tailwind pages only class="dark", as in real projects.
+ * PT_SETTINGS='{"look":"bold","base":15,"density":"compact"}' exports both ui.css files in another theme.
  */
+const settings = cleanSettings({ ...DEFAULT_UI, ...JSON.parse(process.env.PT_SETTINGS ?? "{}") });
 type Comp = (typeof UI_COMPONENTS)[number];
 type Ex = Comp["examples"][number];
 const BS_HEAD = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
@@ -26,8 +29,8 @@ const BS_HEAD = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/boots
 // two can be measured. The components set their own colours either way.
 const TW_HEAD = `@vite('resources/css/app.css')
 <style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans","Liberation Sans",Arial,sans-serif;line-height:1.5;color:#212529;background:#fff}.dark body{color:#dee2e6;background:#212529}</style>`;
-const page = (head: string, body: string) => `<!doctype html>
-<html lang="en" data-bs-theme="{{ request('mode', 'light') }}" class="{{ request('mode') === 'dark' ? 'dark' : '' }}">
+const page = (head: string, body: string, tailwind: boolean) => `<!doctype html>
+${tailwind ? `<html lang="en" class="{{ request('mode') === 'dark' ? 'dark' : '' }}">` : `<html lang="en" data-bs-theme="{{ request('mode', 'light') }}">`}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -58,16 +61,17 @@ it.skipIf(!target)("exports the components to a Laravel app", () => {
   }
   for (const n of Object.keys(ICON_DATA)) writeFileSync(at(`resources/views/icons/${n}.blade.php`), iconFile(n));
   mkdirSync(at("public/css"), { recursive: true });
-  writeFileSync(at("public/css/ui.css"), defaultUiCss());
+  writeFileSync(at("public/css/ui.css"), uiCss(settings));
 
-  writeFileSync(at("resources/css/ui.css"), uiCss(DEFAULT_UI, "tailwind"));
+  // Both files use the same screen sizes, so the two frameworks switch at the same widths.
+  writeFileSync(at("resources/css/ui.css"), uiCss(settings, "tailwind"));
   rmSync(at("resources/views/pt-cmp"), { recursive: true, force: true });
   mkdirSync(at("resources/views/pt-cmp/tw"), { recursive: true });
   const html = (code: (c: Comp, e: Ex) => string) => all((c, e) => (isPage(c) ? null : section(`${c.id}--${e.id}`, `@verbatim\n${code(c, e)}\n@endverbatim`)));
-  writeFileSync(at("resources/views/pt-cmp/bs-html.blade.php"), page(BS_HEAD, html((_, e) => e.html)));
-  writeFileSync(at("resources/views/pt-cmp/tw-html.blade.php"), page(TW_HEAD, html((c, e) => exampleCode(c.id, e, "tailwind", "html"))));
+  writeFileSync(at("resources/views/pt-cmp/bs-html.blade.php"), page(BS_HEAD, html((_, e) => e.html), false));
+  writeFileSync(at("resources/views/pt-cmp/tw-html.blade.php"), page(TW_HEAD, html((c, e) => exampleCode(c.id, e, "tailwind", "html")), true));
   for (const c of UI_COMPONENTS.filter(tailwindBlade)) for (const e of c.examples) writeFileSync(at(`resources/views/pt-cmp/tw/${c.id}--${e.id}.blade.php`), `${exampleCode(c.id, e, "tailwind", "blade")}\n`);
   const blade = (dir: string) => all((c, e) => (tailwindBlade(c) && !isPage(c) ? section(`${c.id}--${e.id}`, `@include('${dir}.${c.id}--${e.id}')`) : null));
-  writeFileSync(at("resources/views/pt-cmp/bs-blade.blade.php"), page(BS_HEAD, blade("pt-lib")));
-  writeFileSync(at("resources/views/pt-cmp/tw-blade.blade.php"), page(TW_HEAD, blade("pt-cmp.tw")));
+  writeFileSync(at("resources/views/pt-cmp/bs-blade.blade.php"), page(BS_HEAD, blade("pt-lib"), false));
+  writeFileSync(at("resources/views/pt-cmp/tw-blade.blade.php"), page(TW_HEAD, blade("pt-cmp.tw"), true));
 });

@@ -86,7 +86,7 @@ const fs = (k: number) => `text-[calc(var(--ui-text-base)*${k})]`;
 /** One-to-one ui- classes. */
 const STATIC: Record<string, string> = {
   "ui-icon": "inline-block size-[1.25em] shrink-0 align-[-.25em]",
-  "ui-card": "flex flex-col gap-ui-gap min-w-0 p-ui-card text-ui-text bg-ui-bg border-ui border-ui-border rounded-ui-card shadow-ui",
+  "ui-card": "flex flex-col gap-ui-gap min-w-0 p-ui-card text-ui-text bg-ui-bg border-ui border-ui-card-edge rounded-ui-card shadow-ui",
   "ui-card-title": "m-0 text-[1.125em] font-ui-head leading-[1.3] tracking-ui",
   "ui-card-text": "m-0 text-ui-muted",
   "ui-card-header": "flex flex-wrap items-start justify-between gap-x-3 gap-y-2",
@@ -117,13 +117,13 @@ const STATIC: Record<string, string> = {
   "ui-range": "block w-full my-2 accent-ui-primary cursor-pointer",
   "ui-search": "flex gap-2",
   "ui-search-field": "relative flex-1 min-w-0 [&>svg]:absolute [&>svg]:top-1/2 [&>svg]:left-[.75em] [&>svg]:size-[1.1em] [&>svg]:-translate-y-1/2 [&>svg]:text-ui-muted [&>svg]:pointer-events-none [&>input]:pl-[2.4em]",
-  "ui-btn-group": "inline-flex align-middle [&>*]:rounded-none! [&>*:first-child]:rounded-l-ui! [&>*:last-child]:rounded-r-ui! [&>*+*]:-ml-px [&>*:hover]:z-1 [&>*:focus-visible]:z-1 [&>[aria-pressed=true]]:z-1 [&>[aria-pressed=true]]:bg-ui-secondary-soft-hover [&>[aria-pressed=true]]:border-ui-secondary",
+  "ui-btn-group": "inline-flex align-middle [&>*]:rounded-none! [&>*:first-child]:rounded-l-ui! [&>*:last-child]:rounded-r-ui! [&>*+*]:-ml-[max(1px,var(--ui-bw))] [&>*:hover]:z-1 [&>*:focus-visible]:z-1 [&>[aria-pressed=true]]:z-1 [&>[aria-pressed=true]]:bg-ui-secondary-soft-hover [&>[aria-pressed=true]]:border-ui-pressed-edge",
   "ui-table-wrap": "overflow-x-auto bg-ui-bg border-ui border-ui-border rounded-ui-card",
   "ui-table-sort": "inline-flex items-center gap-1 no-underline hover:text-ui-text [&>svg]:size-[1em]",
   "ui-table-empty": "px-4 py-10 text-center text-ui-muted",
   "ui-pagination": "flex flex-wrap items-center gap-1 m-0 p-0 list-none",
   "ui-breadcrumb": `flex flex-wrap items-center gap-1.5 m-0 p-0 list-none ${fs(0.875)} text-ui-muted [&_li+li]:before:mr-1.5 [&_li+li]:before:text-ui-border-strong [&_li+li]:before:content-['/'] [&_a]:text-ui-muted [&_a]:no-underline [&_a:hover]:text-ui-text [&_a:hover]:underline [&_[aria-current=page]]:font-medium [&_[aria-current=page]]:text-ui-text`,
-  "ui-tab": `block px-3.5 py-[.55rem] ${fs(0.9375)} font-medium whitespace-nowrap text-ui-muted no-underline border-b-2 border-transparent -mb-px transition-ui hover:text-ui-text focus-visible:outline-none focus-visible:ring-ui focus-visible:rounded-ui aria-[current=page]:text-ui-primary-text aria-[current=page]:border-ui-primary`,
+  "ui-tab": `block px-3.5 py-[.55rem] ${fs(0.9375)} font-medium whitespace-nowrap text-ui-muted no-underline border-b-2 border-transparent -mb-[max(1px,var(--ui-bw))] transition-ui hover:text-ui-text focus-visible:outline-none focus-visible:ring-ui focus-visible:rounded-ui aria-[current=page]:text-ui-primary-text aria-[current=page]:border-ui-primary`,
   "ui-nav-link": `flex items-center gap-[.55rem] px-3 py-[.45rem] ${fs(0.9375)} font-medium text-ui-muted no-underline rounded-ui transition-ui hover:text-ui-text hover:bg-ui-surface focus-visible:outline-none focus-visible:ring-ui aria-[current=page]:text-ui-primary-text aria-[current=page]:bg-ui-primary/10 [&>svg]:size-[1.1em] [&>svg]:shrink-0`,
   "ui-sidebar": "flex flex-col gap-0.5 p-3 bg-ui-bg border-ui border-ui-border rounded-ui-card",
   "ui-sidebar-title": "mx-3 mt-2 mb-1 text-[.75rem] font-semibold tracking-wider uppercase text-ui-muted",
@@ -157,7 +157,7 @@ const STATIC: Record<string, string> = {
   "ui-auth-brand": "text-xl font-ui-head tracking-ui text-center text-ui-text no-underline",
   "ui-auth-foot": `m-0 ${fs(0.875)} text-center text-ui-muted`,
   "ui-text-muted": "text-ui-muted",
-  "ui-navbar": "font-ui text-ui-text bg-ui-bg border-b border-ui-border",
+  "ui-navbar": "font-ui text-ui-text bg-ui-bg border-b-ui-min border-ui-border",
 };
 
 /** The colour a component asks for: "danger", or "primary" with a shade like 700. */
@@ -198,8 +198,8 @@ function button(list: string[]): string[] {
   const fill = shade ? `ui-${c}-${shade}` : `ui-${c}`;
   const hover = shade ? `ui-${c}-${SHADES[Math.min(SHADES.length - 1, SHADES.indexOf(shade) + 1)]}` : `ui-${c}-hover`;
   const on = shade ? `text-ui-on-${c}-${shade}` : `text-ui-on-${c}`;
-  if (variant === "solid") out.push(`border-ui border-transparent bg-${fill} ${on} shadow-ui-sm hover:bg-${hover}`);
-  if (variant === "soft") out.push(`border-ui border-transparent bg-ui-${c}-soft text-ui-${c}-text hover:bg-ui-${c}-soft-hover`);
+  if (variant === "solid") out.push(`border-ui border-ui-btn-edge bg-${fill} ${on} shadow-ui-sm hover:bg-${hover}`);
+  if (variant === "soft") out.push(`border-ui border-ui-btn-edge bg-ui-${c}-soft text-ui-${c}-text hover:bg-ui-${c}-soft-hover`);
   if (variant === "outline") out.push(`border-ui-min border-ui-${c}-line bg-transparent text-ui-${c}-text hover:bg-ui-${c}-tint`);
   if (variant === "ghost") out.push(explicit ? `border-ui border-transparent bg-transparent text-ui-${c}-text hover:bg-ui-${c}-tint` : "border-ui border-transparent bg-transparent text-ui-text hover:bg-ui-hover");
   if (variant === "link") out.push(`border-ui border-transparent bg-transparent text-ui-${c}-text underline underline-offset-[.2em] hover:decoration-2`);
@@ -269,10 +269,10 @@ export function convertClasses(list: string[], tag = "div", attrs = ""): string[
   if (has("ui-input")) {
     const invalid = has("is-invalid");
     out.push(
-      `block w-full m-0 font-ui ${has("ui-input-sm") ? "text-ui-sm" : has("ui-input-lg") ? "text-ui-lg" : "text-ui-base"} text-ui-text bg-ui-field border-ui-min rounded-ui shadow-none appearance-none transition-ui placeholder:text-ui-muted focus:outline-none focus:bg-ui-bg disabled:opacity-ui-disabled disabled:cursor-not-allowed ${invalid ? "border-ui-danger focus:border-ui-danger focus:ring-ui-danger" : "border-ui-border focus:border-ui-primary focus:ring-ui-field"}`,
+      `block w-full m-0 font-ui ${has("ui-input-sm") ? "text-ui-sm" : has("ui-input-lg") ? "text-ui-lg" : "text-ui-base"} text-ui-text bg-ui-field border-ui-min rounded-ui shadow-none appearance-none transition-ui placeholder:text-ui-muted focus:outline-none focus:bg-ui-bg disabled:opacity-ui-disabled disabled:cursor-not-allowed ${invalid ? "border-ui-danger focus:border-ui-danger focus:ring-ui-danger" : "border-ui-field-edge focus:border-ui-primary focus:ring-ui-field"}`,
     );
     if (tag === "textarea") out.push("h-auto min-h-[calc(var(--ui-h-md)*2.4)] px-[.75em] py-[.55em] leading-normal resize-y");
-    else if (tag === "select") out.push("h-ui-md pl-[.75em] pr-9 leading-normal bg-(image:--ui-chevron-image) bg-no-repeat bg-position-[right_.75em_center] bg-size-[1em]");
+    else if (tag === "select") out.push("h-ui-md pl-[.75em] pr-[2.25em] leading-normal bg-(image:--ui-chevron-image) bg-no-repeat bg-position-[right_.75em_center] bg-size-[1em]");
     else if (/type="file"/.test(attrs))
       out.push("h-auto p-0 leading-[calc(var(--ui-h-md)-2px)] cursor-pointer file:h-[calc(var(--ui-h-md)-2px)] file:mr-3 file:px-3.5 file:font-medium file:text-ui-text file:bg-ui-surface file:border-0 file:border-r file:border-ui-border file:cursor-pointer");
     else out.push("px-[.75em] leading-normal", has("ui-input-sm") ? "h-ui-sm" : has("ui-input-lg") ? "h-ui-lg" : "h-ui-md");
@@ -290,7 +290,7 @@ export function convertClasses(list: string[], tag = "div", attrs = ""): string[
   }
   if (has("ui-table")) {
     out.push(
-      `w-full m-0 border-collapse ${fs(0.9375)} text-ui-text [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-[.875em] [&_th]:font-medium [&_th]:text-left [&_th]:whitespace-nowrap [&_th]:text-ui-muted [&_th]:bg-ui-surface [&_th]:border-b [&_th]:border-ui-border [&_td]:px-4 [&_td]:py-[calc(.75rem*var(--ui-space))] [&_td]:align-middle [&_td]:border-t [&_td]:border-ui-border [&_tbody_tr:first-child_td]:border-t-0`,
+      `w-full m-0 border-collapse ${fs(0.9375)} text-ui-text [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-[.875em] [&_th]:font-medium [&_th]:text-left [&_th]:whitespace-nowrap [&_th]:text-ui-muted [&_th]:bg-ui-surface [&_th]:border-b-ui-min [&_th]:border-ui-border [&_td]:px-4 [&_td]:py-[calc(.75rem*var(--ui-space))] [&_td]:align-middle [&_td]:border-t [&_td]:border-ui-border [&_tbody_tr:first-child_td]:border-t-0`,
     );
     if (has("ui-table-hover")) out.push("[&_tbody_tr:hover]:bg-ui-text/[.03]");
     if (has("ui-table-striped")) out.push("[&_tbody_tr:nth-child(even)]:bg-ui-text/[.025]");
@@ -306,7 +306,7 @@ export function convertClasses(list: string[], tag = "div", attrs = ""): string[
     out.push(
       has("ui-tabs-pills")
         ? "inline-flex max-w-full gap-1 p-1 m-0 overflow-x-auto bg-ui-surface rounded-[calc(var(--ui-radius)+4px)] [&>a]:m-0 [&>a]:px-[.8rem] [&>a]:py-[.4rem] [&>a]:border-0 [&>a]:rounded-ui [&>a[aria-current=page]]:bg-ui-bg [&>a[aria-current=page]]:text-ui-text [&>a[aria-current=page]]:shadow-ui-sm"
-        : "flex gap-1 m-0 p-0 overflow-x-auto list-none border-b border-ui-border",
+        : "flex gap-1 m-0 p-0 overflow-x-auto list-none border-b-ui-min border-ui-border",
     );
     take("ui-tabs", "ui-tabs-pills");
   }
@@ -318,7 +318,7 @@ export function convertClasses(list: string[], tag = "div", attrs = ""): string[
     take("ui-step", "is-done");
   }
   if (has("ui-step-line")) {
-    out.push(`flex-[1_1_1.5rem] min-w-4 h-px ${has("is-done") ? "bg-ui-primary" : "bg-ui-border"}`);
+    out.push(`flex-[1_1_1.5rem] min-w-4 h-[max(1px,var(--ui-bw))] ${has("is-done") ? "bg-ui-primary" : "bg-ui-border"}`);
     take("ui-step-line", "is-done");
   }
   if (has("ui-stat-change")) {

@@ -959,6 +959,9 @@ const TW_DARK = `${DARK},\n.dark`;
  * (`inline`), so dark sections and a new ui.css change them too.
  */
 function tailwindTheme(s: UiSettings): string[] {
+  // The look's edges as tokens, so Tailwind markup follows Bold (borders in the text colour) and
+  // Soft (filled fields) like the ui- classes do (see lookRules).
+  const bold = s.look === "bold";
   const colors = UI_COLORS.flatMap((c) => {
     const shades = buildScale(s.colors[c]).shades;
     return [
@@ -971,7 +974,7 @@ function tailwindTheme(s: UiSettings): string[] {
     `--color-ui-${c}-hover: color-mix(in srgb, var(--ui-${c}) var(--ui-hover-mix), #000);`,
     `--color-ui-${c}-soft: color-mix(in srgb, var(--ui-${c}) var(--ui-soft), transparent);`,
     `--color-ui-${c}-soft-hover: color-mix(in srgb, var(--ui-${c}) var(--ui-soft-hover), transparent);`,
-    `--color-ui-${c}-line: color-mix(in srgb, var(--ui-${c}) 55%, var(--ui-border));`,
+    `--color-ui-${c}-line: ${bold ? "var(--ui-text)" : `color-mix(in srgb, var(--ui-${c}) 55%, var(--ui-border))`};`,
     `--color-ui-${c}-tint: color-mix(in srgb, var(--ui-${c}) 9%, transparent);`,
     `--color-ui-${c}-wash: color-mix(in srgb, var(--ui-${c}) 9%, var(--ui-bg));`,
     `--color-ui-${c}-edge: color-mix(in srgb, var(--ui-${c}) 30%, transparent);`,
@@ -989,6 +992,12 @@ function tailwindTheme(s: UiSettings): string[] {
     "--color-ui-border-strong: var(--ui-border-strong);",
     "--color-ui-field: var(--ui-field);",
     "--color-ui-hover: color-mix(in srgb, var(--ui-text) 8%, transparent);",
+    "/* Edges that follow the look: border-ui-btn-edge (solid and soft buttons), border-ui-card-edge, border-ui-field-edge */",
+    `--color-ui-btn-edge: ${bold ? "var(--ui-text)" : "transparent"};`,
+    `--color-ui-card-edge: ${bold ? "var(--ui-text)" : "var(--ui-border)"};`,
+    `--color-ui-field-edge: ${bold ? "var(--ui-text)" : s.look === "soft" ? "transparent" : "var(--ui-border)"};`,
+    "/* The pressed button in a button group. */",
+    `--color-ui-pressed-edge: ${bold ? "var(--ui-text)" : "var(--ui-secondary)"};`,
     "/* Shape: rounded-ui, rounded-ui-card, shadow-ui, h-ui-md, px-ui-pad-md, p-ui-card … */",
     "--radius-ui: var(--ui-radius);",
     "--radius-ui-card: var(--ui-radius-card);",
@@ -1028,10 +1037,13 @@ function tailwindTheme(s: UiSettings): string[] {
     "@utility ring-ui {\n  box-shadow: 0 0 0 var(--ui-ring-gap) var(--ui-bg), 0 0 0 calc(var(--ui-ring-gap) + var(--ui-ring-width)) color-mix(in srgb, var(--ui-ring-color) 60%, transparent);\n}",
     "@utility ring-ui-field {\n  box-shadow: 0 0 0 calc(var(--ui-ring-width) + 1px) color-mix(in srgb, var(--ui-primary) 28%, transparent);\n}",
     "@utility ring-ui-danger {\n  box-shadow: 0 0 0 calc(var(--ui-ring-width) + 1px) color-mix(in srgb, var(--ui-danger) 28%, transparent);\n}",
-    "@utility press-ui {\n  transform: scale(var(--ui-press));\n}",
+    bold && s.press !== "none" && s.motion !== "off" ? "@utility press-ui {\n  transform: translate(2px, 2px);\n  box-shadow: none;\n}" : "@utility press-ui {\n  transform: scale(var(--ui-press));\n}",
     "@utility transition-ui {\n  transition-property: color, background-color, border-color, box-shadow, transform, opacity;\n  transition-duration: var(--ui-fast);\n  transition-timing-function: var(--ui-ease);\n}",
     "@utility border-ui {\n  border-style: solid;\n  border-width: var(--ui-bw);\n}",
     "@utility border-ui-min {\n  border-style: solid;\n  border-width: max(1px, var(--ui-bw));\n}",
+    "@utility border-t-ui-min {\n  border-top-style: solid;\n  border-top-width: max(1px, var(--ui-bw));\n}",
+    "@utility border-b-ui-min {\n  border-bottom-style: solid;\n  border-bottom-width: max(1px, var(--ui-bw));\n}",
+    "@utility border-l-ui {\n  border-left-style: solid;\n  border-left-width: var(--ui-bw);\n}",
     "@utility opacity-ui-disabled {\n  opacity: var(--ui-disabled);\n}",
     "@utility animate-ui-enter {\n  animation: ui-enter var(--ui-slow) var(--ui-ease) both;\n}",
     "@utility animate-ui-pulse {\n  animation: ui-pulse 1.6s ease-in-out infinite;\n}",

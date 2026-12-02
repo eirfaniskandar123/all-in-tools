@@ -77,6 +77,7 @@ test("a Tailwind project gets the Tailwind v4 ui.css, and can switch back", asyn
   expect(tw).toContain("@utility ring-ui {");
   expect(tw).toContain("@layer components {");
   expect(tw).not.toContain("@import url(");
+  expect(tw).not.toContain("--breakpoint-"); // the project's own sm: md: lg: stay as they are
 
   await uses.getByRole("button", { name: "Bootstrap" }).click();
   await expect(page.getByText("Add one line after Bootstrap, in your layout.")).toBeVisible();

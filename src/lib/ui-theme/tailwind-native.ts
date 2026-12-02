@@ -41,7 +41,7 @@ const openButton = (id: string, classes: string, inner: string) => `<button type
 const accordion = (items: [string, string, string, boolean][]) =>
   `<div class="overflow-hidden text-ui-text bg-ui-bg border-ui border-ui-border rounded-ui-card">\n${items
     .map(
-      ([id, title, body, open]) => `  <details id="${id}" class="group border-t border-ui-border first:border-t-0"${open ? " open" : ""}>
+      ([id, title, body, open]) => `  <details id="${id}" class="group border-t-ui-min border-ui-border first:border-t-0"${open ? " open" : ""}>
     <summary class="${SUMMARY} flex cursor-pointer items-center justify-between gap-4 px-4 py-[calc(.875rem*var(--ui-space))] font-semibold hover:bg-ui-surface focus-visible:outline-none focus-visible:ring-ui">
       <h3 class="m-0 text-base font-semibold">${title}</h3>
       <svg class="size-[1.1em] shrink-0 text-ui-muted transition-transform duration-(--ui-base) ease-ui group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -122,14 +122,14 @@ ${modal(
   ]),
   "offcanvas/basic": `${openButton("filters", "ui-btn ui-btn-outline ui-btn-secondary", `${icon("sliders-horizontal")}Filters`)}
 
-<dialog id="filters" aria-labelledby="filters-title" class="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-96 max-w-full p-0 font-ui text-ui-text bg-ui-bg border-l border-ui-border shadow-ui-raised backdrop:bg-black/50">
-  <div class="flex items-center gap-2 px-5 py-4 border-b border-ui-border">
+<dialog id="filters" aria-labelledby="filters-title" class="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-96 max-w-full p-0 font-ui text-ui-text bg-ui-bg border-l-ui border-ui-border shadow-ui-raised backdrop:bg-black/50">
+  <div class="flex items-center gap-2 px-5 py-4 border-b-ui-min border-ui-border">
     <h2 id="filters-title" class="m-0 text-lg font-ui-head tracking-ui">Filters</h2>
     <form method="dialog" class="ml-auto">${close("submit")}</form>
   </div>
   <div class="p-5">…</div>
 </dialog>`,
-  "navbar/basic": `<nav class="py-2 font-ui text-ui-text bg-ui-bg border-b border-ui-border">
+  "navbar/basic": `<nav class="py-2 font-ui text-ui-text bg-ui-bg border-b-ui-min border-ui-border">
   <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-2 px-4">
     <a href="/" class="mr-4 py-1.25 text-xl leading-normal font-ui-head tracking-ui text-ui-text no-underline">Order desk</a>
     <button type="button" class="${tw("ui-btn ui-btn-ghost ui-btn-icon")} ml-auto md:hidden" aria-label="Open the menu" aria-controls="main-nav" aria-expanded="false"

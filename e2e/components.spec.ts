@@ -100,7 +100,9 @@ test("the Tailwind switch: Tailwind HTML, native pop-ups, and the Tailwind ui.cs
   const errors = watchErrors(page);
   const file = await request.get("/ui-tailwind.css");
   expect(file.headers()["content-type"]).toContain("text/css");
-  expect(await file.text()).toContain("@theme inline {");
+  const twCss = await file.text();
+  expect(twCss).toContain("@theme inline {");
+  expect(twCss).not.toContain("--breakpoint-");
 
   await page.goto("/components/button");
   await page.getByRole("group", { name: "Framework" }).getByRole("button", { name: "Tailwind" }).click();
