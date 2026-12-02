@@ -30,7 +30,7 @@ Motion in PurpleTab has a job: show where something came from, confirm an action
 | Class | What it does | Where |
 | --- | --- | --- |
 | `.motion-page` | Page rises and fades in | Every page (`src/app/template.tsx` re-mounts on navigation) |
-| `.motion-enter` | Rise and fade in; set `--i` with `stagger(i)` from `src/lib/motion.ts` for order | Hero, tool cards, settings, results, Theme Studio panels, legal pages |
+| `.motion-enter` | Rise and fade in; set `--i` with `stagger(i)` from `src/lib/motion.ts` for order | Hero, tool cards, settings, results, legal pages |
 | `.motion-pop` | Scale up and fade in | Added file tiles, success icon, home drop card |
 | `.reveal` | Rises in as it scrolls into view (CSS scroll-driven animation; no JavaScript) | Tool library, "Three steps", FAQ, related tools, footer |
 | `.motion-lift` | Lifts 3 px with a purple glow on hover, presses down on click | Tool cards, step cards, "Continue with" |
@@ -39,7 +39,6 @@ Motion in PurpleTab has a job: show where something came from, confirm an action
 | `.sheet-panel`, `.sheet-overlay` | Slides in from the right, backdrop fades | Phone menu |
 | `.logo` | Chairs hop in turn on hover | Logo |
 | `.dropzone` | Icon floats up on hover or while a file is dragged over | Drop zones |
-| `.theme-preview` | Colours and corners cross-fade when the theme changes | Theme Studio preview |
 
 Buttons scale to 97% while pressed. Progress bars ease their width. FAQ items rotate their "+" when opened.
 

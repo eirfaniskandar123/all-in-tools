@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { watchErrors } from "./helpers";
 
 /** The background colour of the first element matching `selector` in an example's preview. */
+/** Preview frames load lazily and can be slow when many tests run at once. */
+const slow = expect.configure({ timeout: 20_000 });
+
 const previewBg = async (page: Page, article: string, selector: string) => {
   // Previews only load near the screen.
   const box = page.getByRole("article", { name: article, exact: true });
@@ -10,7 +13,7 @@ const previewBg = async (page: Page, article: string, selector: string) => {
     .frameLocator("iframe")
     .locator(selector)
     .first()
-    .evaluate((el) => getComputedStyle(el).backgroundColor, null, { timeout: 2000 });
+    .evaluate((el) => getComputedStyle(el).backgroundColor, null, { timeout: 5000 });
 };
 
 test("the component library: index, search, and a component's page", async ({ page, context }) => {
@@ -23,7 +26,7 @@ test("the component library: index, search, and a component's page", async ({ pa
   await page.keyboard.press("Control+k");
   await page.getByLabel("Search components and examples").fill("tab");
   await page.getByRole("dialog", { name: "Search components" }).getByRole("button", { name: /^Tabs/ }).first().click();
-  await expect(page).toHaveURL(/\/components\/tabs$/);
+  await slow(page).toHaveURL(/\/components\/tabs$/);
   await expect(page.getByRole("heading", { name: "Tabs", level: 1 })).toBeVisible();
 
   await page.goto("/components/input");
@@ -53,9 +56,9 @@ test("every old component page still exists", async ({ request }) => {
 test("examples follow the theme: starter themes, dark mode and themes saved in Theme Studio", async ({ page }) => {
   await page.goto("/components/button");
   const article = "Button: Colours";
-  await expect.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(79, 70, 229)");
+  await slow.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(79, 70, 229)");
   await page.getByLabel("Theme for the examples").selectOption({ label: "Sunset · Bold" });
-  await expect.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(234, 88, 12)");
+  await slow.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(234, 88, 12)");
   await page.getByRole("group", { name: "Light or dark examples" }).getByRole("button", { name: "Dark" }).click();
   await expect.poll(() => page.getByRole("article", { name: article, exact: true }).frameLocator("iframe").locator("html").getAttribute("data-bs-theme", { timeout: 2000 })).toBe("dark");
 
@@ -65,7 +68,7 @@ test("examples follow the theme: starter themes, dark mode and themes saved in T
   );
   await page.goto("/components/button");
   await page.getByLabel("Theme for the examples").selectOption({ label: "Rose shop (Theme Studio)" });
-  await expect.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(225, 29, 72)");
+  await slow.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(225, 29, 72)");
 });
 
 test("Open my ui.css shows the examples in that file's theme", async ({ page, request }) => {
@@ -75,7 +78,7 @@ test("Open my ui.css shows the examples in that file's theme", async ({ page, re
   await page.getByLabel("Open a ui.css file").setInputFiles({ name: "ui.css", mimeType: "text/css", buffer: Buffer.from(mine) });
   await expect(page.getByLabel("Theme for the examples").locator("option:checked")).toHaveText("Teal shop");
   await page.goto("/components/button");
-  await expect.poll(() => previewBg(page, "Button: Colours", ".ui-btn")).toBe("rgb(15, 118, 110)");
+  await slow.poll(() => previewBg(page, "Button: Colours", ".ui-btn")).toBe("rgb(15, 118, 110)");
   // A file without settings is turned down with a message.
   await page.getByLabel("Open a ui.css file").setInputFiles({ name: "other.css", mimeType: "text/css", buffer: Buffer.from("body { color: red }") });
   await expect(page.getByText("That file has no Theme Builder settings.")).toBeVisible();

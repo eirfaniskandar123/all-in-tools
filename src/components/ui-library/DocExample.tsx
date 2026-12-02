@@ -2,7 +2,7 @@
 
 import { Link2 } from "lucide-react";
 import { useState } from "react";
-import { LazyFrame } from "@/components/component-library/ExampleCard";
+import { LazyFrame } from "./LazyFrame";
 import type { UiComponent, UiExample } from "@/lib/ui-theme/components";
 import { cn } from "@/lib/utils";
 import { CopyButton, highlight } from "./Code";

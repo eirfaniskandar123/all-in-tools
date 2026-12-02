@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, Check, Eye, Monitor, Moon, Smartphone, SlidersHorizontal, Sun, Tablet, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useMemo, useState } from "react";
-import { BootstrapFrame } from "@/components/theme-studio/BootstrapFrame";
+import { BootstrapFrame } from "@/components/ui-library/BootstrapFrame";
 import { DEVICE_WIDTHS, DeviceFrame, type Device } from "@/components/ui-library/DeviceFrame";
 import { SAMPLE_SCREEN, STATES_SCREEN } from "@/lib/ui-theme/builder";
 import { forcedStatesCss, previewCss } from "@/lib/ui-theme/library";

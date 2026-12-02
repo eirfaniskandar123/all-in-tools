@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BootstrapFrame } from "@/components/theme-studio/BootstrapFrame";
+import { BootstrapFrame } from "./BootstrapFrame";
 import { btnBlade, btnHtml, type Btn } from "@/lib/ui-theme/components/button";
 import { forcedStatesCss } from "@/lib/ui-theme/library";
 import { cn } from "@/lib/utils";
