@@ -1,0 +1,94 @@
+import { expect, test, type Page } from "@playwright/test";
+import { watchErrors } from "./helpers";
+
+/** The background colour of the first element matching `selector` in an example's preview. */
+const previewBg = async (page: Page, article: string, selector: string) => {
+  // Previews only load near the screen.
+  const box = page.getByRole("article", { name: article, exact: true });
+  await box.scrollIntoViewIfNeeded();
+  return box
+    .frameLocator("iframe")
+    .locator(selector)
+    .first()
+    .evaluate((el) => getComputedStyle(el).backgroundColor, null, { timeout: 2000 });
+};
+
+test("the component library: index, search, and a component's page", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const errors = watchErrors(page);
+  await page.goto("/components");
+  await expect(page.getByRole("heading", { name: "Components", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download ui.css (default look)" })).toHaveAttribute("href", "/ui.css");
+  // Ctrl+K search finds components and their examples.
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("Search components and examples").fill("tab");
+  await page.getByRole("dialog", { name: "Search components" }).getByRole("button", { name: /^Tabs/ }).first().click();
+  await expect(page).toHaveURL(/\/components\/tabs$/);
+  await expect(page.getByRole("heading", { name: "Tabs", level: 1 })).toBeVisible();
+
+  await page.goto("/components/input");
+  await expect(page.getByRole("heading", { name: "Text field", level: 1 })).toBeVisible();
+  const example = page.getByRole("article", { name: "Text field: With an error" });
+  await expect(example.frameLocator("iframe").locator(".ui-input.is-invalid")).toBeVisible();
+  await example.getByRole("button", { name: "Blade", exact: true }).click();
+  await expect(example.locator("pre code")).toContainText("<x-pt.input");
+  await example.getByRole("button", { name: /^Copy Blade/ }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("<x-pt.input");
+  // HTML is remembered for every example.
+  await page.getByRole("group", { name: "Code to show" }).getByRole("button", { name: "HTML" }).click();
+  const basic = page.getByRole("article", { name: "Text field: Basic" });
+  await basic.getByRole("button", { name: "HTML", exact: true }).click();
+  await expect(basic.locator("pre code")).toContainText('class="ui-input"');
+  await expect(page.getByRole("heading", { name: "Options" })).toBeVisible();
+  await expect(page.getByText("resources/views/components/pt/input.blade.php").first()).toBeVisible();
+  await expect(page.getByLabel("Theme for the examples")).toHaveValue("default");
+  await expect(page.getByRole("link", { name: /Next/ })).toHaveAttribute("href", "/components/textarea");
+  expect(errors).toEqual([]);
+});
+
+test("every old component page still exists", async ({ request }) => {
+  for (const id of ["modal", "confirm-delete", "pagination", "layout", "auth-layout", "tooltip", "steps"]) expect((await request.get(`/components/${id}`)).status(), id).toBe(200);
+});
+
+test("examples follow the theme: starter themes, dark mode and themes saved in Theme Studio", async ({ page }) => {
+  await page.goto("/components/button");
+  const article = "Button: Colours";
+  await expect.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(79, 70, 229)");
+  await page.getByLabel("Theme for the examples").selectOption({ label: "Sunset · Bold" });
+  await expect.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(234, 88, 12)");
+  await page.getByRole("group", { name: "Light or dark examples" }).getByRole("button", { name: "Dark" }).click();
+  await expect.poll(() => page.getByRole("article", { name: article, exact: true }).frameLocator("iframe").locator("html").getAttribute("data-bs-theme", { timeout: 2000 })).toBe("dark");
+
+  await page.goto("/theme-studio");
+  await page.getByLabel("Brand colour code").fill("#e11d48");
+  await page.getByLabel("Theme name").fill("Rose shop");
+  await page.getByRole("button", { name: /Save changes/ }).click();
+  await page.goto("/components/button");
+  await page.getByLabel("Theme for the examples").selectOption({ label: "Rose shop (Theme Studio)" });
+  await expect.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(225, 29, 72)");
+});
+
+test("Open my ui.css shows the examples in that file's theme", async ({ page, request }) => {
+  const css = await (await request.get("/ui.css")).text();
+  const mine = css.replace('"name":"Default"', '"name":"Teal shop"').replace('"primary":"#4f46e5"', '"primary":"#0f766e"');
+  await page.goto("/components/badge");
+  await page.getByLabel("Open a ui.css file").setInputFiles({ name: "ui.css", mimeType: "text/css", buffer: Buffer.from(mine) });
+  await expect(page.getByLabel("Theme for the examples").locator("option:checked")).toHaveText("Teal shop");
+  await page.goto("/components/button");
+  await expect.poll(() => previewBg(page, "Button: Colours", ".ui-btn")).toBe("rgb(15, 118, 110)");
+  // A file without settings is turned down with a message.
+  await page.getByLabel("Open a ui.css file").setInputFiles({ name: "other.css", mimeType: "text/css", buffer: Buffer.from("body { color: red }") });
+  await expect(page.getByText("That file has no Theme Builder settings.")).toBeVisible();
+});
+
+test("the button playground: sizes by screen width and forced states", async ({ page }) => {
+  await page.goto("/components/button");
+  const frame = page.frameLocator('iframe[title="Playground preview"]');
+  const btn = frame.locator(".ui-btn");
+  await expect.poll(() => btn.evaluate((el) => el.getBoundingClientRect().height)).toBe(32);
+  await page.getByRole("group", { name: "Preview width" }).getByRole("button", { name: "tablet" }).click();
+  await expect.poll(() => btn.evaluate((el) => el.getBoundingClientRect().height)).toBe(46);
+  await page.getByLabel("Show the state").selectOption("focus");
+  await expect.poll(() => btn.evaluate((el) => getComputedStyle(el).boxShadow)).toContain("0px 0px 0px 4px");
+  await expect(page.locator("#playground pre code")).toContainText('<x-pt.button size="sm" size-md="lg" icon="check">Save order</x-pt.button>');
+});

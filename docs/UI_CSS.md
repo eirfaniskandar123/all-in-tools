@@ -23,6 +23,17 @@ Components turn dark inside `data-bs-theme="dark"` or `data-theme="dark"`, the s
 
 Values that read other variables (the focus ring in the text colour, offset shadows) are declared in the light and dark blocks or on the component itself, so they follow a dark section of the page.
 
+## Component library (phase B)
+
+`/components` shows 46 components, each as a Blade component (`<x-pt.*>`, saved in `resources/views/components/pt/`) and as plain HTML. They live in `src/lib/ui-theme/components/`. The old kit's `<x-ui.*>` files keep working next to them.
+
+- Every `ui-` class used in an example or a Blade file must exist in `ui.css` (unit test).
+- Components that need Bootstrap's JavaScript (menus, pop-ups, side panels, accordion, top bar) keep Bootstrap's structural classes and get a skin class: `.dropdown-menu.ui-menu`, `.modal.ui-modal`, `.offcanvas.ui-panel`, `.navbar.ui-navbar`. Only these rules may set `--bs-*` variables.
+- Icons in examples come from Lucide via `scripts/gen-ui-icons.mjs` (writes `src/lib/ui-theme/icon-data.ts`).
+- Try the Blade files in a real Laravel app: `PT_LARAVEL=/path/to/app npx vitest run laravel-export` writes the components, icons and one view per example there.
+
+More classes from phase B: `ui-btn-group`, `ui-menu`, `ui-modal`, `ui-panel`, `ui-toast(s)`, `ui-tooltip`, `ui-accordion`, `ui-table(-wrap)`, `ui-pagination` / `ui-page`, `ui-breadcrumb`, `ui-tabs` / `ui-tab`, `ui-navbar`, `ui-nav-link`, `ui-sidebar`, `ui-steps`, `ui-page-header`, `ui-stat-*`, `ui-details`, `ui-list`, `ui-timeline`, `ui-empty`, `ui-avatar`, `ui-skeleton`, `ui-search`, `ui-range`, `ui-divider`, `ui-shell`, `ui-auth`, `ui-input-group`.
+
 ## Classes (phase A)
 
 | Component | Classes |
@@ -37,8 +48,6 @@ Values that read other variables (the focus ring in the text colour, offset shad
 | Progress | `ui-progress`, `ui-progress-bar`, colours |
 | Icon, spinner | `ui-icon`, `ui-spinner` |
 | Text | `ui-text-muted`, `ui-text-{colour}` |
-
-More components (tables, tabs, menus, pop-ups, pagination, toasts …) arrive with the library pages in phase B.
 
 ## Variables
 

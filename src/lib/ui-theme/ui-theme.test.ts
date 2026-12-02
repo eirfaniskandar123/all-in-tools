@@ -51,7 +51,9 @@ describe("ui.css only touches ui- things", () => {
           if (themeBlock) bad.push(`${r.selector} sets ${d.prop}`);
           return;
         }
-        const ok = d.prop.startsWith("--ui-") || (scopedToComponent && /^--c(-[a-z]+)?$/.test(d.prop));
+        // Bootstrap's own variables only on a Bootstrap element that also has a ui- skin class.
+        const skin = r.selectors.every((sel) => /^\.(dropdown-menu|modal|offcanvas|navbar)\.ui-[a-z]+$/.test(sel));
+        const ok = d.prop.startsWith("--ui-") || (scopedToComponent && /^--c(-[a-z]+)?$/.test(d.prop)) || (skin && d.prop.startsWith("--bs-"));
         if (!ok) bad.push(`${r.selector} sets ${d.prop}`);
       });
     });
