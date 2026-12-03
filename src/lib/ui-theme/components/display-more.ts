@@ -63,7 +63,7 @@ export const TABLE: UiComponent = {
                                 </a>
                             </th>
                         @elseif ($header === '')
-                            <th scope="col"><span class="visually-hidden">Actions</span></th>
+                            <th scope="col"><span class="ui-sr-only">Actions</span></th>
                         @else
                             <th scope="col">{{ $header }}</th>
                         @endif
@@ -125,11 +125,11 @@ export const STAT: UiComponent = {
     $tag = $href ? 'a' : 'div';
 @endphp
 
-<{{ $tag }} @if ($href) href="{{ $href }}" @endif {{ $attributes->class(['ui-card h-100', 'ui-card-link' => $href]) }}>
+<{{ $tag }} @if ($href) href="{{ $href }}" @endif {{ $attributes->class(['ui-card ui-fill', 'ui-card-link' => $href]) }}>
     <p class="ui-stat-label">{{ $label }}</p>
     <p class="ui-stat-value">{{ $value }}</p>
     @if ($change !== null || $hint)
-        <p class="ui-help mb-0">
+        <p class="ui-help">
             @if ($change !== null)
                 <span @class(['ui-stat-change', 'ui-stat-down' => $down])><x-pt.icon :name="$down ? 'trending-down' : 'trending-up'" />{{ $change }}</span>
             @endif

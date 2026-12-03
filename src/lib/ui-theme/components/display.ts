@@ -174,9 +174,9 @@ export const PROGRESS: UiComponent = {
 
 @php $percent = $max > 0 ? max(0, min(100, round($value / $max * 100))) : 0; @endphp
 
-<div class="d-grid gap-1">
+<div class="ui-stack-xs">
     @if ($label)
-        <div class="d-flex justify-content-between ui-help"><span>{{ $label }}</span><span>{{ $percent }}%</span></div>
+        <div class="ui-spread ui-help"><span>{{ $label }}</span><span>{{ $percent }}%</span></div>
     @endif
     <div role="progressbar" @if ($label) aria-label="{{ $label }}" @endif aria-valuenow="{{ $value }}" aria-valuemin="0" aria-valuemax="{{ $max }}"
         {{ $attributes->class(['ui-progress', 'ui-progress-' . $color => $color !== 'primary']) }}>
@@ -283,6 +283,6 @@ export const SPINNER: UiComponent = {
   source: `{{-- Spinner: <x-pt.spinner label="Loading orders" />. Docs: /components/spinner --}}
 @props(['size' => null, 'label' => 'Loading…'])
 
-<span role="status" {{ $attributes->class(['ui-spinner', 'ui-spinner-' . $size => $size]) }}><span class="visually-hidden">{{ $label }}</span></span>
+<span role="status" {{ $attributes->class(['ui-spinner', 'ui-spinner-' . $size => $size]) }}><span class="ui-sr-only">{{ $label }}</span></span>
 `,
 };

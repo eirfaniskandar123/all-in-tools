@@ -6,6 +6,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { BootstrapFrame } from "@/components/ui-library/BootstrapFrame";
 import { DEVICE_WIDTHS, DeviceFrame, type Device } from "@/components/ui-library/DeviceFrame";
 import { SAMPLE_SCREEN, STATES_SCREEN } from "@/lib/ui-theme/builder";
+import type { Flavour } from "@/lib/ui-theme/css";
 import { forcedStatesCss, previewCss } from "@/lib/ui-theme/library";
 import { UI_FONTS } from "@/lib/ui-theme/settings";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,7 @@ export function ThemeBuilder() {
   const s = b.settings;
   const [step, setStep] = useState(0);
   const [choice, setChoice] = useState<StartChoice>("bootstrap");
+  const [format, setFormat] = useState<Flavour>("bootstrap");
   const [view, setView] = useState<"screen" | "states">("screen");
   const [mode, setMode] = useState<"light" | "dark">("light");
   const [device, setDevice] = useState<Device>("desktop");
@@ -152,12 +154,12 @@ export function ThemeBuilder() {
             ))}
           </nav>
           <div className="p-4">
-            {step === 0 && <StartStep b={b} choice={choice} setChoice={setChoice} />}
+            {step === 0 && <StartStep b={b} choice={choice} setChoice={setChoice} setFormat={setFormat} />}
             {step === 1 && <ColoursStep b={b} />}
             {step === 2 && <TextStep b={b} />}
             {step === 3 && <ShapeStep b={b} />}
             {step === 4 && <StatesStep b={b} />}
-            {step === 5 && <GetFileStep b={b} goStep={goStep} />}
+            {step === 5 && <GetFileStep b={b} goStep={goStep} format={format} setFormat={setFormat} />}
           </div>
           <div className="flex justify-between gap-2 border-t border-border p-4">
             <button type="button" onClick={() => goStep(step - 1)} className={cn("inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm", step === 0 && "invisible")}>

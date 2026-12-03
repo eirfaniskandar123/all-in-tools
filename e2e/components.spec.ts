@@ -95,3 +95,34 @@ test("the button playground: sizes by screen width and forced states", async ({ 
   await expect.poll(() => btn.evaluate((el) => getComputedStyle(el).boxShadow)).toContain("0px 0px 0px 4px");
   await expect(page.locator("#playground pre code")).toContainText('<x-pt.button size="sm" size-md="lg" icon="check">Save order</x-pt.button>');
 });
+
+test("the Tailwind switch: Tailwind HTML, native pop-ups, and the Tailwind ui.css", async ({ page, request }) => {
+  const errors = watchErrors(page);
+  const file = await request.get("/ui-tailwind.css");
+  expect(file.headers()["content-type"]).toContain("text/css");
+  const twCss = await file.text();
+  expect(twCss).toContain("@theme inline {");
+  expect(twCss).not.toContain("--breakpoint-");
+
+  await page.goto("/components/button");
+  await page.getByRole("group", { name: "Framework" }).getByRole("button", { name: "Tailwind" }).click();
+  await expect(page.getByText('@import "./ui.css";').first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download ui.css for Tailwind (default look)" })).toHaveAttribute("href", "/ui-tailwind.css");
+  await page.getByRole("group", { name: "Code to show" }).getByRole("button", { name: "HTML" }).click();
+  const colours = page.getByRole("article", { name: "Button: Colours", exact: true });
+  await colours.getByRole("button", { name: "Tailwind HTML", exact: true }).click();
+  await expect(colours.locator("pre code")).toContainText("bg-ui-success");
+  await expect(colours.locator("pre code")).not.toContainText('class="ui-btn');
+
+  // Remembered, and components that need Bootstrap's JavaScript get the browser's own <dialog>.
+  await page.goto("/components/modal");
+  await expect(page.getByRole("group", { name: "Framework" }).getByRole("button", { name: "Tailwind" })).toHaveAttribute("aria-pressed", "true");
+  const modal = page.getByRole("article", { name: "Pop-up (modal): With buttons at the bottom", exact: true });
+  await modal.getByRole("button", { name: "Tailwind HTML", exact: true }).click();
+  await expect(modal.locator("pre code")).toContainText("<dialog");
+  await expect(modal.locator("pre code")).not.toContainText("data-bs-");
+  await page.getByRole("group", { name: "Code to show" }).getByRole("button", { name: "Blade" }).click();
+  await modal.getByRole("button", { name: "Blade", exact: true }).click();
+  await expect(modal.getByText(/This Blade component uses Bootstrap.s JavaScript/)).toBeVisible();
+  expect(errors).toEqual([]);
+});

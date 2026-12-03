@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { BootstrapFrame } from "./BootstrapFrame";
 import { btnBlade, btnHtml, type Btn } from "@/lib/ui-theme/components/button";
 import { forcedStatesCss } from "@/lib/ui-theme/library";
+import { toTailwind } from "@/lib/ui-theme/tailwind";
 import { cn } from "@/lib/utils";
 import { CopyButton, highlight } from "./Code";
 import { DEVICE_WIDTHS, DeviceFrame, type Device } from "./DeviceFrame";
@@ -42,7 +43,7 @@ export function Playground({ lib }: { lib: Library }) {
   };
   const forced = STATES[p.state];
   const previewHtml = btnHtml(btn).replace(/class="ui-btn/, `class="${forced ? `${forced} ` : ""}ui-btn`);
-  const code = lib.lang === "blade" ? btnBlade(btn) : btnHtml(btn);
+  const code = lib.lang === "blade" ? btnBlade(btn) : lib.fw === "tailwind" ? toTailwind(btnHtml(btn)) : btnHtml(btn);
   const css = useMemo(() => `${lib.css}\n${forcedStatesCss(lib.css)}`, [lib.css]);
   const width = WIDTHS[p.device];
 

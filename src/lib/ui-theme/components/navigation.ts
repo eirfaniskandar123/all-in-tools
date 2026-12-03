@@ -214,16 +214,16 @@ export const PAGINATION: UiComponent = {
 @php $full = $paginator instanceof \\Illuminate\\Contracts\\Pagination\\LengthAwarePaginator; @endphp
 
 @if ($paginator->hasPages())
-    <nav aria-label="Pages" {{ $attributes->class(['d-flex flex-wrap align-items-center justify-content-between gap-2']) }}>
+    <nav aria-label="Pages" {{ $attributes->class(['ui-pager']) }}>
         @if ($full)
-            <p class="ui-help mb-0">Showing {{ $paginator->firstItem() }} to {{ $paginator->lastItem() }} of {{ $paginator->total() }}</p>
+            <p class="ui-help">Showing {{ $paginator->firstItem() }} to {{ $paginator->lastItem() }} of {{ $paginator->total() }}</p>
         @endif
         <ul class="ui-pagination">
             <li>
                 @if ($paginator->onFirstPage())
-                    <span class="ui-page" aria-disabled="true"><x-pt.icon name="chevron-left" /><span class="d-none d-sm-inline">Previous</span></span>
+                    <span class="ui-page" aria-disabled="true"><x-pt.icon name="chevron-left" /><span class="ui-page-label">Previous</span></span>
                 @else
-                    <a class="ui-page" href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Previous page"><x-pt.icon name="chevron-left" /><span class="d-none d-sm-inline">Previous</span></a>
+                    <a class="ui-page" href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Previous page"><x-pt.icon name="chevron-left" /><span class="ui-page-label">Previous</span></a>
                 @endif
             </li>
             @if ($full)
@@ -241,9 +241,9 @@ export const PAGINATION: UiComponent = {
             @endif
             <li>
                 @if ($paginator->hasMorePages())
-                    <a class="ui-page" href="{{ $paginator->nextPageUrl() }}" rel="next" aria-label="Next page"><span class="d-none d-sm-inline">Next</span><x-pt.icon name="chevron-right" /></a>
+                    <a class="ui-page" href="{{ $paginator->nextPageUrl() }}" rel="next" aria-label="Next page"><span class="ui-page-label">Next</span><x-pt.icon name="chevron-right" /></a>
                 @else
-                    <span class="ui-page" aria-disabled="true"><span class="d-none d-sm-inline">Next</span><x-pt.icon name="chevron-right" /></span>
+                    <span class="ui-page" aria-disabled="true"><span class="ui-page-label">Next</span><x-pt.icon name="chevron-right" /></span>
                 @endif
             </li>
         </ul>
@@ -287,7 +287,7 @@ export const STEPS: UiComponent = {
             <span class="ui-step-num">
                 @if ($done) <x-pt.icon name="check" /> @else {{ $n }} @endif
             </span>
-            <span>{{ $label }} @if ($done) <span class="visually-hidden">(done)</span> @endif</span>
+            <span>{{ $label }} @if ($done) <span class="ui-sr-only">(done)</span> @endif</span>
         </li>
         @unless ($loop->last)
             <li @class(['ui-step-line', 'is-done' => $done]) role="presentation"></li>

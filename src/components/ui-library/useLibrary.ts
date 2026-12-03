@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { readSettings } from "@/lib/ui-theme/css";
 import { DEFAULT_THEME, LIBRARY_PREFS_KEY, UI_THEMES_KEY, libraryThemes, previewCss, readUiThemes, type LibraryTheme, type StoredUiTheme } from "@/lib/ui-theme/library";
 import { loadThemes } from "@/lib/theme-studio/storage";
+import type { Framework } from "@/lib/ui-theme/tailwind-native";
 
 export type Lang = "blade" | "html";
 export type Mode = "light" | "dark";
@@ -12,8 +13,9 @@ interface Prefs {
   theme: string;
   mode: Mode;
   lang: Lang;
+  fw: Framework;
 }
-const DEFAULT_PREFS: Prefs = { theme: "default", mode: "light", lang: "blade" };
+const DEFAULT_PREFS: Prefs = { theme: "default", mode: "light", lang: "blade", fw: "bootstrap" };
 
 function readPrefs(): Prefs {
   try {
@@ -22,6 +24,7 @@ function readPrefs(): Prefs {
       theme: typeof p.theme === "string" ? p.theme : DEFAULT_PREFS.theme,
       mode: p.mode === "dark" ? "dark" : "light",
       lang: p.lang === "html" ? "html" : "blade",
+      fw: p.fw === "tailwind" ? "tailwind" : "bootstrap",
     };
   } catch {
     return DEFAULT_PREFS;
@@ -84,7 +87,7 @@ export function useLibrary() {
 
   const theme = themes.find((t) => t.id === prefs.theme) ?? DEFAULT_THEME;
   const css = useMemo(() => previewCss(theme.settings), [theme]);
-  return { themes, theme, css, mode: prefs.mode, lang: prefs.lang, setTheme: (id: string) => update({ theme: id }), setMode: (mode: Mode) => update({ mode }), setLang: (lang: Lang) => update({ lang }), openFile };
+  return { themes, theme, css, mode: prefs.mode, lang: prefs.lang, fw: prefs.fw, setFw: (fw: Framework) => update({ fw }), setTheme: (id: string) => update({ theme: id }), setMode: (mode: Mode) => update({ mode }), setLang: (lang: Lang) => update({ lang }), openFile };
 }
 
 export type Library = ReturnType<typeof useLibrary>;

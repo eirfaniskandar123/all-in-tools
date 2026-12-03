@@ -49,7 +49,7 @@ export const FLASH: UiComponent = {
 @endphp
 
 @if ($messages || $count)
-    <div {{ $attributes->class(['d-grid gap-2']) }}>
+    <div {{ $attributes->class(['ui-stack']) }}>
         @foreach ($messages as $color => $text)
             <x-pt.alert :color="$color">{{ $text }}</x-pt.alert>
         @endforeach
@@ -158,12 +158,12 @@ export const SKELETON: UiComponent = {
 
 @php $widths = [100, 92, 76, 88, 60, 84]; @endphp
 
-<div role="status" {{ $attributes->class(['d-flex gap-3']) }}>
-    <span class="visually-hidden">{{ $label }}</span>
+<div role="status" {{ $attributes->class(['ui-row-lg']) }}>
+    <span class="ui-sr-only">{{ $label }}</span>
     @if ($avatar)
-        <span class="ui-skeleton ui-skeleton-circle flex-shrink-0" aria-hidden="true"></span>
+        <span class="ui-skeleton ui-skeleton-circle ui-fixed" aria-hidden="true"></span>
     @endif
-    <div class="d-grid gap-2 flex-grow-1" aria-hidden="true">
+    <div class="ui-stack ui-grow" aria-hidden="true">
         @for ($i = 0; $i < $lines; $i++)
             <span class="ui-skeleton" style="width: {{ $widths[$i % count($widths)] }}%"></span>
         @endfor
@@ -198,7 +198,7 @@ export const TOOLTIP: UiComponent = {
 
 <span data-tooltip="{{ $text }}" {{ $attributes->class(['ui-tooltip', 'ui-tooltip-bottom' => $placement === 'bottom']) }}>
     {{ $slot }}
-    <span class="visually-hidden">({{ $text }})</span>
+    <span class="ui-sr-only">({{ $text }})</span>
 </span>
 `,
 };
