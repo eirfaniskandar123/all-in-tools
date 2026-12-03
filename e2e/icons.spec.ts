@@ -102,3 +102,20 @@ test("on a phone: details open in a sheet, with no sideways scroll", async ({ pa
   await expect(sheet).toBeHidden();
   await expect(page.locator('button[title="house"]')).toBeFocused();
 });
+
+test("scrolling: the search bar stays at the top, with nothing showing above or through it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/icons");
+  const bar = page.getByLabel("Search icons").locator("xpath=ancestor::div[contains(@class,'sticky')][1]");
+  await expect(page.locator('button[title="a-arrow-down"]')).toBeVisible();
+  await page.mouse.wheel(0, 1500);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+  const box = (await bar.boundingBox())!;
+  expect(Math.round(box.y)).toBe(0);
+  // Whatever is at the top of the screen and just under the search box belongs to the bar, not an icon.
+  const hits = await page.evaluate(([y1, y2]) => [5, y1, y2].map((y) => !!document.elementFromPoint(640, y)?.closest("ul button[title]")), [Math.round(box.height / 2), Math.round(box.height - 3)]);
+  expect(hits).toEqual([false, false, false]);
+  // The details panel sits below the bar.
+  const panel = (await page.getByRole("complementary", { name: /^Icon:/ }).boundingBox())!;
+  expect(panel.y).toBeGreaterThanOrEqual(box.y + box.height);
+});
