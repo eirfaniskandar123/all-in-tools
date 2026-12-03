@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SetupNote } from "@/components/ui-library/ComponentDoc";
-import { SearchButton, Sidebar } from "@/components/ui-library/Nav";
+import { SearchButton, Sidebar, Toc } from "@/components/ui-library/Nav";
+import { WhatsNewCard, WhatsNewLine } from "@/components/ui-library/WhatsNew";
 import { ogImage } from "@/lib/seo";
 import { GROUPS, UI_COMPONENTS } from "@/lib/ui-theme/components";
 
@@ -24,12 +25,13 @@ const STEPS: [string, string][] = [
 
 export default function Page() {
   return (
-    <div className="mx-auto grid max-w-360 grid-cols-[minmax(0,1fr)] gap-x-10 px-4 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-      <Sidebar />
+    <div className="mx-auto grid max-w-360 grid-cols-[minmax(0,1fr)] gap-x-10 px-4 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_12rem]">
+      <Sidebar current="index" />
       <main className="min-w-0 pb-20 pt-6">
         <div className="mb-4 flex justify-end">
           <SearchButton />
         </div>
+        <WhatsNewLine />
         <p className="text-sm font-medium text-primary">Getting started</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">Components</h1>
         <p className="mt-2 max-w-[64ch] text-lg text-muted-foreground">
@@ -78,6 +80,7 @@ export default function Page() {
           );
         })}
       </main>
+      <Toc items={[]} top={<WhatsNewCard />} />
     </div>
   );
 }

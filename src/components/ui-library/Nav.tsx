@@ -5,26 +5,67 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { openSiteSearch } from "@/components/site/SiteSearch";
 import { GROUPS, UI_COMPONENTS } from "@/lib/ui-theme/components";
+import { UI_VERSION } from "@/lib/ui-theme/versions";
 import { cn } from "@/lib/utils";
+import { useShownVersion } from "./useLibrary";
 
-const GETTING_STARTED: [string, string][] = [
-  ["Introduction", "/components"],
-  ["Add ui.css", "/components#setup"],
-  ["Using icons", "/components/icon"],
+/** [label, href, id of the page (for aria-current), new in this version] */
+const GETTING_STARTED: [string, string, string, boolean][] = [
+  ["Introduction", "/components", "index", false],
+  ["Add ui.css", "/components#setup", "", false],
+  ["Using icons", "/components/icon", "", false],
+  ["What's new", "/components/whats-new", "whats-new", true],
 ];
+const UTILITIES: [string, string][] = [
+  ["Overview", "/components/utilities"],
+  ["Colours", "/components/utilities#colours"],
+  ["Text", "/components/utilities#text"],
+  ["Corners and shadows", "/components/utilities#shape"],
+  ["Screen sizes", "/components/utilities#screens"],
+  ["Hover and focus", "/components/utilities#states"],
+];
+
+const NewTag = () => <span className="rounded-full bg-primary/20 px-1.5 text-[10.5px] font-semibold leading-normal text-accent-foreground">New</span>;
+const NeedsDot = () => <span className="size-1.75 shrink-0 rounded-full bg-amber-400" title="Needs the updated ui.css" />;
+
+const itemCls = (on: boolean) =>
+  cn(
+    "-ml-px flex items-center gap-1.5 border-l py-1 pl-3.5 text-sm transition-colors",
+    on ? "border-primary font-medium text-primary" : "border-transparent text-muted-foreground hover:border-muted-foreground hover:text-foreground",
+  );
 
 function NavList({ current, filter, onPick }: { current?: string; filter: string; onPick?: () => void }) {
   const f = filter.trim().toLowerCase();
+  const version = useShownVersion();
+  const old = version !== null && version < UI_VERSION;
   return (
     <div className="flex flex-col gap-5">
       {!f && (
         <div>
           <p className="mb-1.5 text-[13px] font-semibold">Getting started</p>
           <ul className="flex flex-col border-l border-border">
-            {GETTING_STARTED.map(([label, href]) => (
+            {GETTING_STARTED.map(([label, href, id, isNew]) => (
               <li key={label}>
-                <Link href={href} onClick={onPick} className="-ml-px block border-l border-transparent py-1 pl-3.5 text-sm text-muted-foreground hover:border-muted-foreground hover:text-foreground">
+                <Link href={href} onClick={onPick} aria-current={id && id === current ? "page" : undefined} className={itemCls(!!id && id === current)}>
                   {label}
+                  {isNew && <NewTag />}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {(!f || "utilities colours text corners shadows screen sizes hover focus".includes(f)) && (
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold">
+            Utilities <NewTag />
+          </p>
+          <ul className="flex flex-col border-l border-border">
+            {UTILITIES.map(([label, href], i) => (
+              <li key={label}>
+                <Link href={href} onClick={onPick} aria-current={i === 0 && current === "utilities" ? "page" : undefined} className={itemCls(i === 0 && current === "utilities")}>
+                  {label}
+                  {i === 0 && old && <NeedsDot />}
                 </Link>
               </li>
             ))}
@@ -44,16 +85,9 @@ function NavList({ current, filter, onPick }: { current?: string; filter: string
             <ul className="flex flex-col border-l border-border">
               {list.map((c) => (
                 <li key={c.id}>
-                  <Link
-                    href={`/components/${c.id}`}
-                    onClick={onPick}
-                    aria-current={c.id === current ? "page" : undefined}
-                    className={cn(
-                      "-ml-px block border-l py-1 pl-3.5 text-sm transition-colors",
-                      c.id === current ? "border-primary font-medium text-primary" : "border-transparent text-muted-foreground hover:border-muted-foreground hover:text-foreground",
-                    )}
-                  >
+                  <Link href={`/components/${c.id}`} onClick={onPick} aria-current={c.id === current ? "page" : undefined} className={itemCls(c.id === current)}>
                     {c.name}
+                    {(c.since ?? 1) > (version ?? UI_VERSION) ? <NeedsDot /> : c.since === UI_VERSION && <NewTag />}
                   </Link>
                 </li>
               ))}
@@ -101,7 +135,12 @@ export function Sidebar({ current }: { current?: string }) {
         {open && (
           <div className="fixed inset-0 z-50">
             <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} aria-hidden="true" />
-            <div role="dialog" aria-modal="true" aria-label="Components" className="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col gap-4 overflow-y-auto border-r border-border bg-card p-4 pt-[max(1rem,env(safe-area-inset-top))]">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Components"
+              className="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col gap-4 overflow-y-auto border-r border-border bg-card p-4 pt-[max(1rem,env(safe-area-inset-top))]"
+            >
               <div className="flex items-center justify-between">
                 <span className="font-semibold">Components</span>
                 <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1 text-muted-foreground hover:text-foreground">
@@ -118,8 +157,8 @@ export function Sidebar({ current }: { current?: string }) {
   );
 }
 
-/** "On this page": the sections, with the one in view highlighted. */
-export function Toc({ items }: { items: [string, string][] }) {
+/** "On this page": the sections, with the one in view highlighted. `top` goes above it (the What's new card). */
+export function Toc({ items, top }: { items: [string, string][]; top?: React.ReactNode }) {
   const [active, setActive] = useState(items[0]?.[0]);
   useEffect(() => {
     const els = items.map(([id]) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
@@ -134,25 +173,34 @@ export function Toc({ items }: { items: [string, string][] }) {
     return () => io.disconnect();
   }, [items]);
   return (
-    <nav aria-label="On this page" className="sticky top-0 -mx-1 hidden max-h-dvh overflow-y-auto px-1 pb-10 pt-6 xl:block">
-      <p className="mb-2 text-[13px] font-semibold">On this page</p>
-      <ul className="flex flex-col gap-0.5">
-        {items.map(([id, label]) => (
-          <li key={id}>
-            <a href={`#${id}`} className={cn("block py-0.5 text-[13px] transition-colors", active === id ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground")}>
-              {label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className="sticky top-0 -mx-1 hidden max-h-dvh overflow-y-auto px-1 pb-10 pt-6 xl:block">
+      {top}
+      {items.length > 0 && (
+        <nav aria-label="On this page">
+          <p className="mb-2 text-[13px] font-semibold">On this page</p>
+          <ul className="flex flex-col gap-0.5">
+            {items.map(([id, label]) => (
+              <li key={id}>
+                <a href={`#${id}`} className={cn("block py-0.5 text-[13px] transition-colors", active === id ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground")}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </div>
   );
 }
 
 /** Opens the site search (Ctrl+K), which covers every component and example as well as the tools. */
 export function SearchButton() {
   return (
-    <button type="button" onClick={openSiteSearch} className="inline-flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground hover:text-foreground sm:w-64">
+    <button
+      type="button"
+      onClick={openSiteSearch}
+      className="inline-flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground hover:text-foreground sm:w-64"
+    >
       <Search className="size-4" aria-hidden="true" />
       Search components
       <kbd className="ml-auto hidden rounded border border-border bg-muted px-1.5 font-mono text-[11px] sm:inline">Ctrl K</kbd>

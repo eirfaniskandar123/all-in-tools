@@ -1,16 +1,19 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Info } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, Info } from "lucide-react";
 import Link from "next/link";
 import { GROUPS, UI_COMPONENTS, filesFor, type UiComponent } from "@/lib/ui-theme/components";
 import { iconFile, iconsIn } from "@/lib/ui-theme/components/icons";
 import { NEEDS_BOOTSTRAP_JS, type Framework } from "@/lib/ui-theme/tailwind-native";
+import { UI_SCRIPT } from "@/lib/ui-theme/ui-script-text";
+import { UI_VERSION } from "@/lib/ui-theme/versions";
 import { CodeBox, CopyButton } from "./Code";
 import { DocExample } from "./DocExample";
 import { SearchButton, Sidebar, Toc } from "./Nav";
 import { Playground } from "./Playground";
 import { ThemeBar } from "./ThemeBar";
 import { useLibrary } from "./useLibrary";
+import { UpdateBanner, WhatsNewCard, WhatsNewLine } from "./WhatsNew";
 
 const LINK = `<link rel="stylesheet" href="{{ asset('css/ui.css') }}">`;
 const proseCode = "[&_code]:rounded [&_code]:border [&_code]:border-border [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-foreground";
@@ -132,6 +135,7 @@ export function ComponentDoc({ id }: { id: string }) {
   const toc: [string, string][] = [
     ...(c.id === "button" ? ([["playground", "Playground"]] as [string, string][]) : []),
     ...c.examples.map((e) => [e.id, e.title] as [string, string]),
+    ...(c.script ? ([["script", "The script"]] as [string, string][]) : []),
     ["options", "Options"],
     ["accessibility", "Accessibility"],
     ["files", "Component files"],
@@ -144,8 +148,12 @@ export function ComponentDoc({ id }: { id: string }) {
         <div className="mb-4 flex justify-end">
           <SearchButton />
         </div>
+        <WhatsNewLine lib={lib} />
         <p className="text-sm font-medium text-primary">{group.label}</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{c.name}</h1>
+        <h1 className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl font-semibold tracking-tight sm:text-4xl">
+          {c.name}
+          {c.since === UI_VERSION && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">New in v{UI_VERSION}</span>}
+        </h1>
         <p className="mt-2 max-w-[64ch] text-lg text-muted-foreground">{c.lede}</p>
         <p className="mt-3">
           <code className="rounded-md bg-muted px-2 py-1 font-mono text-sm">&lt;{c.tag}&gt;</code>
@@ -153,10 +161,27 @@ export function ComponentDoc({ id }: { id: string }) {
         <SetupNote html={lib.lang === "html"} fw={lib.fw} />
         <div className="mt-6" />
         <ThemeBar lib={lib} />
+        <UpdateBanner lib={lib} />
+        {lib.fileVersion !== null && lib.fileVersion < (c.since ?? 1) && (
+          <p className="mt-4 flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100/90">
+            <CircleAlert className="size-4 shrink-0 text-amber-400" aria-hidden="true" />
+            Your ui.css (version {lib.fileVersion}) doesn&apos;t have the {c.name.toLowerCase()} yet. The previews show it with the updated file.
+          </p>
+        )}
         {c.id === "button" && <Playground lib={lib} />}
         {c.examples.map((e) => (
           <DocExample key={e.id} c={c} e={e} lib={lib} />
         ))}
+
+        {c.script && (
+          <Section id="script" title="The script">
+            <p className={`mb-3 max-w-[68ch] text-muted-foreground ${proseCode}`}>
+              The Blade component adds this for you. With HTML, paste it once per page, before <code>&lt;/body&gt;</code>. It turns every <code>data-ui-select</code> into a select menu and keeps colour fields in step, and it&apos;s the same for both
+              (about {Math.round(UI_SCRIPT.length / 1024)} KB, no library). For content added later, call <code>uiEnhance(element)</code>.
+            </p>
+            <CodeBox title="Once per page, before </body>" code={UI_SCRIPT} copyLabel="Copy the script" maxHeight={320} />
+          </Section>
+        )}
 
         <Section id="options" title="Options">
           <div className="overflow-x-auto rounded-xl border border-border">
@@ -226,7 +251,7 @@ export function ComponentDoc({ id }: { id: string }) {
           )}
         </nav>
       </main>
-      <Toc items={toc} />
+      <Toc items={toc} top={<WhatsNewCard lib={lib} />} />
     </div>
   );
 }

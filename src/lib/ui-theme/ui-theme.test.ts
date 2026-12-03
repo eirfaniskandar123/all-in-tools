@@ -339,12 +339,13 @@ describe("your own colours", () => {
       for (const flavour of ["bootstrap", "tailwind"] as const) {
         const css = uiCss({ ...withLook(DEFAULT_UI, look), dark: "device" }, flavour);
         for (const m of css.matchAll(/--(?:color-)?ui-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
-        for (const m of css.matchAll(/\.ui-(?:btn|badge|alert|progress|avatar|toast|timeline-dot|text)-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
+        for (const m of css.matchAll(/\.(?:[a-z]+\\:)?ui-(?:btn|badge|alert|progress|avatar|toast|timeline-dot|text|bg|border)-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
         for (const m of css.matchAll(/@utility [a-z]+-ui-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
       }
     }
     const allowed = new Set<string>([...UI_COLORS, ...RESERVED_COLOR_WORDS]);
-    expect([...used].filter((w) => !allowed.has(w))).toEqual([]);
+    // A colour name starts with a letter, so ui-text-2xl can never clash.
+    expect([...used].filter((w) => !allowed.has(w) && !/^\d/.test(w))).toEqual([]);
   });
 
   it("show in the readability checks and the colour helpers", () => {

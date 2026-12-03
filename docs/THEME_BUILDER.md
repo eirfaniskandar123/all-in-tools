@@ -9,7 +9,7 @@
 3. **Text**: font (every font is hosted in `public/vendor/fonts`, so the preview shows it, or **your own font**, see below), base size, heading weight.
 4. **Shape**: look (Classic, Modern, Soft, Bold), corners, borders, shadows, spacing, and screen sizes for `sm:`–`xxl:` (match Bootstrap, match Tailwind, or custom).
 5. **States and motion**: hover strength, focus ring (width, colour, gap), pressed, disabled, motion.
-6. **Get file**: "Your project uses" Bootstrap or Tailwind v4 (`uiCss(settings, format)`), download or copy `ui.css`, the one `<link>` line or the two `@import` lines for `app.css`, open the library in this theme and framework, the file itself, and **Other frameworks** (the older exporters: Tailwind v4/v3, shadcn/ui, CSS, SCSS, tokens, Flutter, SwiftUI, Compose, Android), fed by `toThemeInput`.
+6. **Get file**: the utility groups to include (Bootstrap file only, with what each adds in KB; hover and focus need the colours), "Your project uses" Bootstrap or Tailwind v4 (`uiCss(settings, format)`), download or copy `ui.css`, the one `<link>` line or the two `@import` lines for `app.css`, open the library in this theme and framework, the file itself, and **Other frameworks** (the older exporters: Tailwind v4/v3, shadcn/ui, CSS, SCSS, tokens, Flutter, SwiftUI, Compose, Android), fed by `toThemeInput`.
 
 The preview is one sandboxed `BootstrapFrame` showing a sample app page (`SAMPLE_SCREEN`) or every state at once (`STATES_SCREEN` with `forcedStatesCss`), in light or dark, at real phone, tablet and desktop widths (`DeviceFrame`), so `md:` and `lg:` switch exactly as on a device.
 
@@ -19,7 +19,7 @@ Theme Builder is the only place that saves and lists themes: `localStorage` `pur
 
 The component library and the icon maker don't list saved themes. They show the default look, or one `ui.css` for the current tab (`sessionStorage` `purpletab:ui-shown-theme`, `{ settings, themeId?, on }`): a file opened with "Use my ui.css…", or the theme sent by Get file's "Open the component library in this theme" (`showInLibrary`, which keeps the theme id so its uploaded font files load).
 
-Every setting is also saved in the downloaded file's header (`@settings {…}`), so opening the file later brings the theme back. Opening a Tailwind `ui.css` (`readFlavour`) also switches the format back to Tailwind.
+Every setting is also saved in the downloaded file's header (`@settings {…}`), so opening the file later brings the theme back. Opening a file made with an older ui.css version says so: downloading it again gives the newest version with the same settings. The Components page's "Change it in Theme Builder first" opens a file here on the Colours step, in its own format (`takeThemeToOpen`). Opening a Tailwind `ui.css` (`readFlavour`) also switches the format back to Tailwind.
 
 ## Code
 

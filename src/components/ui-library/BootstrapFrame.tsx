@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { previewCss } from "@/lib/theme-studio/kit/template";
+import { uiEnhance } from "@/lib/ui-theme/ui-script";
 import { showToast, wireBootstrap } from "./previewInteractions";
 
 export interface PreviewFont {
@@ -65,6 +66,7 @@ export function BootstrapFrame({
     if (!d?.body || !d.getElementById("pt") || setup.current.has(d)) return;
     setup.current.add(d);
     d.body.innerHTML = bodyRef.current;
+    uiEnhance(d);
     // Nothing in the preview should navigate or submit.
     d.addEventListener("click", (e) => {
       if ((e.target as Element).closest?.("a,button,form")) e.preventDefault();
@@ -84,6 +86,8 @@ export function BootstrapFrame({
     const d = ref.current?.contentDocument;
     if (!ready || !d?.body) return;
     d.body.innerHTML = body;
+    // The select menu and colour field, with the same script people paste (it runs from here: the frame runs no scripts).
+    uiEnhance(d);
   }, [body, ready]);
 
   useEffect(() => {
@@ -91,6 +95,7 @@ export function BootstrapFrame({
     if (!replay || !ready || !d?.body) return;
     // Putting the page back makes its alerts arrive again; then the toast shows.
     d.body.innerHTML = bodyRef.current;
+    uiEnhance(d);
     showToast(d, d.querySelector("[data-pt-replay]"));
   }, [replay, ready]);
 

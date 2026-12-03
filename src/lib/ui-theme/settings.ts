@@ -24,10 +24,10 @@ export const MAX_EXTRA_COLORS = 11;
  */
 export const RESERVED_COLOR_WORDS = [
   "auto", "b", "badge", "bar", "base", "bg", "black", "block", "body", "border", "btn", "bw", "card", "check", "chevron", "close", "current",
-  "dark", "dash", "default", "disabled", "dot", "ease", "edge", "enter", "fast", "field", "font", "fs", "gap", "ghost", "group", "h", "head",
+  "dark", "dash", "default", "disabled", "dot", "ease", "edge", "enter", "fast", "field", "font", "fs", "gap", "ghost", "group", "h", "head", "page",
   "hover", "icon", "inherit", "item", "l", "label", "lg", "lift", "light", "line", "link", "md", "min", "mix", "muted", "on", "outline", "pad",
-  "press", "pressed", "pulse", "radius", "raised", "ring", "shadow", "slow", "sm", "soft", "solid", "space", "status", "surface", "t", "text", "tint",
-  "title", "tracking", "transparent", "wash", "white", "xl", "xs", "xxl",
+  "press", "pressed", "pulse", "radius", "raised", "ring", "shadow", "slow", "sm", "soft", "solid", "space", "status", "strong", "subtle", "surface", "t", "text", "tint",
+  "title", "tracking", "transparent", "version", "wash", "white", "xl", "xs", "xxl",
 ];
 /** Endings that would clash with what every colour gets: --ui-accent-on, --ui-accent-text, --color-ui-accent-soft … */
 const RESERVED_ENDINGS = ["on", "text", "hover", "soft", "line", "tint", "wash", "edge"];
@@ -169,7 +169,15 @@ export interface UiSettings {
   /** Opacity of disabled controls, in %. */
   disabled: number;
   motion: MotionId;
+  /** Which utility groups go in the Bootstrap ui.css (Tailwind has its own). */
+  utilities: UtilityGroups;
 }
+
+/** The utility classes, by group (see utilities.ts). */
+export const UTILITY_GROUPS = ["colors", "text", "shape", "screens", "states"] as const;
+export type UtilityGroup = (typeof UTILITY_GROUPS)[number];
+export type UtilityGroups = Record<UtilityGroup, boolean>;
+export const ALL_UTILITIES: UtilityGroups = { colors: true, text: true, shape: true, screens: true, states: true };
 
 /** The corner, border, shadow, spacing and heading settings each look starts from. */
 export const LOOKS: Record<LookId, { label: string; radius: number; border: number; shadow: ShadowId; density: DensityId; headWeight: number }> = {
@@ -203,6 +211,7 @@ export const DEFAULT_UI: UiSettings = {
   press: "slight",
   disabled: 55,
   motion: "subtle",
+  utilities: { ...ALL_UTILITIES },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -273,6 +282,12 @@ function cleanExtraColors(list: unknown): ExtraColor[] {
  * Settings with every value checked. Saved and opened files can be edited by hand, and every
  * value ends up in CSS, so anything unexpected falls back to the default.
  */
+/** A file made before utilities (or with a missing group) gets them: updating a ui.css adds the new things. */
+function cleanUtilities(v: unknown): UtilityGroups {
+  const o = obj(v);
+  return Object.fromEntries(UTILITY_GROUPS.map((k) => [k, o[k] !== false])) as UtilityGroups;
+}
+
 export function cleanSettings(input: unknown): UiSettings {
   const o = obj(input);
   const d = DEFAULT_UI;
@@ -304,6 +319,7 @@ export function cleanSettings(input: unknown): UiSettings {
     press: oneOf(o.press, ["none", "slight", "deep"] as const, d.press),
     disabled: int(o.disabled, 30, 80, d.disabled),
     motion: oneOf(o.motion, ["off", "subtle", "lively"] as const, d.motion),
+    utilities: cleanUtilities(o.utilities),
   };
 }
 
