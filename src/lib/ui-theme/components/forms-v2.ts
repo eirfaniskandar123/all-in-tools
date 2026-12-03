@@ -1,9 +1,5 @@
-import { UI_SCRIPT } from "../ui-script-text";
 import { ARIA, ERROR, FIELD_END, FIELD_PHP, HELP, fieldHtml, stack } from "./forms";
 import type { UiComponent } from "./types";
-
-/** The script once per page: Blade adds it by itself (both files may be on a page; it only runs once). */
-const ONCE = `@once\n${UI_SCRIPT}\n@endonce`;
 
 const opt = (value: string, text: string, extra = "", selected = false) => `    <option value="${value}"${extra}${selected ? " selected" : ""}>${text}</option>`;
 
@@ -127,7 +123,7 @@ export const SELECT_MENU: UiComponent = {
     "Arrow keys, Home, End, Enter and Esc work; typing letters jumps to an option. Esc gives focus back to the field.",
     "The real <code>&lt;select&gt;</code> stays in the page for the form, hidden from screen readers so it isn't read twice.",
   ],
-  source: `{{-- Select menu: <x-pt.select-menu name="status" :options="$statuses" />. Docs: /components/select-menu --}}
+  source: `{{-- Select menu: <x-pt.select-menu name="status" :options="$statuses" />. Needs ui.js once per page. Docs: /components/select-menu --}}
 @props(['name', 'label' => null, 'options' => [], 'value' => null, 'placeholder' => null, 'search' => false, 'help' => null, 'error' => null])
 
 ${FIELD_PHP}
@@ -171,8 +167,6 @@ ${FIELD_PHP}
     </select>
 ${FIELD_END}
 </div>
-
-${ONCE}
 `,
 };
 
@@ -247,7 +241,7 @@ export const COLOUR_FIELD: UiComponent = {
     "The label belongs to the code box; the swatch is labelled Pick … for screen readers.",
     "Swatches are buttons with the colour's name, and <code>aria-pressed</code> marks the chosen one.",
   ],
-  source: `{{-- Colour field: <x-pt.colour-field name="brand" label="Brand colour" />. Docs: /components/colour-field --}}
+  source: `{{-- Colour field: <x-pt.colour-field name="brand" label="Brand colour" />. Needs ui.js once per page. Docs: /components/colour-field --}}
 @props(['name', 'label' => null, 'value' => '#000000', 'swatches' => false, 'help' => null, 'error' => null])
 
 ${FIELD_PHP}
@@ -277,7 +271,5 @@ ${FIELD_PHP}
     </div>
 ${FIELD_END}
 </div>
-
-${ONCE}
 `,
 };

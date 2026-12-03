@@ -188,7 +188,26 @@ function modeVars(s: UiSettings, m: Mode, mode: "light" | "dark", scales: Record
     `--ui-shadow: ${card};`,
     `--ui-shadow-raised: ${raised};`,
     s.ring.color === "text" && "--ui-ring-color: var(--ui-text);",
+    ...(s.charts ? chartVars(mode) : []),
   ].filter((l): l is string => !!l);
+}
+
+/**
+ * Colours for charts with two or more series, always used in this order. The order keeps
+ * neighbours easy to tell apart, also for colour-blind people (checked by simulation, separately
+ * for the light and the dark background). A chart with one series uses --ui-primary instead.
+ */
+export const CHART_COLOURS = {
+  light: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
+  dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
+} as const;
+
+function chartVars(mode: "light" | "dark"): string[] {
+  return [
+    ...CHART_COLOURS[mode].map((hex, i) => `--ui-chart-${i + 1}: ${hex};`),
+    "--ui-chart-grid: color-mix(in srgb, var(--ui-border) 70%, var(--ui-bg));",
+    "--ui-chart-axis: var(--ui-border-strong);",
+  ];
 }
 
 function settingVars(s: UiSettings): string[] {
@@ -591,7 +610,81 @@ function helpers(): string[] {
   ];
 }
 
-/** Components built on Bootstrap's JavaScript keep its classes (.dropdown-menu, .modal …) and get a ui- skin. */
+/** About how much the charts add to a ui.css (their rules and colours), without making the file twice. */
+export function chartsSize(s: UiSettings): number {
+  const vars = chartVars("light").join("\n").length;
+  // The colours go in light and dark (and once more when dark also follows the device).
+  return charts().join("\n\n").length + vars * (s.dark === "off" ? 1 : s.dark === "device" ? 3 : 2);
+}
+
+/** Charts: ui.js draws <table data-ui-chart> and data-ui-sparkline; the segmented bar and meters are CSS only. */
+function charts(): string[] {
+  const nth = (sel: (k: number) => string) => CHART_COLOURS.light.map((_, i) => rule(sel(i + 1), [`--c: var(--ui-chart-${i + 1});`])).join("\n");
+  return [
+    heading("Charts", '<figure class="ui-chart"> around a <table data-ui-chart="line|column|bar">; ui.js draws the chart above the table.'),
+    rule(".ui-chart", ["display: flex;", "flex-direction: column;", "gap: calc(.625rem * var(--ui-space));", "min-width: 0;", "margin: 0;", "color: var(--ui-text);"]),
+    rule(".ui-chart-title", ["display: flex;", "flex-direction: column;", "margin: 0;", "font-weight: var(--ui-head-weight);", "line-height: 1.3;", "letter-spacing: var(--ui-tracking);"]),
+    rule(".ui-chart-title > small", ["font-size: .8125em;", "font-weight: 400;", "letter-spacing: normal;", "color: var(--ui-muted);"]),
+    rule(".ui-chart-view", ["display: flex;", "flex-direction: column;", "gap: .5rem;", "min-width: 0;"]),
+    rule(".ui-chart-head", ["display: flex;", "flex-wrap: wrap;", "align-items: center;", "gap: .5rem 1rem;"]),
+    rule(".ui-chart-legend", ["display: flex;", "flex-wrap: wrap;", "gap: .25rem .875rem;", "margin: 0;", "padding: 0;", "list-style: none;", "font-size: .8125rem;", "color: var(--ui-muted);"]),
+    rule(".ui-chart-legend > li", ["display: inline-flex;", "align-items: center;", "gap: .375rem;"]),
+    rule(".ui-chart-key", ["flex: none;", "width: .625rem;", "height: .625rem;", "border-radius: 2px;", "background: var(--c, var(--ui-chart-1));"]),
+    rule(".ui-chart-key-line", ["width: .875rem;", "height: 2px;", "border-radius: 1px;"]),
+    nth((k) => `.ui-chart-legend > :nth-child(${k}) > .ui-chart-key,\n.ui-seg-list > :nth-child(${k}) > .ui-chart-key`),
+    rule(".ui-chart-toggle", ["margin-left: auto;", "padding: .2rem .55rem;", "font: inherit;", "font-size: .75rem;", "line-height: 1.4;", "color: var(--ui-muted);", "background: none;", "border: 1px solid var(--ui-border);", "border-radius: var(--ui-radius);", "cursor: pointer;", T(["color", "border-color"])]),
+    rule(".ui-chart-toggle:hover", ["color: var(--ui-text);", "border-color: var(--ui-border-strong);"]),
+    rule(".ui-chart-toggle:focus-visible", ["outline: none;", "box-shadow: var(--ui-ring);"]),
+    rule(".ui-chart-plot", ["position: relative;", "min-width: 0;", "font-family: inherit;"]),
+    rule(".ui-chart-legend[hidden],\n.ui-chart-plot[hidden]", ["display: none;"]),
+    rule(".ui-chart-plot > svg", ["display: block;", "max-width: none;", "overflow: visible;", "touch-action: pan-y;"]),
+    rule(".ui-chart-plot > svg:focus-visible", ["outline: var(--ui-ring-width) solid color-mix(in srgb, var(--ui-ring-color) 60%, transparent);", "outline-offset: 4px;", "border-radius: var(--ui-radius);"]),
+    rule(".ui-chart-tip", ["position: absolute;", "z-index: 5;", "min-width: 7.5rem;", "max-width: 16rem;", "padding: .5rem .625rem;", "font-size: .8125rem;", "line-height: 1.35;", "color: var(--ui-text);", "background: var(--ui-bg);", "border: 1px solid var(--ui-border);", "border-radius: var(--ui-radius);", "box-shadow: var(--ui-shadow-raised);", "pointer-events: none;"]),
+    rule(".ui-chart-tip[hidden]", ["display: none;"]),
+    rule(".ui-chart-tip-head", ["margin-bottom: .25rem;", "color: var(--ui-muted);"]),
+    rule(".ui-chart-tip-row", ["display: flex;", "align-items: center;", "gap: .4375rem;", "white-space: nowrap;"]),
+    rule(".ui-chart-tip-row > b", ["font-weight: 600;", "font-variant-numeric: tabular-nums;"]),
+    rule(".ui-chart-tip-row > span:last-child", ["color: var(--ui-muted);"]),
+    rule(".ui-chart-tip-key", ["flex: none;", "width: .75rem;", "height: 2px;", "border-radius: 1px;", "background: var(--c);"]),
+    rule(".ui-chart table", ["font-variant-numeric: tabular-nums;"]),
+    "/* The table under a drawn chart: out of sight, still read by screen readers. */",
+    rule(".ui-chart-sr", ["position: absolute !important;", "width: 1px !important;", "height: 1px !important;", "margin: -1px !important;", "padding: 0 !important;", "overflow: hidden !important;", "clip: rect(0, 0, 0, 0) !important;", "white-space: nowrap !important;", "border: 0 !important;"]),
+
+    heading("Segmented bar", '<div class="ui-seg" role="img" aria-label="…"> with a <span style="--v: 46"><span>46%</span></span> per part.', "Parts get the chart colours in order; a share is hidden when its part is too narrow for it."),
+    rule(".ui-seg", ["display: flex;", "gap: 2px;", "height: 1.75rem;"]),
+    rule(".ui-seg > *", ["display: flex;", "align-items: center;", "flex: var(--v, 1) 1 0;", "min-width: 0;", "overflow: hidden;", "font-size: .75rem;", "font-weight: 600;", "line-height: 1;", "white-space: nowrap;", "color: var(--ui-chart-ink, #fff);", "background: var(--c);", "border-radius: 4px;", "container-type: inline-size;"]),
+    "/* The share sits in its own span, padded there so every part's width stays exactly its share. */",
+    rule(".ui-seg > * > *", ["padding: 0 .5rem;"]),
+    nth((k) => `.ui-seg > :nth-child(${k})`),
+    rule(".ui-seg > :nth-child(4)", ["--ui-chart-ink: #0b0b0b;"]),
+    "@container (max-width: 2.75rem) {\n  .ui-seg > * > * {\n    display: none;\n  }\n}",
+    rule(".ui-seg-thin", ["height: .5rem;"]),
+    rule(".ui-seg-thin > *", ["font-size: 0;", "border-radius: 0;"]),
+    rule(".ui-seg-thin > :first-child", ["border-radius: 999px 0 0 999px;"]),
+    rule(".ui-seg-thin > :last-child", ["border-radius: 0 999px 999px 0;"]),
+    rule(".ui-seg-thin > :only-child", ["border-radius: 999px;"]),
+    rule(".ui-seg-list", ["display: flex;", "flex-direction: column;", "margin: 0;", "padding: 0;", "list-style: none;", "font-size: .875rem;"]),
+    rule(".ui-seg-list > li", ["display: grid;", "grid-template-columns: auto minmax(0, 1fr) auto 3.5em;", "align-items: center;", "gap: .625rem;", "padding: .45rem 0;", "border-top: 1px solid var(--ui-border);"]),
+    rule(".ui-seg-list > li > :nth-child(n + 3)", ["text-align: right;", "font-variant-numeric: tabular-nums;"]),
+    rule(".ui-seg-list > li > :nth-child(4)", ["color: var(--ui-muted);"]),
+
+    heading("Meter list", '<ul class="ui-meters"> with a name, a <div class="ui-meter" style="--v: 84%"><span></span></div> and a figure per row.'),
+    rule(".ui-meters", ["display: flex;", "flex-direction: column;", "gap: calc(.75rem * var(--ui-space));", "margin: 0;", "padding: 0;", "list-style: none;", "font-size: .875rem;"]),
+    rule(".ui-meters > li", ["display: grid;", "grid-template-columns: minmax(5rem, 10rem) minmax(0, 1fr) auto;", "align-items: center;", "gap: .375rem .875rem;"]),
+    "@media (max-width: 30rem) {\n  .ui-meters > li {\n    grid-template-columns: minmax(0, 1fr) auto;\n  }\n  .ui-meters > li > .ui-meter {\n    grid-column: 1 / -1;\n    grid-row: 2;\n  }\n}",
+    rule(".ui-meter", ["--c: var(--ui-primary);", "height: .5rem;", "overflow: hidden;", "background: color-mix(in srgb, var(--c) 16%, var(--ui-bg));", "border-radius: 999px;"]),
+    rule(".ui-meter > span", ["display: block;", "width: var(--v, 0%);", "max-width: 100%;", "height: 100%;", "background: var(--c);", "border-radius: inherit;"]),
+    rule(".ui-meter-figure", ["font-size: .8125rem;", "text-align: right;", "white-space: nowrap;", "color: var(--ui-muted);", "font-variant-numeric: tabular-nums;"]),
+    rule(".ui-meter-figure > b", ["font-weight: 600;", "color: var(--ui-text);"]),
+
+    heading("Sparkline", '<span class="ui-sparkline" data-ui-sparkline="3,5,4,8" role="img" aria-label="…"></span>; ui.js draws it.'),
+    rule(".ui-sparkline", ["display: inline-block;", "flex: none;", "width: 6rem;", "height: 2rem;", "vertical-align: middle;"]),
+    rule(".ui-sparkline > svg", ["display: block;"]),
+    rule(".ui-sparkline-wide", ["display: block;", "width: 100%;", "height: 2.5rem;"]),
+  ];
+}
+
+/** Components built on Bootstrap's JavaScript keep their classes (.dropdown-menu, .modal …) and get a ui- skin. */
 function more(): string[] {
   const fs = (k: number) => `font-size: calc(var(--ui-text-base) * ${k});`;
   const line = "max(1px, var(--ui-bw))";
@@ -1196,6 +1289,7 @@ function tailwindTheme(s: UiSettings): string[] {
     "--color-ui-border-strong: var(--ui-border-strong);",
     "--color-ui-field: var(--ui-field);",
     "--color-ui-hover: color-mix(in srgb, var(--ui-text) 8%, transparent);",
+    ...(s.charts ? ["/* Chart colours: bg-ui-chart-1 … bg-ui-chart-8 */", ...CHART_COLOURS.light.map((_, i) => `--color-ui-chart-${i + 1}: var(--ui-chart-${i + 1});`)] : []),
     "/* Edges that follow the look: border-ui-btn-edge (solid and soft buttons), border-ui-card-edge, border-ui-field-edge */",
     `--color-ui-btn-edge: ${bold ? "var(--ui-text)" : "transparent"};`,
     `--color-ui-card-edge: ${bold ? "var(--ui-text)" : "var(--ui-border)"};`,
@@ -1298,7 +1392,7 @@ export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string
     if (s.dark === "device") parts.push(`@media (prefers-color-scheme: dark) {\n${indent(rule(DEVICE_DARK, modeVars(s, N.dark, "dark", scales)))}\n}`);
   }
   parts.push(heading("Text, shape, states and motion"), rule(":root", settingVars(s)));
-  const components = [...buttons(s), ...others(s), ...more(), ...helpers(), ...tones(s), ...lookRules(s), ...responsive(s)];
+  const components = [...buttons(s), ...others(s), ...more(), ...(s.charts ? charts() : []), ...helpers(), ...tones(s), ...lookRules(s), ...responsive(s)];
   // Utilities come last, so they win over a component's own look. Tailwind has its own.
   if (!tw) components.push(...utilities(s));
   if (tw) {

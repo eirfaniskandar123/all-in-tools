@@ -3,7 +3,7 @@
  * file made with an older version keeps working but doesn't style what came later. Each ui.css says
  * its version in its first line and as --ui-version; files from before versions say nothing (1).
  */
-export const UI_VERSION = 2;
+export const UI_VERSION = 3;
 
 export interface Release {
   v: number;
@@ -18,6 +18,26 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    v: 3,
+    date: "December 2026",
+    title: "Charts, and ui.js",
+    adds: "the charts (line, column, bar, segmented bar, meter list and sparkline) and the chart colours",
+    items: [
+      { text: "Charts: line, column and bar charts drawn from a plain table, with tooltips, keyboard support and a Show as table button.", href: "/components/line-chart", isNew: true },
+      { text: "Segmented bar and meter list, in CSS only.", href: "/components/segmented-bar", isNew: true },
+      { text: "Sparkline, and a trend option on the Stat card.", href: "/components/sparkline", isNew: true },
+      { text: "Chart colours: eight colours in a fixed order that stay easy to tell apart, also for colour-blind people, with their own dark versions." },
+      { text: "ui.js: one script file for the select menu, colour field and charts, added once next to ui.css. Blade components no longer paste the script themselves." },
+      { text: "Theme Builder: leave the charts out of ui.css if you don't use them." },
+      { text: "Everything from versions 1 and 2 is unchanged." },
+    ],
+    highlights: [
+      ["Charts", "Line, column, bar", "/components/line-chart"],
+      ["Segmented bar", "Instead of a pie", "/components/segmented-bar"],
+      ["ui.js", "One script for all", "/components/whats-new#ui-js"],
+    ],
+  },
   {
     v: 2,
     date: "December 2026",

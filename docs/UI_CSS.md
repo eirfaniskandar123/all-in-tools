@@ -6,6 +6,7 @@
 - Generator: `src/lib/ui-theme/css.ts` (`uiCss(settings)`), settings in `settings.ts`, colour scales in `scale.ts`.
 - Theme Builder (phase C) makes a personalised version of the same file, for Bootstrap or Tailwind v4.
 - Tailwind v4 version: `/ui-tailwind.css` (`uiCss(settings, "tailwind")`, see below).
+- Its script, **ui.js** (`/ui.js`, route `src/app/ui.js/route.ts`): one file for the select menu, colour field and charts, the same for every theme. See [ui.js](#uijs).
 
 ## Fonts
 
@@ -16,6 +17,7 @@ The font is `--ui-font`. A Google font adds one `@import` at the top (in the Tai
 ```html
 <link rel="stylesheet" href="{{ asset('css/bootstrap.min.css') }}">
 <link rel="stylesheet" href="{{ asset('css/ui.css') }}">
+<script src="{{ asset('js/ui.js') }}" defer></script>  {{-- only needed for select menus, colour fields and charts --}}
 ```
 
 ## Tailwind v4
@@ -58,7 +60,7 @@ Values that read other variables (the focus ring in the text colour, offset shad
 
 ## Component library (phase B)
 
-`/components` shows 48 components, each as a Blade component (`<x-pt.*>`, saved in `resources/views/components/pt/`) and as plain HTML. They live in `src/lib/ui-theme/components/`. The old kit's `<x-ui.*>` files keep working next to them.
+`/components` shows 54 components, each as a Blade component (`<x-pt.*>`, saved in `resources/views/components/pt/`) and as plain HTML. They live in `src/lib/ui-theme/components/`. The old kit's `<x-ui.*>` files keep working next to them.
 
 - The code shows as HTML first (Blade is one click away); the choice is remembered (`purpletab:ui-library`, `v: 2` reset everyone to HTML once). Long lines wrap in every code box on the site; Copy copies the lines as they are.
 - HTML code (examples, the Playground, Icons, the home demo) is laid out one element per line by `formatHtml` (`src/lib/ui-theme/format-html.ts`): a button's icon and text get their own lines. It only breaks where a break can't change the drawing: where there was a space already, between blocks, at the edges of a block, and inside flex or grid containers (`UI_FLEX` and `BOOTSTRAP_FLEX`, kept in step with the CSS by a test). Running text stays on one line. `e2e/format-html.spec.ts` draws every example before and after formatting, with Bootstrap and with compiled Tailwind, and checks that nothing moves. `exampleSource` is the code before formatting.
@@ -66,7 +68,8 @@ Values that read other variables (the focus ring in the text colour, offset shad
 - **Versions** (`src/lib/ui-theme/versions.ts`): `UI_VERSION` and `RELEASES`. Every ui.css says `· version N ·` in its first line and sets `--ui-version: N`; `readVersion` reads it (a file from before versions is 1). A component's `since` is the version that added it. A new version only adds; nothing is removed or renamed.
 - **Old files:** when "Use my ui.css" opens a file older than `UI_VERSION`, the component pages show a banner (`UpdateBanner`) with "Download the updated ui.css" (`uiCss` again from the file's own settings and format, so the same look) or "Change it in Theme Builder first" (`setThemeToOpen`, in memory). The sidebar marks components newer than the file, and their pages say the previews use the updated file. The version and format of the shown file are kept with it (`ShownTheme.version`, `.flavour`).
 - **What's new:** a card at the top of the right column on every component page (`WhatsNewCard`; hidden per browser until the next version, `purpletab:whats-new-hidden`), a one-line note above the title where that column is hidden (`WhatsNewLine`), and `/components/whats-new`.
-- **Select menu and Colour field** (version 2, `components/forms-v2.ts`) need a small script: `src/lib/ui-theme/ui-script.js` (`uiEnhance(root)`). The select menu is built on a real `<select data-ui-select>` (kept, hidden, for the form), so it still works without the script. `node scripts/gen-ui-script.mjs` writes `ui-script-text.ts` (`UI_SCRIPT`, the `<script>` to paste; a test checks it's up to date). Blade files include it with `@once`; it runs once per page however often it's loaded. Preview frames run no scripts, so `BootstrapFrame` calls `uiEnhance` on the frame's document from the page.
+- **Select menu and Colour field** (version 2, `components/forms-v2.ts`) and the **charts** (version 3) need ui.js (see [ui.js](#uijs)). The select menu is built on a real `<select data-ui-select>` (kept, hidden, for the form), so it still works without the script.
+- **Charts** (version 3, `components/charts.ts`): line, column and bar charts are a `<table data-ui-chart>` inside `<figure class="ui-chart">`; ui.js draws an SVG above it (axis with round numbers, legend for 2+ series, end labels, tooltip, arrow keys, "Show as table") and keeps the table for screen readers (`ui-chart-sr`). It redraws when the width or the table changes. The segmented bar (`ui-seg`, parts sized by `--v`, shares hidden by a container query when a part is too narrow) and the meter list (`ui-meters`) are CSS only. Sparklines are `data-ui-sparkline`. Colours: one series uses `--ui-primary`; more use `--ui-chart-1` … `--ui-chart-8` (`CHART_COLOURS` in `css.ts`, a fixed order checked for colour-blind separation, with separate dark values), never the status colours. `settings.charts` (on by default) can leave the chart CSS out of both files.
 - **Utilities** (Bootstrap file only; Tailwind has its own): `ui-bg-{colour}[-{shade}|-soft]`, `ui-text-{colour}-{shade}`, `ui-text-on-{colour}`, `ui-border-{colour}[-{shade}]` and the theme's neutrals; `ui-text-xs` … `ui-text-5xl` (from the base size) and `ui-font-*`; `ui-rounded[-side]-*`, `ui-shadow-*`, `ui-border[-0|2|4]`; `sm:` … `xxl:` versions of text, weights, corners (not single sides) and shadows; `hover:` and `focus:` versions of the colours. They come after the components, so they win. `settings.utilities` picks the groups (all on by default, and for files from before utilities). Docs: `/components/utilities`.
 - Preview frames that grow to fit their content ignore full-screen heights (`ui-shell`, `ui-auth`, `min-vh-100`, `vh-100`) and stop at 2400px, so a page layout example can't grow forever.
 
@@ -100,9 +103,16 @@ More classes from phase B: `ui-btn-group`, `ui-menu`, `ui-modal`, `ui-panel`, `u
 - States: `--ui-hover-mix`, `--ui-soft`, `--ui-soft-hover`, `--ui-ring-width`, `--ui-ring-gap`, `--ui-ring-color`, `--ui-press`, `--ui-disabled`.
 - Motion: `--ui-fast`, `--ui-base`, `--ui-slow`, `--ui-ease`, `--ui-lift`, `--ui-enter`. All zero when the device asks for less motion.
 
+## ui.js
+
+One script for every component that needs one, the same for every theme. Sources: `src/lib/ui-theme/ui-script.js` (`uiEnhance(root)`: select menu, colour field) and `ui-chart.js` (`uiCharts`). `node scripts/gen-ui-script.mjs` builds them into `ui-script-text.ts`: `UI_JS` (the file, served at `/ui.js`) and `UI_SCRIPT` (the same inside `<script>`, for people who paste it). A test checks both are up to date and that the first line says the current version. It runs once per page however often it's loaded (`window.uiEnhance`), and `uiEnhance(element)` handles content added later.
+
+Since version 3 the Blade files no longer paste the script (`@once`); the page layout component loads `ui.js` next to ui.css, and the component pages that need it say so. Preview frames run no scripts, so `BootstrapFrame` calls `uiEnhance` on the frame's document from the page.
+
 ## Tests
 
 - `src/lib/ui-theme/ui-theme.test.ts`: every selector, custom property and keyframe is scoped to `ui-`; the CSS parses; settings survive the header; hostile names and values are cleaned; readable text shades; scales.
 - `src/lib/ui-theme/tailwind-css.test.ts`: the Tailwind file compiles with Tailwind v4; every token and helper works; `md:` follows custom widths; no `@import`; scoping and layer order.
 - `src/lib/ui-theme/tailwind.test.ts`: no `ui-` or Bootstrap class and no `data-bs-` is left in a Tailwind example; every class compiles; no element has two classes that set the same property (which one wins would depend on Tailwind's order).
+- `src/lib/ui-theme/v3.test.ts` and `e2e/v3.spec.ts`: chart CSS and colours in both files and left out when `charts` is off; charts drawn from tables on a real page with `/ui.js` (hover, keyboard, Show as table, redraw on change, stacked totals, negative columns, sparklines); the segmented bar and meters without a script; the docs previews in Bootstrap and Tailwind; Theme Builder's chart switch.
 - `e2e/ui-css.spec.ts`: on a real Bootstrap 5.3 page, adding ui.css leaves every computed style of Bootstrap's own elements unchanged (light and dark); components follow `data-bs-theme`, not the device; link buttons keep their colour; focus ring; `md:` sizes.

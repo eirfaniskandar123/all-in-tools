@@ -1,0 +1,537 @@
+import { svg } from "./icons";
+import { esc, type UiComponent, type UiExample } from "./types";
+
+/**
+ * Charts. Line, column and bar charts are a <table data-ui-chart> that ui.js draws as a chart; the
+ * table stays for screen readers, "Show as table" and pages without the script. The segmented bar
+ * and the meter list are CSS only. The sparkline is drawn by ui.js too.
+ */
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const nf = new Intl.NumberFormat("en-US");
+
+interface ChartData {
+  type: "line" | "column" | "bar";
+  title: string;
+  note?: string;
+  /** What the labels are, for the table's first column ("Month"). */
+  head: string;
+  labels: string[];
+  series: Record<string, number[]>;
+  prefix?: string;
+  suffix?: string;
+  stacked?: boolean;
+}
+
+/** The HTML: a figure with the title, and the numbers in a table. */
+export function chartHtml(c: ChartData): string {
+  const names = Object.keys(c.series);
+  const attrs = [`data-ui-chart="${c.type}"`, c.stacked && "data-stacked", c.prefix && `data-prefix="${esc(c.prefix)}"`, c.suffix && `data-suffix="${esc(c.suffix)}"`].filter(Boolean).join(" ");
+  return [
+    `<figure class="ui-chart">`,
+    `  <figcaption class="ui-chart-title">`,
+    `    ${esc(c.title)}`,
+    c.note ? `    <small>${esc(c.note)}</small>` : null,
+    `  </figcaption>`,
+    `  <table class="ui-table" ${attrs}>`,
+    `    <thead>`,
+    `      <tr><th scope="col">${esc(c.head)}</th>${names.map((n) => `<th scope="col">${esc(n)}</th>`).join("")}</tr>`,
+    `    </thead>`,
+    `    <tbody>`,
+    ...c.labels.map((l, j) => `      <tr><th scope="row">${esc(l)}</th>${names.map((n) => `<td>${c.series[n][j]}</td>`).join("")}</tr>`),
+    `    </tbody>`,
+    `  </table>`,
+    `</figure>`,
+  ]
+    .filter((x): x is string => x !== null)
+    .join("\n");
+}
+
+const php = (a: (string | number)[]) => `[${a.map((v) => (typeof v === "number" ? v : `'${v.replace(/'/g, "\\'")}'`)).join(", ")}]`;
+const attr = (k: string, v?: string) => (v ? ` ${k}="${esc(v)}"` : "");
+
+function chartBlade(c: ChartData): string {
+  const tag = `x-pt.${c.type}-chart`;
+  const names = Object.keys(c.series);
+  const top = `<${tag}${attr("title", c.title)}${attr("note", c.note)}${attr("prefix", c.prefix)}${attr("suffix", c.suffix)}${c.stacked ? " stacked" : ""}`;
+  if (c.type === "bar") return `${top}\n    :data="[\n${c.labels.map((l, j) => `        '${l.replace(/'/g, "\\'")}' => ${c.series[names[0]][j]},`).join("\n")}\n    ]" />`;
+  const series = names.length === 1 ? `    :series="['${names[0]}' => ${php(c.series[names[0]])}]"` : `    :series="[\n${names.map((n) => `        '${n}' => ${php(c.series[n])},`).join("\n")}\n    ]"`;
+  return `${top}\n    :labels="${php(c.labels)}"\n${series} />`;
+}
+
+const example = (id: string, title: string, text: string, c: ChartData, minHeight = 380): UiExample => ({ id, title, text, column: true, minHeight, html: chartHtml(c), blade: chartBlade(c) });
+
+/** The Blade file behind line, column and bar charts: it writes the table, ui.js draws it. */
+function chartSource(type: "line" | "column" | "bar"): string {
+  const name = { line: "Line chart", column: "Column chart", bar: "Bar chart" }[type];
+  const call =
+    type === "bar"
+      ? `<x-pt.bar-chart title="Best sellers" :data="['Batik shirt' => 182, 'Songket scarf' => 147]" />`
+      : `<x-pt.${type}-chart title="Sales" :labels="$months" :series="['Sales' => $totals]" />`;
+  const props =
+    type === "bar"
+      ? `@props(['title' => null, 'note' => null, 'data' => [], 'name' => 'Value', 'head' => '', 'sort' => true, 'color' => null, 'prefix' => null, 'suffix' => null, 'height' => null])`
+      : `@props(['title' => null, 'note' => null, 'labels' => [], 'series' => [], 'head' => '', 'colors' => []${type === "column" ? ", 'stacked' => false" : ""}, 'prefix' => null, 'suffix' => null, 'height' => null])`;
+  const prep =
+    type === "bar"
+      ? `@php
+    $data = collect($data);
+    if ($sort) {
+        $data = $data->sortDesc();
+    }
+    $labels = $data->keys();
+    $series = collect([$name => $data->values()]);
+    $colors = $color ? [$name => $color] : [];
+@endphp`
+      : `@php
+    $labels = collect($labels)->values();
+    $series = collect($series)->map(fn ($values) => collect($values)->values());
+@endphp`;
+  return `{{-- ${name}: ${call}. Needs ui.js once per page. Docs: /components/${type}-chart --}}
+${props}
+
+${prep}
+
+<figure {{ $attributes->class('ui-chart') }}>
+    @if ($title)
+        <figcaption class="ui-chart-title">
+            {{ $title }}
+            @if ($note)
+                <small>{{ $note }}</small>
+            @endif
+        </figcaption>
+    @endif
+    <table class="ui-table" data-ui-chart="${type}"${type === "column" ? " @if ($stacked) data-stacked @endif" : ""}
+        @if ($prefix) data-prefix="{{ $prefix }}" @endif @if ($suffix) data-suffix="{{ $suffix }}" @endif @if ($height) data-height="{{ $height }}" @endif>
+        <thead>
+            <tr>
+                <th scope="col">{{ $head }}</th>
+                @foreach ($series as $name => $values)
+                    <th scope="col" @isset($colors[$name]) data-color="{{ $colors[$name] }}" @endisset>{{ $name }}</th>
+                @endforeach
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($labels as $i => $label)
+                <tr>
+                    <th scope="row">{{ $label }}</th>
+                    @foreach ($series as $values)
+                        <td>{{ $values->get($i) }}</td>
+                    @endforeach
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</figure>
+`;
+}
+
+const CHART_A11Y = [
+  "The numbers stay in a real table under the chart, out of sight, so screen readers read them instead of a picture.",
+  "<b>Show as table</b> swaps the chart for that table, for anyone who wants the exact numbers.",
+  "Tab to the chart, then use the arrow keys (Home and End too) to move through it. The tooltip follows and the values are read out.",
+  "Two or more series get a legend, so colour is never the only way to tell them apart.",
+];
+
+const CHART_OPTIONS = (type: "line" | "column"): [string, string, string][] => [
+  ["title", "none", "The chart's name, shown above it and read out first."],
+  ["note", "none", "Small text under the title, like the unit or the period."],
+  ["labels", "required", type === "line" ? "The names along the bottom, like months or days." : "The names under the columns, like days or months."],
+  ["series", "required", "<code>['Online' => [...], 'In store' => [...]]</code>: one list of numbers per series, in the order of the labels. One series is fine."],
+  ...(type === "column" ? ([["stacked", "false", "Stack the series instead of side by side, so the column's height is the total."]] as [string, string, string][]) : []),
+  ["colors", "chart colours", "Give a series another colour: <code>['Online' => 'indigo']</code>, a theme colour or a hex code."],
+  ["prefix / suffix", "none", "Put around numbers in tooltips and labels, like <code>RM </code> or <code> sold</code>."],
+  ["head", "empty", "The heading of the label column in the table, like <code>Month</code>."],
+  ["height", "260", "Height of the drawing, in pixels."],
+];
+
+const SALES: ChartData = {
+  type: "line",
+  title: "Sales",
+  note: "RM, 2026",
+  head: "Month",
+  prefix: "RM ",
+  labels: MONTHS,
+  series: { Sales: [8200, 8500, 9400, 9700, 10700, 11500, 11300, 12200, 13400, 14000, 15400, 16800] },
+};
+const CHANNELS: ChartData = {
+  type: "line",
+  title: "Sales by channel",
+  note: "RM, 2026",
+  head: "Month",
+  prefix: "RM ",
+  labels: MONTHS,
+  series: {
+    Online: [3200, 3500, 3900, 4100, 4600, 5200, 5000, 5600, 6100, 6700, 7400, 8200],
+    "In store": [4100, 3900, 4200, 4000, 4300, 4100, 3800, 3900, 4200, 4000, 4400, 4600],
+    Marketplace: [900, 1100, 1300, 1600, 1800, 2200, 2500, 2600, 2700, 2800, 2900, 3000],
+  },
+};
+
+export const LINE_CHART: UiComponent = {
+  id: "line-chart",
+  name: "Line chart",
+  group: "charts",
+  tag: "x-pt.line-chart",
+  since: 3,
+  script: true,
+  lede: "Change over time, like sales by month. Up to four lines; with more, split them into separate charts. Hover anywhere for every value at that point.",
+  examples: [
+    example("one", "One line", "One series uses your main colour with a soft fill underneath. It needs no legend: the title says what it is. The last value is labelled at the end of the line.", SALES),
+    example("several", "Several lines", "Two or more series get the chart colours in order, a legend, and a label at the end of each line (when there's room and they don't overlap). The tooltip lists every series for that month.", CHANNELS),
+  ],
+  options: CHART_OPTIONS("line"),
+  a11y: CHART_A11Y,
+  source: chartSource("line"),
+  usage: `{{-- In your controller: one total per month this year --}}
+$rows = Order::query()
+    ->selectRaw('MONTH(created_at) as month, SUM(total) as total')
+    ->whereYear('created_at', now()->year)
+    ->groupBy('month')
+    ->orderBy('month')
+    ->get();
+
+return view('dashboard', [
+    'months' => $rows->map(fn ($row) => date('M', mktime(0, 0, 0, $row->month, 1))),
+    'sales' => $rows->pluck('total'),
+]);
+
+{{-- In the view --}}
+<x-pt.line-chart title="Sales" note="RM, this year" prefix="RM " head="Month" :labels="$months" :series="['Sales' => $sales]" />`,
+};
+
+export const COLUMN_CHART: UiComponent = {
+  id: "column-chart",
+  name: "Column chart",
+  group: "charts",
+  tag: "x-pt.column-chart",
+  since: 3,
+  script: true,
+  lede: "Compare amounts by day, week or month, side by side or stacked. Columns stay slim with rounded tops; hover a column for its numbers.",
+  examples: [
+    example("grouped", "Side by side", "Each series gets its own column. Hover a day to see both weeks.", {
+      type: "column",
+      title: "Orders by day",
+      note: "This week and last week",
+      head: "Day",
+      labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      series: { "This week": [42, 38, 45, 51, 63, 88, 74], "Last week": [39, 41, 40, 47, 58, 80, 77] },
+    }),
+    example("stacked", "Stacked", "<code>stacked</code> piles the series up, so the column's height is the total. A thin gap separates the parts, and the tooltip adds the total.", {
+      type: "column",
+      stacked: true,
+      title: "Orders by channel",
+      note: "July to December",
+      head: "Month",
+      labels: ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+      series: { Online: [180, 204, 226, 251, 290, 342], "In store": [150, 148, 160, 152, 170, 188], Marketplace: [64, 70, 81, 90, 102, 118] },
+    }),
+    example("negative", "Below zero", "Negative numbers hang below the zero line, like a month that lost money.", {
+      type: "column",
+      title: "Profit",
+      note: "RM, first half of 2026",
+      head: "Month",
+      prefix: "RM ",
+      labels: MONTHS.slice(0, 6),
+      series: { Profit: [1200, 800, -400, 600, 1500, 2100] },
+    }),
+  ],
+  options: CHART_OPTIONS("column"),
+  a11y: CHART_A11Y,
+  source: chartSource("column"),
+};
+
+export const BAR_CHART: UiComponent = {
+  id: "bar-chart",
+  name: "Bar chart",
+  group: "charts",
+  tag: "x-pt.bar-chart",
+  since: 3,
+  script: true,
+  lede: "Horizontal bars to rank things, largest first, with each value at the end of its bar. Good for long names, and the clearest way to compare parts of a whole.",
+  examples: [
+    example(
+      "ranked",
+      "Ranked",
+      "Give <code>data</code> as name and number; Blade puts the largest first (<code>:sort=\"false\"</code> keeps your order). One colour, because the bars are the same kind of thing.",
+      {
+        type: "bar",
+        title: "Best sellers this month",
+        note: "Units sold",
+        head: "Product",
+        suffix: " sold",
+        labels: ["Batik shirt", "Songket scarf", "Rattan basket", "Kopi beans, 1 kg", "Pewter mug", "Wau kite"],
+        series: { Sold: [182, 147, 121, 96, 74, 52] },
+      },
+      340,
+    ),
+  ],
+  options: [
+    ["title", "none", "The chart's name, shown above it and read out first."],
+    ["note", "none", "Small text under the title, like the unit."],
+    ["data", "required", "<code>['Batik shirt' => 182, ...]</code>: a name and a number per bar. Positive numbers."],
+    ["sort", "true", "Largest first. <code>:sort=\"false\"</code> keeps your order, for things with a natural order like age groups."],
+    ["name", "Value", "What the numbers are, for the tooltip and the table, like <code>Sold</code>."],
+    ["color", "primary", "Another colour for the bars: a theme colour or a hex code."],
+    ["prefix / suffix", "none", "Put around the numbers, like <code>RM </code> or <code> sold</code>."],
+    ["head", "empty", "The heading of the name column in the table, like <code>Product</code>."],
+    ["height", "36 per bar", "Height of the drawing, in pixels."],
+  ],
+  a11y: CHART_A11Y.slice(0, 3),
+  source: chartSource("bar"),
+};
+
+/* ---------- Segmented bar (CSS only) ---------- */
+
+interface SegData {
+  title: string;
+  note: string;
+  parts: [string, number][];
+  thin?: boolean;
+  suffix?: string;
+}
+
+const share = (v: number, total: number) => `${Math.round((v / total) * 100)}%`;
+
+function segHtml(s: SegData): string {
+  const total = s.parts.reduce((a, p) => a + p[1], 0);
+  const amount = (v: number) => `${nf.format(v)}${s.suffix ?? ""}`;
+  const label = `${s.title}: ${s.parts.map(([n, v]) => `${n} ${share(v, total)}`).join(", ")}`;
+  return [
+    `<figure class="ui-chart">`,
+    `  <figcaption class="ui-chart-title">`,
+    `    ${esc(s.title)}`,
+    `    <small>${esc(s.note)}</small>`,
+    `  </figcaption>`,
+    `  <div class="ui-seg${s.thin ? " ui-seg-thin" : ""}" role="img" aria-label="${esc(label)}">`,
+    ...s.parts.map(([n, v]) => `    <span style="--v: ${+((v / total) * 100).toFixed(1)}" title="${esc(n)}: ${amount(v)} (${share(v, total)})">${s.thin ? "" : `<span>${share(v, total)}</span>`}</span>`),
+    `  </div>`,
+    ...(s.thin
+      ? [`  <ul class="ui-seg-list">`, ...s.parts.map(([n, v]) => `    <li><span class="ui-chart-key"></span><span>${esc(n)}</span><span>${amount(v)}</span><span>${share(v, total)}</span></li>`), `  </ul>`]
+      : [`  <ul class="ui-chart-legend">`, ...s.parts.map(([n]) => `    <li><span class="ui-chart-key"></span>${esc(n)}</li>`), `  </ul>`]),
+    `</figure>`,
+  ].join("\n");
+}
+
+const segBlade = (s: SegData) => `<x-pt.segmented-bar${attr("title", s.title)}${attr("note", s.note)}${s.thin ? " thin" : ""}${attr("suffix", s.suffix)} :parts="[\n${s.parts.map(([n, v]) => `    '${n}' => ${v},`).join("\n")}\n]" />`;
+
+const ORDERS_FROM: SegData = { title: "Where orders came from", note: "1,284 orders in November", parts: [["Online", 590], ["In store", 398], ["Marketplace", 218], ["Other", 78]] };
+const STORAGE: SegData = { title: "Storage used", note: "18.4 GB of 25 GB", thin: true, suffix: " GB", parts: [["Photos", 9.6], ["Videos", 5.1], ["Documents", 2.4], ["Other", 1.3]] };
+
+export const SEGMENTED_BAR: UiComponent = {
+  id: "segmented-bar",
+  name: "Segmented bar",
+  group: "charts",
+  tag: "x-pt.segmented-bar",
+  since: 3,
+  lede: "One whole split into up to six parts, like where orders came from. It does the job of a pie chart, but lengths are easier to compare than angles. CSS only, no script.",
+  examples: [
+    { id: "tall", title: "With shares", text: "Each part shows its share when it fits; a part too narrow for it leaves it out (it's still in the tooltip and read out). The legend names the parts.", column: true, html: segHtml(ORDERS_FROM), blade: segBlade(ORDERS_FROM) },
+    { id: "thin", title: "Thin, above a list", text: "<code>thin</code> draws a slim bar with no text, above a list that gives each part's amount and share.", column: true, html: segHtml(STORAGE), blade: segBlade(STORAGE) },
+  ],
+  options: [
+    ["title", "none", "What's being split, shown above the bar."],
+    ["note", "none", "Small text under the title, like the total."],
+    ["parts", "required", "<code>['Online' => 590, 'In store' => 398]</code>: a name and an amount per part. Up to six; put the rest in <code>Other</code>."],
+    ["thin", "false", "A slim bar with a list of amounts and shares under it, instead of shares on the bar and a legend."],
+    ["colors", "chart colours", "Give a part another colour: <code>['Online' => 'indigo']</code>."],
+    ["prefix / suffix", "none", "Put around the amounts, like <code>RM </code> or <code> GB</code>."],
+  ],
+  a11y: ["The bar has <code>role=\"img\"</code> and a label that reads every part and its share.", "Hovering a part shows its name, amount and share.", "The legend (or the list) names the parts, so colour isn't the only clue."],
+  source: `{{-- Segmented bar: <x-pt.segmented-bar title="Orders" :parts="['Online' => 590, 'In store' => 398]" />. Docs: /components/segmented-bar --}}
+@props(['title' => null, 'note' => null, 'parts' => [], 'thin' => false, 'colors' => [], 'prefix' => '', 'suffix' => ''])
+
+@php
+    $parts = collect($parts);
+    $total = $parts->sum();
+    $share = fn ($value) => ($total > 0 ? round($value / $total * 100) : 0) . '%';
+    $colour = fn ($name) => isset($colors[$name]) ? '--c: ' . (str_starts_with($colors[$name], '#') ? $colors[$name] : 'var(--ui-' . $colors[$name] . ')') : '';
+    $label = ($title ? $title . ': ' : '') . $parts->map(fn ($value, $name) => $name . ' ' . $share($value))->join(', ');
+@endphp
+
+<figure {{ $attributes->class('ui-chart') }}>
+    @if ($title)
+        <figcaption class="ui-chart-title">
+            {{ $title }}
+            @if ($note)
+                <small>{{ $note }}</small>
+            @endif
+        </figcaption>
+    @endif
+    <div @class(['ui-seg', 'ui-seg-thin' => $thin]) role="img" aria-label="{{ $label }}">
+        @foreach ($parts as $name => $value)
+            <span style="--v: {{ $total > 0 ? round($value / $total * 100, 1) : 0 }}; {{ $colour($name) }}" title="{{ $name }}: {{ $prefix }}{{ $value }}{{ $suffix }} ({{ $share($value) }})">
+                @unless ($thin)
+                    <span>{{ $share($value) }}</span>
+                @endunless
+            </span>
+        @endforeach
+    </div>
+    @if ($thin)
+        <ul class="ui-seg-list">
+            @foreach ($parts as $name => $value)
+                <li><span class="ui-chart-key" style="{{ $colour($name) }}"></span><span>{{ $name }}</span><span>{{ $prefix }}{{ $value }}{{ $suffix }}</span><span>{{ $share($value) }}</span></li>
+            @endforeach
+        </ul>
+    @else
+        <ul class="ui-chart-legend">
+            @foreach ($parts as $name => $value)
+                <li><span class="ui-chart-key" style="{{ $colour($name) }}"></span>{{ $name }}</li>
+            @endforeach
+        </ul>
+    @endif
+</figure>
+`,
+};
+
+/* ---------- Meter list (CSS only) ---------- */
+
+const TARGETS: [string, number, number][] = [
+  ["Kuala Lumpur", 42000, 50000],
+  ["Johor Bahru", 31850, 35000],
+  ["Penang", 26800, 40000],
+  ["Kuching", 11400, 30000],
+];
+
+function metersHtml(rows: [string, number, number][], title: string, prefix: string): string {
+  return [
+    `<figure class="ui-chart">`,
+    `  <figcaption class="ui-chart-title">${esc(title)}</figcaption>`,
+    `  <ul class="ui-meters">`,
+    ...rows.map(([n, v, of]) => {
+      const p = Math.min(100, Math.round((v / of) * 100));
+      const figure = `${p}% of ${prefix}${nf.format(of)}`;
+      return `    <li>\n      <span>${esc(n)}</span>\n      <div class="ui-meter" role="meter" aria-label="${esc(n)}" aria-valuenow="${Math.min(v, of)}" aria-valuemin="0" aria-valuemax="${of}" aria-valuetext="${figure}" style="--v: ${p}%"><span></span></div>\n      <span class="ui-meter-figure"><b>${p}%</b> of ${prefix}${nf.format(of)}</span>\n    </li>`;
+    }),
+    `  </ul>`,
+    `</figure>`,
+  ].join("\n");
+}
+
+export const METER_LIST: UiComponent = {
+  id: "meter-list",
+  name: "Meter list",
+  group: "charts",
+  tag: "x-pt.meter-list",
+  since: 3,
+  lede: "Several rows, each measured against its own target or limit, like sales per branch. The track is a light step of the same colour, so each row reads at a glance. CSS only.",
+  examples: [
+    {
+      id: "targets",
+      title: "Targets",
+      text: "A name, a meter and the figure per row. On a phone the meter moves under the name.",
+      column: true,
+      html: metersHtml(TARGETS, "Sales target, November", "RM "),
+      blade: `<x-pt.meter-list title="Sales target, November" prefix="RM " :rows="[\n${TARGETS.map(([n, v, of]) => `    ['label' => '${n}', 'value' => ${v}, 'of' => ${of}],`).join("\n")}\n]" />`,
+    },
+  ],
+  options: [
+    ["title", "none", "What the rows measure."],
+    ["rows", "required", "<code>[['label' => 'Penang', 'value' => 26800, 'of' => 40000], ...]</code>: a name, the amount and its target or limit."],
+    ["color", "primary", "Any colour, like <code>success</code>."],
+    ["prefix / suffix", "none", "Put around the target, like <code>RM </code>."],
+  ],
+  a11y: ['Each meter has <code>role="meter"</code> with its value, so screen readers read "Penang, 67% of RM 40,000".'],
+  source: `{{-- Meter list: <x-pt.meter-list :rows="[['label' => 'Penang', 'value' => 26800, 'of' => 40000]]" />. Docs: /components/meter-list --}}
+@props(['title' => null, 'rows' => [], 'color' => 'primary', 'prefix' => '', 'suffix' => ''])
+
+<figure {{ $attributes->class('ui-chart') }}>
+    @if ($title)
+        <figcaption class="ui-chart-title">{{ $title }}</figcaption>
+    @endif
+    <ul class="ui-meters">
+        @foreach ($rows as $row)
+            @php
+                $of = $row['of'] ?? 100;
+                $value = max(0, min($of, $row['value'] ?? 0));
+                $percent = $of > 0 ? round($value / $of * 100) : 0;
+                $figure = $percent . '% of ' . $prefix . number_format($of) . $suffix;
+            @endphp
+            <li>
+                <span>{{ $row['label'] }}</span>
+                <div class="ui-meter" role="meter" aria-label="{{ $row['label'] }}" aria-valuenow="{{ $value }}" aria-valuemin="0" aria-valuemax="{{ $of }}" aria-valuetext="{{ $figure }}"
+                    style="--v: {{ $percent }}%; {{ $color !== 'primary' ? '--c: ' . (str_starts_with($color, '#') ? $color : 'var(--ui-' . $color . ')') : '' }}"><span></span></div>
+                <span class="ui-meter-figure"><b>{{ $percent }}%</b> of {{ $prefix }}{{ number_format($of) }}{{ $suffix }}</span>
+            </li>
+        @endforeach
+    </ul>
+</figure>
+`,
+};
+
+/* ---------- Sparkline (ui.js) ---------- */
+
+const sparkLabel = (vals: number[], what: string) => `${what}, from ${nf.format(vals[0])} to ${nf.format(vals[vals.length - 1])}`;
+const VISITS = [120, 132, 128, 150, 147, 160, 171, 165, 182, 190, 186, 204];
+
+export const SPARKLINE: UiComponent = {
+  id: "sparkline",
+  name: "Sparkline",
+  group: "charts",
+  tag: "x-pt.sparkline",
+  since: 3,
+  script: true,
+  lede: "A tiny line with no axis: the shape of the last few days or weeks, next to a number. For exact values, use a line chart. The Stat card has it built in as trend.",
+  examples: [
+    {
+      id: "table",
+      title: "In a table",
+      text: "One per row, next to the number it explains. The line is grey; the last point is your main colour.",
+      column: true,
+      html: `<table class="ui-table">\n  <thead>\n    <tr><th scope="col">Page</th><th scope="col">Visits today</th><th scope="col">Last 12 days</th></tr>\n  </thead>\n  <tbody>\n${[
+        ["/shop", VISITS],
+        ["/sale", [40, 38, 44, 61, 92, 140, 160, 151, 120, 96, 80, 70]],
+        ["/about", [30, 28, 31, 29, 30, 33, 31, 30, 32, 29, 31, 30]],
+      ]
+        .map(([p, v]) => {
+          const vals = v as number[];
+          return `    <tr>\n      <td>${p}</td>\n      <td>${vals[vals.length - 1]}</td>\n      <td><span class="ui-sparkline" data-ui-sparkline="${vals.join(",")}" role="img" aria-label="${sparkLabel(vals, "Visits")}"></span></td>\n    </tr>`;
+        })
+        .join("\n")}\n  </tbody>\n</table>`,
+      blade: `<table class="ui-table">
+    <thead>
+        <tr><th scope="col">Page</th><th scope="col">Visits today</th><th scope="col">Last 12 days</th></tr>
+    </thead>
+    <tbody>
+        @foreach ($pages as $page)
+            <tr>
+                <td>{{ $page->path }}</td>
+                <td>{{ $page->visits->last() }}</td>
+                <td><x-pt.sparkline :values="$page->visits" :label="'Visits, from ' . $page->visits->first() . ' to ' . $page->visits->last()" /></td>
+            </tr>
+        @endforeach
+    </tbody>
+</table>`,
+    },
+    {
+      id: "stat",
+      title: "In stat cards",
+      text: "The Stat card's <code>trend</code> option draws one across the bottom of the card.",
+      html: `<div class="row g-3">\n${[
+        ["Sales today", "RM 4,812", "+12%", [3100, 3400, 3300, 3900, 3700, 4100, 3800, 4200, 4400, 4300, 4600, 4812]],
+        ["Visits", "204", "+18", VISITS],
+      ]
+        .map(([l, v, ch, t]) => {
+          const vals = t as number[];
+          return `  <div class="col-sm-6">\n    <div class="ui-card ui-fill">\n      <p class="ui-stat-label">${l}</p>\n      <p class="ui-stat-value">${v}</p>\n      <p class="ui-help"><span class="ui-stat-change">${svg("trending-up")}${ch}</span> vs yesterday</p>\n      <span class="ui-sparkline ui-sparkline-wide" data-ui-sparkline="${vals.join(",")}" role="img" aria-label="${sparkLabel(vals, "Last 12 days")}"></span>\n    </div>\n  </div>`;
+        })
+        .join("\n")}\n</div>`,
+      blade: `<div class="row g-3">\n    <div class="col-sm-6"><x-pt.stat label="Sales today" value="RM 4,812" change="+12%" hint="vs yesterday" :trend="$salesByDay" /></div>\n    <div class="col-sm-6"><x-pt.stat label="Visits" value="204" change="+18" hint="vs yesterday" :trend="$visitsByDay" /></div>\n</div>`,
+    },
+  ],
+  options: [
+    ["values", "required", "The numbers, oldest first: an array or a collection."],
+    ["label", "a summary", 'What screen readers hear, like "Visits, from 120 to 204". By default: "Trend from 120 to 204".'],
+    ["color", "muted", "Colour of the line: a theme colour or a hex code."],
+    ["wide", "false", "Fill the width, like across the bottom of a card."],
+  ],
+  a11y: ['It has <code>role="img"</code> and a label with where the line starts and ends. Put the exact number next to it, as in the examples.'],
+  source: `{{-- Sparkline: <x-pt.sparkline :values="[3, 5, 4, 8]" />. Needs ui.js once per page. Docs: /components/sparkline --}}
+@props(['values' => [], 'label' => null, 'color' => null, 'wide' => false])
+
+@php $values = collect($values)->values(); @endphp
+
+<span {{ $attributes->class(['ui-sparkline', 'ui-sparkline-wide' => $wide]) }} data-ui-sparkline="{{ $values->join(',') }}" @if ($color) data-color="{{ $color }}" @endif
+    role="img" aria-label="{{ $label ?? 'Trend from ' . $values->first() . ' to ' . $values->last() }}"></span>
+`,
+};

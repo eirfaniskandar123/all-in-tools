@@ -1,0 +1,182 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { BAR_CHART, COLUMN_CHART, LINE_CHART, METER_LIST, SEGMENTED_BAR, SPARKLINE } from "../src/lib/ui-theme/components/charts";
+import type { UiComponent } from "../src/lib/ui-theme/components/types";
+import { watchErrors } from "./helpers";
+
+const slow = expect.configure({ timeout: 20_000 });
+const ex = (c: UiComponent, id: string) => c.examples.find((e) => e.id === id)!.html;
+
+/** A plain page as someone would make it: Bootstrap, ui.css, the copied HTML, and ui.js as a file. */
+async function realPage(page: Page, body: string, script = true) {
+  await page.goto("/ui.css");
+  await page.setContent(
+    `<!doctype html><html lang="en"><head><link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="/ui.css">${script ? '<script src="/ui.js" defer></script>' : ""}</head><body class="p-4">${body}</body></html>`,
+    { waitUntil: "load" },
+  );
+}
+
+test("/ui.js is the one script, version 3", async ({ request }) => {
+  const res = await request.get("/ui.js");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("javascript");
+  const js = await res.text();
+  expect(js.split("\n")[0]).toContain("ui.js · PurpleTab · version 3 ·");
+  for (const part of ["function uiCharts", "function selectMenu", "function colourField", "window.uiEnhance = uiEnhance"]) expect(js).toContain(part);
+});
+
+test("a line chart from a table: drawn, hover, keyboard, Show as table, and it redraws when the table changes", async ({ page }) => {
+  const errors = watchErrors(page);
+  await realPage(page, ex(LINE_CHART, "several"));
+  const fig = page.locator("figure.ui-chart");
+  const svg = fig.locator(".ui-chart-plot svg");
+  await expect(svg).toBeVisible();
+  await expect(svg).toHaveAttribute("aria-label", "Sales by channel. Use the arrow keys to read each value.");
+  await expect(fig.locator(".ui-chart-legend li")).toHaveText(["Online", "In store", "Marketplace"]);
+  // The table is out of sight but still there for screen readers.
+  const table = fig.locator("table");
+  await expect(table).toHaveClass(/ui-chart-sr/);
+  await expect(page.getByRole("table")).toHaveCount(1);
+  // Each line is labelled at its end.
+  await expect(svg.locator("text").filter({ hasText: "8.2K" })).toHaveText("8.2KOnline");
+
+  // Hover: one tooltip with every series.
+  const box = (await svg.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.5, box.y + 100);
+  const tip = fig.locator(".ui-chart-tip");
+  await expect(tip).toBeVisible();
+  await expect(tip.locator(".ui-chart-tip-row")).toHaveCount(3);
+  await page.mouse.move(box.x - 40, box.y - 40);
+  await expect(tip).toBeHidden();
+
+  // Keyboard: Home, arrows, End; the values are read out.
+  await svg.focus();
+  await page.keyboard.press("Home");
+  await expect(tip.locator(".ui-chart-tip-head")).toHaveText("Jan");
+  await expect(tip).toContainText("RM 3,200");
+  await page.keyboard.press("ArrowRight");
+  await expect(tip.locator(".ui-chart-tip-head")).toHaveText("Feb");
+  await expect(fig.locator("[aria-live]")).toHaveText("Feb: Online RM 3,500, In store RM 3,900, Marketplace RM 1,100");
+  await page.keyboard.press("End");
+  await expect(tip.locator(".ui-chart-tip-head")).toHaveText("Dec");
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+
+  // Show as table, and back.
+  await fig.getByRole("button", { name: "Show as table" }).click();
+  await expect(table).not.toHaveClass(/ui-chart-sr/);
+  await expect(table).toBeVisible();
+  await expect(fig.locator(".ui-chart-plot")).toBeHidden();
+  await fig.getByRole("button", { name: "Show as chart" }).click();
+  await expect(fig.locator(".ui-chart-plot svg")).toBeVisible();
+  await expect(table).toHaveClass(/ui-chart-sr/);
+
+  // New numbers in the table: the chart follows.
+  await page.evaluate(() => (document.querySelector("tbody tr:last-child td")!.textContent = "9900"));
+  await expect(fig.locator("svg text").filter({ hasText: "9.9K" })).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("ui.js takes over from an older script pasted in the page, and copes with an unknown page language", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/ui.css");
+  // A version 2 select-menu Blade file pasted its script inline; the layout now also loads ui.js (deferred, so it runs after).
+  await page.setContent(
+    `<!doctype html><html lang="en_US"><head><link rel="stylesheet" href="/ui.css"><script src="/ui.js" defer></script></head><body>${ex(LINE_CHART, "one")}<script>window.uiEnhance = function () {};</script></body></html>`,
+    { waitUntil: "load" },
+  );
+  await expect(page.locator(".ui-chart-plot svg")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { uiEnhance: { version: number } }).uiEnhance.version)).toBe(3);
+  // Loaded twice: still one chart.
+  await page.addScriptTag({ url: "/ui.js" });
+  await expect(page.locator(".ui-chart-plot svg")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("column and bar charts: stacked columns with a total, ranked bars with values at their ends", async ({ page }) => {
+  const errors = watchErrors(page);
+  await realPage(page, ex(COLUMN_CHART, "stacked") + ex(BAR_CHART, "ranked") + ex(COLUMN_CHART, "negative"));
+  const [stacked, bars, negative] = [0, 1, 2].map((i) => page.locator("figure.ui-chart").nth(i));
+  // 6 months × 3 series, each its own shape.
+  await expect(stacked.locator("svg path")).toHaveCount(18);
+  const box = (await stacked.locator("svg").boundingBox())!;
+  await page.mouse.move(box.x + box.width - 30, box.y + 120);
+  const tip = stacked.locator(".ui-chart-tip");
+  await expect(tip.locator(".ui-chart-tip-head")).toHaveText("Dec");
+  await expect(tip).toContainText("648Total");
+
+  await expect(bars.locator("svg path")).toHaveCount(6);
+  await expect(bars.locator("svg text").first()).toHaveText("Batik shirt");
+  await expect(bars.locator("svg text").filter({ hasText: "182 sold" })).toHaveCount(1);
+  // One series: no legend.
+  await expect(bars.locator(".ui-chart-legend")).toBeHidden();
+
+  // Below zero: the March column hangs under the zero line.
+  const zero = await negative.locator("svg line").evaluateAll((ls) => ls.map((l) => (l as SVGLineElement).getAttribute("style") ?? "").findIndex((s) => s.includes("--ui-chart-axis")));
+  expect(zero).toBeGreaterThanOrEqual(0);
+  const axisY = Number(await negative.locator("svg line").nth(zero).getAttribute("y1"));
+  const march = (await negative.locator("svg path").nth(2).boundingBox())!;
+  const svgTop = (await negative.locator("svg").boundingBox())!.y;
+  expect(march.y - svgTop).toBeGreaterThanOrEqual(axisY - 1);
+  expect(errors).toEqual([]);
+});
+
+test("the segmented bar and meter list work with no script, and a part too narrow hides its share", async ({ page }) => {
+  await page.setViewportSize({ width: 420, height: 800 });
+  await realPage(page, ex(SEGMENTED_BAR, "tall") + ex(METER_LIST, "targets"), false);
+  const parts = page.locator(".ui-seg > span");
+  const widths = await parts.evaluateAll((ps) => ps.map((p) => p.getBoundingClientRect().width));
+  const sum = widths.reduce((a, b) => a + b, 0);
+  expect(widths[0] / sum).toBeGreaterThan(0.44);
+  expect(widths[0] / sum).toBeLessThan(0.48);
+  // Colours in order: the first part is chart colour 1.
+  expect(await parts.first().evaluate((p) => getComputedStyle(p).backgroundColor)).toBe("rgb(37, 125, 224)");
+  await expect(parts.first().locator("span")).toBeVisible();
+  await expect(parts.last().locator("span")).toBeHidden();
+  // Meters: Kuala Lumpur is 84% of its track.
+  const meter = page.getByRole("meter", { name: "Kuala Lumpur" });
+  const ratio = await meter.evaluate((m) => (m.firstElementChild as HTMLElement).getBoundingClientRect().width / m.getBoundingClientRect().width);
+  expect(ratio).toBeCloseTo(0.84, 2);
+});
+
+test("sparklines in a table and in stat cards", async ({ page }) => {
+  const errors = watchErrors(page);
+  await realPage(page, ex(SPARKLINE, "table") + ex(SPARKLINE, "stat"));
+  await expect(page.locator(".ui-sparkline svg")).toHaveCount(5);
+  const wide = page.locator(".ui-sparkline-wide").first();
+  const card = page.locator(".ui-card").first();
+  expect(Math.abs((await wide.boundingBox())!.width - ((await card.boundingBox())!.width - 2 * 20))).toBeLessThan(24);
+  await expect(page.getByRole("img", { name: "Visits, from 120 to 204" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the docs: charts draw in the previews, in Bootstrap and Tailwind, and the page says to add ui.js", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/components/line-chart");
+  await expect(page.getByRole("heading", { name: /Line chart/, level: 1 })).toContainText("New in v3");
+  await expect(page.getByText("This one also needs")).toBeVisible();
+  const several = page.getByRole("article", { name: "Line chart: Several lines", exact: true });
+  await several.scrollIntoViewIfNeeded();
+  await slow(several.frameLocator("iframe").locator(".ui-chart-plot svg")).toBeVisible();
+  await expect(several.frameLocator("iframe").locator(".ui-chart-legend li")).toHaveCount(3);
+
+  await page.getByRole("group", { name: "Framework" }).getByRole("button", { name: "Tailwind" }).click();
+  await several.scrollIntoViewIfNeeded();
+  await slow(several.frameLocator("iframe").locator(".ui-chart-plot svg")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Components" }).getByRole("link", { name: /Segmented bar/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("Theme Builder: ui.js in the steps, and charts can be left out", async ({ page }) => {
+  await page.goto("/theme-builder");
+  await page.getByRole("navigation", { name: "Steps" }).getByRole("button", { name: /Get file$/ }).click();
+  await expect(page.getByRole("link", { name: "Download ui.js" })).toHaveAttribute("href", "/ui.js");
+  const charts = page.getByRole("checkbox", { name: /Charts and chart colours/ });
+  await expect(charts).toBeChecked();
+  await charts.uncheck();
+  await page.waitForTimeout(400);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download ui.css" }).click()]);
+  const css = readFileSync((await download.path())!, "utf8");
+  expect(css).toContain('"charts":false');
+  expect(css).not.toContain(".ui-chart");
+});

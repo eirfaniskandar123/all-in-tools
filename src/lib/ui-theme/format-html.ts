@@ -25,9 +25,9 @@ const NO_SPACE_TAGS = new Set(["svg", "g", "table", "thead", "tbody", "tfoot", "
 /** ui.css classes that are flex or grid containers (a test keeps this in step with ui.css). */
 export const UI_FLEX = [
   "ui-accordion-button", "ui-alert", "ui-auth", "ui-auth-box", "ui-avatar", "ui-avatar-group", "ui-badge", "ui-breadcrumb", "ui-btn",
-  "ui-btn-block", "ui-btn-group", "ui-card", "ui-card-footer", "ui-card-header", "ui-check", "ui-colour", "ui-colour-swatches", "ui-details-row", "ui-divider", "ui-empty",
-  "ui-empty-icon", "ui-field", "ui-input-addon", "ui-input-group", "ui-list", "ui-list-item", "ui-main", "ui-nav-link", "ui-page",
-  "ui-page-actions", "ui-page-header", "ui-pager", "ui-pagination", "ui-row", "ui-row-lg", "ui-search", "ui-sidebar", "ui-spread",
+  "ui-btn-block", "ui-btn-group", "ui-card", "ui-card-footer", "ui-card-header", "ui-chart", "ui-chart-head", "ui-chart-legend", "ui-chart-tip-row", "ui-chart-title", "ui-chart-view", "ui-check", "ui-colour", "ui-colour-swatches", "ui-details-row", "ui-divider", "ui-empty",
+  "ui-empty-icon", "ui-field", "ui-input-addon", "ui-input-group", "ui-list", "ui-list-item", "ui-main", "ui-meters", "ui-nav-link", "ui-page",
+  "ui-page-actions", "ui-page-header", "ui-pager", "ui-pagination", "ui-row", "ui-row-lg", "ui-search", "ui-seg", "ui-seg-list", "ui-sidebar", "ui-spread",
   "ui-select-button", "ui-select-option", "ui-stack", "ui-stack-lg", "ui-stack-xs", "ui-stat-change", "ui-step", "ui-step-num", "ui-steps", "ui-switch", "ui-table-sort",
   "ui-tabs", "ui-tabs-pills", "ui-timeline-head", "ui-toast", "ui-toasts", "ui-tooltip",
 ];

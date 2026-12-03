@@ -1,7 +1,10 @@
-/*! ui.css select menu and colour field · PurpleTab · version 2 · https://purple-tab.vercel.app/components/select-menu */
-// Turns <select data-ui-select> into a select menu, and keeps a colour field's swatch and code in step.
-// The <select> stays in the page (hidden), so forms, old() and validation work as before.
+/*! ui.js · PurpleTab · version 3 · the script for ui.css: https://purple-tab.vercel.app/components/whats-new */
+// One script for every component that needs one: select menus (<select data-ui-select>), colour fields
+// (data-ui-colour) and charts (<table data-ui-chart>, data-ui-sparkline). It only adds to what's in the
+// page, so forms, old() and validation work as before, and without it everything still works plainly.
 // Safe to load twice; call uiEnhance(element) again for content added later.
+import { uiCharts } from "./ui-chart.js";
+
 export function uiEnhance(root) {
   const doc = root.ownerDocument || root;
   const win = doc.defaultView || window;
@@ -310,4 +313,5 @@ export function uiEnhance(root) {
   const scope = root.querySelectorAll ? root : doc;
   for (const s of scope.querySelectorAll("select[data-ui-select]:not([data-ui-ready])")) selectMenu(s);
   for (const c of scope.querySelectorAll("[data-ui-colour]:not([data-ui-ready])")) colourField(c);
+  uiCharts(root);
 }

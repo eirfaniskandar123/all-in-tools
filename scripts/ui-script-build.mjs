@@ -1,17 +1,27 @@
 /**
- * The copy-and-paste <script> from src/lib/ui-theme/ui-script.js: the same function, run once the
- * page has loaded, and kept as window.uiEnhance for content added later. Loading it twice is fine.
+ * ui.js from src/lib/ui-theme/ui-script.js and ui-chart.js: one function, run once the page has
+ * loaded, and kept as window.uiEnhance for content added later. Loading it twice is fine, and a
+ * newer version takes over from an older one already on the page (a script pasted by an older Blade
+ * file): it only adds what isn't set up yet.
+ * buildUiJs is the file (served at /ui.js); buildUiScript is the same inside <script> tags, to paste.
  */
-export function buildUiScript(source) {
-  const src = source.replace(/\r\n/g, "\n").trim();
-  const [header, ...rest] = src.split("\n");
-  const body = rest.join("\n").replace(/^export function uiEnhance/m, "function uiEnhance");
+export function buildUiJs(main, charts) {
+  const norm = (s) => s.replace(/\r\n/g, "\n").trim();
+  const [header, ...rest] = norm(main).split("\n");
+  const version = Number(header.match(/· version (\d+) ·/)?.[1]);
+  if (!version) throw new Error("ui-script.js: the first line must say · version N ·");
+  const body = rest.join("\n").replace(/^import .*\n+/gm, "").replace(/^export function /gm, "function ");
   const inner = [
-    "if (window.uiEnhance) return;",
+    `if (window.uiEnhance && window.uiEnhance.version >= ${version}) return;`,
+    norm(charts).replace(/^export function /gm, "function "),
+    "",
     body,
     "window.uiEnhance = uiEnhance;",
+    `uiEnhance.version = ${version};`,
     'if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => uiEnhance(document));',
     "else uiEnhance(document);",
   ].join("\n");
-  return `<script>\n${header}\n(() => {\n${inner.replace(/^(?=.)/gm, "  ")}\n})();\n</script>`;
+  return `${header}\n(() => {\n${inner.replace(/^(?=.)/gm, "  ")}\n})();\n`;
 }
+
+export const buildUiScript = (main, charts) => `<script>\n${buildUiJs(main, charts).trim()}\n</script>`;

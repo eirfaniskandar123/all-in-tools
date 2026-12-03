@@ -4,12 +4,13 @@
  * so they follow whatever ui.css is on the page, the default one included.
  */
 
-export type GroupId = "actions" | "forms" | "display" | "navigation" | "feedback" | "layout";
+export type GroupId = "actions" | "forms" | "display" | "charts" | "navigation" | "feedback" | "layout";
 
 export const GROUPS: { id: GroupId; label: string }[] = [
   { id: "actions", label: "Actions" },
   { id: "forms", label: "Form inputs" },
   { id: "display", label: "Data display" },
+  { id: "charts", label: "Charts" },
   { id: "navigation", label: "Navigation" },
   { id: "feedback", label: "Feedback" },
   { id: "layout", label: "Layout" },
@@ -54,7 +55,7 @@ export interface UiComponent {
   usage?: string;
   /** The ui.css version that added it (see versions.ts); none means version 1. */
   since?: number;
-  /** Needs the ui.css script (select menu, colour field). */
+  /** Needs ui.js, the script for ui.css (select menu, colour field, charts). */
   script?: boolean;
 }
 

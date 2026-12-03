@@ -5,12 +5,12 @@ import Link from "next/link";
 import { GROUPS, UI_COMPONENTS, filesFor, type UiComponent } from "@/lib/ui-theme/components";
 import { iconFile, iconsIn } from "@/lib/ui-theme/components/icons";
 import { NEEDS_BOOTSTRAP_JS, type Framework } from "@/lib/ui-theme/tailwind-native";
-import { UI_SCRIPT } from "@/lib/ui-theme/ui-script-text";
 import { UI_VERSION } from "@/lib/ui-theme/versions";
 import { CodeBox, CopyButton } from "./Code";
 import { DocExample } from "./DocExample";
 import { SearchButton, Sidebar, Toc } from "./Nav";
 import { Playground } from "./Playground";
+import { ScriptSetup, UI_JS_LINE, UI_JS_LINE_HTML } from "./ScriptSetup";
 import { ThemeBar } from "./ThemeBar";
 import { useLibrary } from "./useLibrary";
 import { UpdateBanner, WhatsNewCard, WhatsNewLine } from "./WhatsNew";
@@ -21,8 +21,9 @@ const proseCode = "[&_code]:rounded [&_code]:border [&_code]:border-border [&_co
 /** "Before you start": ui.css once, then copy. */
 const TW_LINES = `@import "tailwindcss";\n@import "./ui.css";`;
 
-export function SetupNote({ html, fw = "bootstrap", both }: { html: boolean; fw?: Framework; both?: boolean }) {
+export function SetupNote({ html, fw = "bootstrap", both, script }: { html: boolean; fw?: Framework; both?: boolean; script?: boolean }) {
   const tw = fw === "tailwind";
+  const scriptLine = html ? UI_JS_LINE_HTML : UI_JS_LINE;
   const line = tw ? TW_LINES : html ? `<link rel="stylesheet" href="css/ui.css">` : LINK;
   return (
     <div className="mt-5 flex gap-3 rounded-xl border border-primary/30 bg-accent/60 p-4 text-sm">
@@ -42,6 +43,17 @@ export function SetupNote({ html, fw = "bootstrap", both }: { html: boolean; fw?
           <code className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere font-mono text-[12.5px] text-zinc-300">{line}</code>
           <CopyButton text={line} label="Copy the ui.css line" />
         </div>
+        {script && (
+          <>
+            <p>
+              {both ? "Select menus, colour fields and charts also need" : "This one also needs"} <code className="font-mono">ui.js</code>, the script for ui.css. Add it once, in your layout{tw ? "" : " after ui.css"}:
+            </p>
+            <div className="flex items-start gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1.5">
+              <code className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere font-mono text-[12.5px] text-zinc-300">{scriptLine}</code>
+              <CopyButton text={scriptLine} label="Copy the ui.js line" />
+            </div>
+          </>
+        )}
         <p className="text-muted-foreground">
           <a href={tw ? "/ui-tailwind.css" : "/ui.css"} download="ui.css" className="font-medium text-primary hover:underline">
             {tw ? "Download ui.css for Tailwind (default look)" : "Download ui.css (default look)"}
@@ -51,6 +63,14 @@ export function SetupNote({ html, fw = "bootstrap", both }: { html: boolean; fw?
               ·{" "}
               <a href="/ui-tailwind.css" download="ui.css" className="font-medium text-primary hover:underline">
                 Tailwind v4 version
+              </a>{" "}
+            </>
+          )}
+          {script && (
+            <>
+              ·{" "}
+              <a href="/ui.js" download="ui.js" className="font-medium text-primary hover:underline">
+                Download ui.js
               </a>{" "}
             </>
           )}
@@ -135,7 +155,7 @@ export function ComponentDoc({ id }: { id: string }) {
   const toc: [string, string][] = [
     ...(c.id === "button" ? ([["playground", "Playground"]] as [string, string][]) : []),
     ...c.examples.map((e) => [e.id, e.title] as [string, string]),
-    ...(c.script ? ([["script", "The script"]] as [string, string][]) : []),
+    ...(c.script ? ([["script", "ui.js"]] as [string, string][]) : []),
     ["options", "Options"],
     ["accessibility", "Accessibility"],
     ["files", "Component files"],
@@ -158,7 +178,7 @@ export function ComponentDoc({ id }: { id: string }) {
         <p className="mt-3">
           <code className="rounded-md bg-muted px-2 py-1 font-mono text-sm">&lt;{c.tag}&gt;</code>
         </p>
-        <SetupNote html={lib.lang === "html"} fw={lib.fw} />
+        <SetupNote html={lib.lang === "html"} fw={lib.fw} script={c.script} />
         <div className="mt-6" />
         <ThemeBar lib={lib} />
         <UpdateBanner lib={lib} />
@@ -174,12 +194,8 @@ export function ComponentDoc({ id }: { id: string }) {
         ))}
 
         {c.script && (
-          <Section id="script" title="The script">
-            <p className={`mb-3 max-w-[68ch] text-muted-foreground ${proseCode}`}>
-              The Blade component adds this for you. With HTML, paste it once per page, before <code>&lt;/body&gt;</code>. It turns every <code>data-ui-select</code> into a select menu and keeps colour fields in step, and it&apos;s the same for both
-              (about {Math.round(UI_SCRIPT.length / 1024)} KB, no library). For content added later, call <code>uiEnhance(element)</code>.
-            </p>
-            <CodeBox title="Once per page, before </body>" code={UI_SCRIPT} copyLabel="Copy the script" maxHeight={320} />
+          <Section id="script" title="ui.js, the script">
+            <ScriptSetup html={lib.lang === "html"} />
           </Section>
         )}
 

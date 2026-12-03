@@ -57,7 +57,7 @@ describe("ui.css only touches ui- things", () => {
         if (!family || !/^"ui-/.test((family as postcss.Declaration).value)) bad.push("@font-face without a ui- name");
         return;
       }
-      if (!["import", "media", "keyframes"].includes(a.name)) bad.push(`@${a.name}`);
+      if (!["import", "media", "keyframes", "container"].includes(a.name)) bad.push(`@${a.name}`);
     });
     root.walkRules((r: Rule) => {
       if (r.parent?.type === "atrule" && (r.parent as postcss.AtRule).name === "keyframes") return;

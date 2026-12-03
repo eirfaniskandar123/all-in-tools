@@ -85,8 +85,20 @@ const HELPERS: Record<string, string> = {
 
 const fs = (k: number) => `text-[calc(var(--ui-text-base)*${k})]`;
 
+/** The chart colours in order, for the children of a legend, list or segmented bar: [&>:nth-child(1)…]:[--c:var(--ui-chart-1)]. */
+const chartColours = (child: string) => [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `[&>:nth-child(${k})${child}]:[--c:var(--ui-chart-${k})]`).join(" ");
+
 /** One-to-one ui- classes. */
 const STATIC: Record<string, string> = {
+  "ui-chart": "flex flex-col gap-[calc(.625rem*var(--ui-space))] min-w-0 m-0 text-ui-text [&_table]:tabular-nums",
+  "ui-chart-title": "flex flex-col m-0 font-ui-head leading-[1.3] tracking-ui [&>small]:text-[.8125em] [&>small]:font-normal [&>small]:tracking-normal [&>small]:text-ui-muted",
+  "ui-chart-legend": `flex flex-wrap gap-x-3.5 gap-y-1 m-0 p-0 list-none text-[.8125rem] text-ui-muted [&>li]:inline-flex [&>li]:items-center [&>li]:gap-1.5 ${chartColours(">span:first-child")}`,
+  "ui-chart-key": "flex-none size-2.5 rounded-[2px] bg-[var(--c,var(--ui-chart-1))]",
+  "ui-seg-list": `flex flex-col m-0 p-0 list-none text-[.875rem] [&>li]:grid [&>li]:grid-cols-[auto_minmax(0,1fr)_auto_3.5em] [&>li]:items-center [&>li]:gap-2.5 [&>li]:py-[.45rem] [&>li]:border-t [&>li]:border-ui-border [&>li>:nth-child(n+3)]:text-right [&>li>:nth-child(n+3)]:tabular-nums [&>li>:nth-child(4)]:text-ui-muted ${chartColours(">span:first-child")}`,
+  "ui-meters":
+    "flex flex-col gap-[calc(.75rem*var(--ui-space))] m-0 p-0 list-none text-[.875rem] [&>li]:grid [&>li]:grid-cols-[minmax(5rem,10rem)_minmax(0,1fr)_auto] [&>li]:items-center [&>li]:gap-x-3.5 [&>li]:gap-y-1.5 max-[30rem]:[&>li]:grid-cols-[minmax(0,1fr)_auto] max-[30rem]:[&>li>div]:col-span-full max-[30rem]:[&>li>div]:row-start-2",
+  "ui-meter": "[--c:var(--ui-primary)] h-2 overflow-hidden bg-[color-mix(in_srgb,var(--c)_16%,var(--ui-bg))] rounded-full [&>span]:block [&>span]:w-(--v) [&>span]:max-w-full [&>span]:h-full [&>span]:bg-(--c) [&>span]:rounded-[inherit]",
+  "ui-meter-figure": "text-[.8125rem] text-right whitespace-nowrap text-ui-muted tabular-nums [&>b]:font-semibold [&>b]:text-ui-text",
   "ui-icon": "inline-block size-[1.25em] shrink-0 align-[-.25em]",
   "ui-card": "flex flex-col gap-ui-gap min-w-0 p-ui-card text-ui-text bg-ui-bg border-ui border-ui-card-edge rounded-ui-card shadow-ui",
   "ui-card-title": "m-0 text-[1.125em] font-ui-head leading-[1.3] tracking-ui",
@@ -248,6 +260,20 @@ export function convertClasses(list: string[], tag = "div", attrs = ""): string[
       `flex items-start gap-[.75em] px-[calc(1rem*var(--ui-space))] py-[calc(.875rem*var(--ui-space))] ${fs(0.9375)} leading-normal text-ui-text bg-ui-${c}-wash border-ui-min border-ui-${c}-edge rounded-ui animate-ui-enter [&>svg]:size-[1.25em] [&>svg]:shrink-0 [&>svg]:mt-[.1em] [&>svg]:text-ui-${c}-text [&>button]:text-ui-${c}-text [&>button:hover]:bg-ui-${c}-tint`,
     );
     take(...list.filter((x) => /^ui-alert(-[a-z]+)?$/.test(x) && x !== "ui-alert-body" && x !== "ui-alert-title"));
+  }
+  if (has("ui-seg")) {
+    // Each part grows by its --v; a share is hidden when its part is too narrow for it.
+    out.push(
+      has("ui-seg-thin")
+        ? "flex gap-0.5 h-2 [&>*]:flex-[var(--v,1)_1_0] [&>*]:min-w-0 [&>*]:bg-(--c) [&>:first-child]:rounded-l-full [&>:last-child]:rounded-r-full"
+        : "flex gap-0.5 h-7 [&>*]:flex [&>*]:items-center [&>*]:flex-[var(--v,1)_1_0] [&>*]:min-w-0 [&>*>*]:px-2 [&>*]:overflow-hidden [&>*]:text-xs [&>*]:font-semibold [&>*]:leading-none [&>*]:whitespace-nowrap [&>*]:text-white [&>:nth-child(4)]:text-[#0b0b0b] [&>*]:bg-(--c) [&>*]:rounded-[4px] [&>*]:@container [&>*>*]:@max-[2.75rem]:hidden",
+      chartColours(""),
+    );
+    take("ui-seg", "ui-seg-thin");
+  }
+  if (has("ui-sparkline")) {
+    out.push(has("ui-sparkline-wide") ? "block w-full h-10 [&>svg]:block" : "inline-block flex-none w-24 h-8 align-middle [&>svg]:block");
+    take("ui-sparkline", "ui-sparkline-wide");
   }
   if (has("ui-progress")) {
     const { c } = colorIn(list, "ui-progress");
