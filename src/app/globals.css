@@ -331,68 +331,6 @@
   transition-duration: var(--motion-fast);
 }
 
-/* Featured card in the mega menu: light sweeps across, glow moves in, arrow nudges. */
-.featured-card {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  transition:
-    transform var(--motion-panel) var(--motion-ease-out),
-    border-color var(--motion-panel) var(--motion-ease-out),
-    box-shadow var(--motion-panel) var(--motion-ease-out);
-}
-.featured-card::before {
-  content: "";
-  position: absolute;
-  inset: -50%;
-  z-index: -1;
-  background: radial-gradient(closest-side, var(--glow), transparent);
-  transform: translate(35%, -35%) scale(0.8);
-  opacity: 0.7;
-  transition:
-    transform 600ms var(--motion-ease-out),
-    opacity 600ms var(--motion-ease-out);
-}
-.featured-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.09) 50%, transparent 65%);
-  transform: translateX(-120%);
-}
-.featured-card:hover,
-.featured-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--primary) 60%, var(--border));
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent),
-    0 24px 60px -24px var(--glow);
-}
-.featured-card:hover::before,
-.featured-card:focus-visible::before {
-  transform: translate(0, 0) scale(1.15);
-  opacity: 1;
-}
-.featured-card:hover::after,
-.featured-card:focus-visible::after {
-  transform: translateX(120%);
-  transition: transform 900ms var(--motion-ease-out);
-}
-.featured-card .feat-arrow {
-  transition: transform var(--motion-panel) var(--motion-ease-out);
-}
-.featured-card:hover .feat-arrow,
-.featured-card:focus-visible .feat-arrow {
-  transform: translateX(5px);
-}
-.featured-card .feat-badge {
-  transition: box-shadow var(--motion-panel) var(--motion-ease-out);
-}
-.featured-card:hover .feat-badge {
-  box-shadow: 0 0 18px var(--glow);
-}
-
 /* Mega menu: panel drops in, height follows the content, content slides the way you moved. */
 .nav-viewport {
   height: var(--radix-navigation-menu-viewport-height);
@@ -520,8 +458,7 @@
   .reveal {
     animation: none !important;
   }
-  .motion-lift:hover,
-  .featured-card:hover {
+  .motion-lift:hover {
     transform: none;
   }
 }

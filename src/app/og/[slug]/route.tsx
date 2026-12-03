@@ -24,7 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const { slug } = await params;
   const tool = getTool(slug);
   const title = tool ? tool.name : "Every image tool you need, in one tab.";
-  const text = tool ? tool.short : "Compress, resize, convert and clean images, make app icons, and build colour themes for your code.";
+  const text = tool ? tool.short : "Image tools that run in your browser, and a design kit for your app: themes, components and icons.";
 
   return new ImageResponse(
     (

@@ -1,21 +1,24 @@
 "use client";
 
 import { Search } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ToolBadge } from "@/components/site/ToolBadge";
+import { ToolTile } from "@/components/site/ToolTile";
 import { stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { CATEGORIES, TOOLS, type Category } from "@/tools/registry";
-import { ToolCard } from "./ToolCard";
+import { CATEGORIES, TOOLS, toolHref, type Category } from "@/tools/registry";
 
+/** Every tool, grouped by what you want to do, with tabs and a search. */
 export function ToolLibrary() {
   const [cat, setCat] = useState<Category | "all">("all");
   const [q, setQ] = useState("");
 
-  const shown = useMemo(() => {
+  const groups = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return TOOLS.filter((t) => (cat === "all" || t.category === cat) && (!s || `${t.name} ${t.short} ${t.slug}`.toLowerCase().includes(s))).sort(
-      (a, b) => (a.status === b.status ? 0 : a.status === "live" ? -1 : 1),
-    );
+    return CATEGORIES.filter((c) => cat === "all" || c.id === cat)
+      .map((c) => ({ ...c, tools: TOOLS.filter((t) => t.category === c.id && (!s || `${t.name} ${t.short} ${t.slug}`.toLowerCase().includes(s))) }))
+      .filter((g) => g.tools.length);
   }, [cat, q]);
 
   const tabs: { id: Category | "all"; label: string; count: number }[] = [
@@ -24,60 +27,80 @@ export function ToolLibrary() {
   ];
 
   return (
-    <section id="tools" aria-labelledby="tools-heading" className="reveal mx-auto flex max-w-6xl scroll-mt-6 flex-col gap-6 px-4 pb-20 pt-6 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <h2 id="tools-heading" className="text-3xl font-semibold tracking-tight">
-            All tools
+    <section id="tools" aria-labelledby="tools-heading" className="reveal scroll-mt-6 border-t border-border">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 sm:px-6">
+        <div className="flex flex-col gap-2">
+          <p className="font-mono text-[12.5px] font-medium tracking-wide text-primary uppercase">Every tool</p>
+          <h2 id="tools-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            One tool for each job
           </h2>
-          <p className="text-muted-foreground">Simple, single-purpose tools. Image tools work on many files at once.</p>
+          <p className="max-w-[62ch] text-muted-foreground">Grouped by what you want to do. Each tool opens with sensible settings, so most jobs take two clicks.</p>
         </div>
-        <label className="flex h-11 w-full max-w-xs items-center gap-2 rounded-lg border border-border bg-card px-3 text-muted-foreground focus-within:outline-2 focus-within:outline-ring">
-          <Search aria-hidden="true" className="size-4" />
-          <input
-            type="search"
-            aria-label="Search tools"
-            placeholder="Search tools, e.g. webp"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="h-full min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-      </div>
 
-      <div role="group" aria-label="Filter by category" className="flex max-w-full flex-wrap gap-1 self-start rounded-xl bg-muted p-1">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={cat === t.id}
-            onClick={() => setCat(t.id)}
-            className={cn(
-              "inline-flex h-10 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 ease-smooth active:scale-[0.97]",
-              cat === t.id
-                ? "bg-card text-foreground shadow-[0_0_0_1px_var(--border),0_4px_16px_-6px_var(--glow)]"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t.label}
-            <span className="font-mono text-xs text-muted-foreground">{t.count}</span>
-          </button>
-        ))}
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="group" aria-label="Filter by group" className="flex max-w-full flex-wrap gap-1 rounded-xl border border-border bg-card p-1">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={cat === t.id}
+                onClick={() => setCat(t.id)}
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13.5px] font-medium transition-[background-color,color,box-shadow] duration-200 ease-smooth active:scale-[0.97]",
+                  cat === t.id ? "bg-muted text-foreground shadow-[0_0_0_1px_var(--border)]" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t.label}
+                <span className="font-mono text-[11px] text-muted-foreground">{t.count}</span>
+              </button>
+            ))}
+          </div>
+          <label className="flex h-10 w-full max-w-xs items-center gap-2 rounded-lg border border-border bg-card px-3 text-muted-foreground focus-within:outline-2 focus-within:outline-ring">
+            <Search aria-hidden="true" className="size-4" />
+            <input
+              type="search"
+              aria-label="Search tools"
+              placeholder="Find a tool, like “heic”"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              className="h-full min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            />
+          </label>
+        </div>
 
-      {shown.length ? (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
-          {shown.map((t, i) => (
-            <li key={t.slug} className="motion-enter" style={stagger(i)}>
-              <ToolCard tool={t} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">
-          No tool matches &ldquo;{q}&rdquo;. Try another word, like resize or webp.
-        </p>
-      )}
+        {groups.length ? (
+          <div className="flex flex-col gap-8">
+            {groups.map((g) => (
+              <div key={g.id} className="flex flex-col gap-3">
+                <h3 className="flex flex-wrap items-baseline gap-x-2.5 text-[17px] font-semibold">
+                  {g.label}
+                  <small className="text-[13px] font-normal text-muted-foreground">{g.blurb}</small>
+                </h3>
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
+                  {g.tools.map((t, i) => (
+                    <li key={t.slug} className="motion-enter" style={stagger(i)}>
+                      <Link href={toolHref(t)} className="motion-lift group flex h-full gap-3 rounded-xl border border-border bg-card p-3.5">
+                        <ToolTile icon={t.icon} size="sm" className="transition-transform duration-300 ease-smooth group-hover:-rotate-6 group-hover:scale-110" />
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="flex flex-wrap items-center gap-1.5 text-[14.5px] font-semibold">
+                            {t.name}
+                            <ToolBadge tool={t} className="h-4.5 text-[10.5px]" />
+                          </span>
+                          <span className="text-[13px] leading-snug text-muted-foreground">{t.short}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">
+            No tool matches &ldquo;{q}&rdquo;. Try &ldquo;jpg&rdquo;, &ldquo;pdf&rdquo; or &ldquo;background&rdquo;.
+          </p>
+        )}
+      </div>
     </section>
   );
 }

@@ -12,15 +12,17 @@ PurpleTab is a free library of simple tools in the style of iLovePDF: compress, 
 
 ## Tools
 
-21 tools are live. The site shows only finished tools; the 5 planned ones are kept in the registry (`PLANNED_TOOLS`) and in [docs/PURPLETAB_PLAN.md](docs/PURPLETAB_PLAN.md), and appear once they are built.
+22 tools are live. The site shows only finished tools; the 5 planned ones are kept in the registry (`PLANNED_TOOLS`) and in [docs/PURPLETAB_PLAN.md](docs/PURPLETAB_PLAN.md), and appear once they are built.
 
-| Category | Tools |
+| Group | Tools |
 | --- | --- |
-| **Optimize** | Compress image · Resize image · Crop image |
-| **Convert** | Convert to JPG · Convert to PNG · Convert to WebP · HEIC to JPG · SVG to PNG · Image to PDF |
-| **Edit** | Rotate & flip · Add watermark · Blur & pixelate · Remove metadata · Remove background |
-| **Create** | Pixel Profile Maker · Icon Refactor · Social media sizes · Color palette |
-| **Code** | Theme Builder · Image to Base64 |
+| **Make smaller** | Compress image · Resize image · Crop image |
+| **Change format** | Convert to JPG · Convert to PNG · Convert to WebP · HEIC to JPG · SVG to PNG · Image to PDF |
+| **Fix & edit** | Rotate & flip · Add watermark · Blur & pixelate · Remove metadata · Remove background |
+| **Make graphics** | Pixel Profile Maker · Icon Refactor · Social media sizes |
+| **For developers** | Theme Builder · Components · Icons · Color palette · Image to Base64 |
+
+The navbar has a **Tools** menu (every group, five columns), direct links to **Theme Builder**, **Components** and **Icons**, and site search on **Ctrl K** (tools, components and their examples, and the icons). The home page offers two paths: "I have an image" (drop it and pick a tool) and "I'm building an app" (the design kit), with a live demo of the components in a theme you pick.
 
 Every image tool handles up to 50 files at once, shows a before/after comparison, downloads one file or a ZIP, and can pass its results straight to the next tool ("Continue with"). iPhone photos (HEIC) work in every image tool, not only HEIC to JPG.
 
@@ -69,7 +71,7 @@ src/
                           image-to-base64, privacy, terms, sitemap, robots, icons
   components/
     ui/                   shadcn/ui-style components (Radix underneath)
-    site/                 Navbar + mega menu, mobile menu, Footer, Logo
+    site/                 Navbar (Tools menu, kit links), SiteSearch (Ctrl K), mobile menu, Footer, Logo
     home/                 tool library, home drop zone
     tool/                 ToolShell (upload → settings → result), ToolPage, Dropzone, BeforeAfter, Base64Tool
     theme-builder/        Theme Builder screen

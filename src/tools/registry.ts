@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  Blocks,
   Braces,
   Crop,
   Droplet,
@@ -60,42 +61,13 @@ export interface ToolDef {
   next?: string[];
 }
 
-export const CATEGORIES: { id: Category; label: string; blurb: string; featured: string; featuredText: string }[] = [
-  {
-    id: "optimize",
-    label: "Optimize",
-    blurb: "Make images smaller or the right size.",
-    featured: "compress-image",
-    featuredText: "Our most used tool. Files up to 80% smaller with no visible quality loss.",
-  },
-  {
-    id: "convert",
-    label: "Convert",
-    blurb: "Change formats for the web, apps and print.",
-    featured: "heic-to-jpg",
-    featuredText: "Open iPhone photos on any phone, PC or website. No app needed.",
-  },
-  {
-    id: "edit",
-    label: "Edit",
-    blurb: "Quick fixes without a photo editor.",
-    featured: "remove-background",
-    featuredText: "Clear plain backgrounds from logos, products and screenshots in one click.",
-  },
-  {
-    id: "create",
-    label: "Create",
-    blurb: "Make new assets from your images.",
-    featured: "pixel-profile-maker",
-    featuredText: "Draw a cute pixel profile picture, or start from one of ten characters.",
-  },
-  {
-    id: "code",
-    label: "Code",
-    blurb: "Tools for developers and designers.",
-    featured: "theme-builder",
-    featuredText: "Make your own ui.css: colours, text, shape and motion. Every component in the library takes it on.",
-  },
+/** Tool groups, named for what people want to do. The ids stay the same, so links and saved data don't change. */
+export const CATEGORIES: { id: Category; label: string; blurb: string }[] = [
+  { id: "optimize", label: "Make smaller", blurb: "Shrink files and fit sizes." },
+  { id: "convert", label: "Change format", blurb: "Open and share files anywhere." },
+  { id: "edit", label: "Fix & edit", blurb: "Quick fixes without a photo editor." },
+  { id: "create", label: "Make graphics", blurb: "New pictures from your images." },
+  { id: "code", label: "For developers", blurb: "Themes, components, icons and code." },
 ];
 
 const RASTER = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/avif"];
@@ -628,35 +600,9 @@ const ALL_TOOLS: ToolDef[] = [
     status: "soon",
     kind: "image",
   },
-  {
-    slug: "color-palette",
-    name: "Color palette",
-    short: "Pull the main colours from an image with HEX and RGB codes.",
-    category: "create",
-    icon: Palette,
-    status: "live",
-    kind: "custom",
-    accept: ALL_IMAGES,
-    title: "Get a colour palette from an image, free: HEX, RGB and CSS",
-    description: "Find the main colours in any photo or logo. Copy HEX, RGB and HSL codes, or export them for CSS, Tailwind and SCSS. Free and private.",
-    howTo: [
-      "Drop a photo, logo or screenshot.",
-      "Choose how many colours you want.",
-      "Copy a colour code, export the palette as code, or open it in Theme Builder.",
-    ],
-    details: [
-      "A colour palette is the small set of colours that gives an image its look. Designers pull palettes from photos to match a brand, a website or a presentation to a picture they like.",
-      "PurpleTab groups similar colours and sorts them by how much of the image they cover, so the first colour is the most common. Copy codes one by one, export the whole palette for CSS, Tailwind or SCSS, or send a colour to Theme Builder to build a full theme from it.",
-    ],
-    faq: [
-      { q: "Why don't I see a small accent colour?", a: "Small areas get grouped with nearby colours. Choose more colours, for example 12, to bring them out." },
-      { q: "Can I build a website theme from it?", a: "Yes. Click Use in Theme Builder on any colour to make it the brand colour of a new theme." },
-      PRIVACY_FAQ,
-    ],
-    next: ["theme-builder", "pixel-profile-maker"],
-  },
 
-  // ---------- Code ----------
+
+  // ---------- For developers ----------
   {
     slug: "theme-builder",
     name: "Theme Builder",
@@ -688,8 +634,35 @@ const ALL_TOOLS: ToolDef[] = [
       { q: "How do I change the theme later?", a: "Open your ui.css on the first step, change what you need, and download it again." },
       { q: "Where are my themes saved?", a: "In this browser only. They are never uploaded." },
     ],
-    next: ["icons", "color-palette"],
+    next: ["components", "icons"],
+  },  {
+    slug: "components",
+    name: "Components",
+    short: "46 components to copy for Laravel, Bootstrap and Tailwind. They follow your theme.",
+    category: "code",
+    icon: Blocks,
+    status: "live",
+    badge: "new",
+    kind: "custom",
+    title: "Components: 46 copy-paste UI components for Laravel Blade, Bootstrap and Tailwind",
+    description:
+      "Buttons, forms, tables, menus, pop-ups and more, as Laravel Blade components, plain HTML or Tailwind. They all follow one theme file, ui.css, and don't change your existing pages.",
+    howTo: [
+      "Add ui.css to your page once (the default look needs no setup), or make your own in Theme Builder.",
+      "Pick a component and copy the Blade, HTML or Tailwind code for the example you want.",
+      "For Blade, save the component's file once in resources/views/components/pt, then use it anywhere.",
+    ],
+    details: [
+      "Every component uses its own ui- classes, so adding them to an existing Bootstrap or Tailwind project changes nothing that's already there. Move pages over one at a time.",
+      "Each component has variants (solid, soft, outline, ghost), sizes, states and accessibility notes, and shows how it reads errors and old input from a Laravel form.",
+    ],
+    faq: [
+      { q: "Do I need Theme Builder?", a: "No. The default ui.css already gives every component a clean look. Theme Builder makes a version with your colours, font and corners." },
+      { q: "Does it work with Tailwind?", a: "Yes. Switch the library to Tailwind to copy Tailwind HTML, and use the Tailwind version of ui.css." },
+    ],
+    next: ["theme-builder", "icons"],
   },
+
   {
     slug: "icons",
     name: "Icons",
@@ -719,6 +692,32 @@ const ALL_TOOLS: ToolDef[] = [
       PRIVACY_FAQ,
     ],
     next: ["icon-refactor", "theme-builder"],
+  },  {
+    slug: "color-palette",
+    name: "Color palette",
+    short: "Pull the main colours from an image with HEX and RGB codes.",
+    category: "code",
+    icon: Palette,
+    status: "live",
+    kind: "custom",
+    accept: ALL_IMAGES,
+    title: "Get a colour palette from an image, free: HEX, RGB and CSS",
+    description: "Find the main colours in any photo or logo. Copy HEX, RGB and HSL codes, or export them for CSS, Tailwind and SCSS. Free and private.",
+    howTo: [
+      "Drop a photo, logo or screenshot.",
+      "Choose how many colours you want.",
+      "Copy a colour code, export the palette as code, or open it in Theme Builder.",
+    ],
+    details: [
+      "A colour palette is the small set of colours that gives an image its look. Designers pull palettes from photos to match a brand, a website or a presentation to a picture they like.",
+      "PurpleTab groups similar colours and sorts them by how much of the image they cover, so the first colour is the most common. Copy codes one by one, export the whole palette for CSS, Tailwind or SCSS, or send a colour to Theme Builder to build a full theme from it.",
+    ],
+    faq: [
+      { q: "Why don't I see a small accent colour?", a: "Small areas get grouped with nearby colours. Choose more colours, for example 12, to bring them out." },
+      { q: "Can I build a website theme from it?", a: "Yes. Click Use in Theme Builder on any colour to make it the brand colour of a new theme." },
+      PRIVACY_FAQ,
+    ],
+    next: ["theme-builder", "icons"],
   },
   {
     slug: "svg-optimizer",

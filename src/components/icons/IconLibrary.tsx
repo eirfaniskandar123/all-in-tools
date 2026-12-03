@@ -62,6 +62,7 @@ export function IconLibrary({
   select,
   lib,
   openInMaker,
+  seed,
 }: {
   icons: Icon[];
   prefs: LibraryPrefs;
@@ -70,8 +71,12 @@ export function IconLibrary({
   select: (name: string) => void;
   lib: Library;
   openInMaker: (name: string) => void;
+  seed?: { q: string } | null;
 }) {
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (seed) setQuery(seed.q);
+  }, [seed]);
   const [category, setCategory] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const [sheet, setSheet] = useState(false);
