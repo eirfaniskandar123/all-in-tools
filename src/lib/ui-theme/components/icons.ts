@@ -1,6 +1,6 @@
 import { ICON_DATA } from "../icon-data";
 
-/** Icon names used in examples (the full icon library comes with the Icons page). */
+/** Icon names used in examples (every icon is on the Icons page, /icons). */
 export const iconNames = () => Object.keys(ICON_DATA);
 
 /** An inline Lucide icon for HTML examples. Decorative: hidden from screen readers. */

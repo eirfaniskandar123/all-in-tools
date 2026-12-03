@@ -106,7 +106,11 @@ function Files({ c, fw }: { c: UiComponent; fw: Framework }) {
           </summary>
           <div className="flex flex-col gap-3 border-t border-border p-4">
             <p className={`text-sm text-muted-foreground ${proseCode}`}>
-              Save each as <code>resources/views/icons/name.blade.php</code>. The Icons page will have every icon.
+              Save each as <code>resources/views/icons/name.blade.php</code>. Every other icon is on the{" "}
+              <Link href="/icons" className="font-medium text-primary hover:underline">
+                Icons page
+              </Link>
+              .
             </p>
             {icons.map((n) => (
               <CodeBox key={n} title={`resources/views/icons/${n}.blade.php`} code={iconFile(n)} copyLabel={`Copy the ${n} icon`} />

@@ -1,7 +1,7 @@
 /**
  * Copies the Lucide icons the component library's examples use into src/lib/ui-theme/icon-data.ts.
  * Run with: node scripts/gen-ui-icons.mjs   (add names to NAMES first)
- * The full icon library (phase E) will read Lucide directly; this keeps the docs small until then.
+ * The Icons page has the full set (scripts/gen-icon-library.mjs); this keeps the component pages small.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
