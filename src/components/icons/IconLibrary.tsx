@@ -90,6 +90,16 @@ export function IconLibrary({
   const found = useMemo(() => searchIcons(icons, q, category), [icons, q, category]);
   const shown = found.slice(0, limit);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The search bar's height (it wraps on narrower screens), so the details panel sits just below it.
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barHeight, setBarHeight] = useState(120);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBarHeight(Math.ceil(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   // "/" jumps to the search box; Escape closes the sheet on phones.
@@ -313,7 +323,8 @@ export function IconLibrary({
 
   return (
     <section aria-label="Icon library" className="flex flex-col">
-      <div className="sticky top-16 z-20 -mx-1 flex flex-col gap-2.5 border-b border-border bg-background/90 px-1 py-2.5 backdrop-blur max-sm:static">
+      {/* Pinned to the very top (the site header scrolls away), with a solid background so icons don't show through. */}
+      <div ref={barRef} className="sticky top-0 z-20 -mx-1 flex flex-col gap-2.5 border-b border-border bg-background px-1 py-2.5 max-sm:static">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <label className="relative min-w-0 flex-[1_1_280px]">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -431,7 +442,11 @@ export function IconLibrary({
         </div>
 
         {wide ? (
-          <aside aria-label={`Icon: ${selected.name}`} className="sticky top-44 max-h-[calc(100vh-12rem)] min-w-0 overflow-y-auto rounded-2xl border border-border bg-card">
+          <aside
+            aria-label={`Icon: ${selected.name}`}
+            style={{ top: barHeight + 16, maxHeight: `calc(100vh - ${barHeight + 32}px)` }}
+            className="sticky min-w-0 overflow-y-auto rounded-2xl border border-border bg-card"
+          >
             {panel}
           </aside>
         ) : (
