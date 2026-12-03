@@ -26,6 +26,13 @@ export const SVG = {
   buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 32"><rect width="64" height="32" rx="6" fill="#7c3aed"/></svg>'),
 };
 
+/** Choose an option in one of the site's dropdowns (SelectMenu): open it by its name, click the option. */
+export async function pick(page: Page, dropdown: string, option: string | RegExp) {
+  await page.getByRole("combobox", { name: dropdown, exact: true }).click();
+  const name = typeof option === "string" ? new RegExp(`^${option.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) : option;
+  await page.getByRole("listbox", { name: dropdown }).getByRole("option", { name }).first().click();
+}
+
 /** Collect console errors, ignoring ads and analytics, which can't load in tests. */
 export function watchErrors(page: Page) {
   const errors: string[] = [];

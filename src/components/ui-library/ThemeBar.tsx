@@ -1,6 +1,9 @@
 "use client";
 
+import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
+import { SelectMenu } from "@/components/ui/select-menu";
+import { changedAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
 import type { Library } from "./useLibrary";
 
@@ -22,48 +25,58 @@ function Seg<T extends string>({ label, value, options, onChange }: { label: str
   );
 }
 
+/** The library's themes in a searchable dropdown; "Open my ui.css…" at the bottom when `openFile` is given. */
+export function ThemePicker({ lib, label, className, size = "sm", value, onPick, openFile }: { lib: Library; label: string; className?: string; size?: "sm" | "md"; value?: string; onPick?: (id: string) => void; openFile?: () => void }) {
+  const item = (t: Library["themes"][number]) => ({ value: t.id, label: t.label, dot: t.settings.colors.primary, tag: t.tag, meta: t.updatedAt ? changedAgo(t.updatedAt) : undefined });
+  const starters = lib.themes.filter((t) => t.group === "starter");
+  const yours = lib.themes.filter((t) => t.group === "yours");
+  return (
+    <SelectMenu
+      label={label}
+      size={size}
+      search="Find a theme"
+      emptyText="No theme with that name"
+      className={className}
+      value={value ?? lib.theme.id}
+      onChange={(id) => {
+        onPick?.(id);
+        if (!value) lib.setTheme(id);
+      }}
+      groups={[
+        { items: lib.themes.filter((t) => t.group === "default").map(item) },
+        ...(starters.length ? [{ label: "Starter themes", items: starters.map(item) }] : []),
+        ...(yours.length ? [{ label: "Your themes", items: yours.map(item) }] : []),
+      ]}
+      actions={openFile ? [{ label: "Open my ui.css…", icon: <Upload aria-hidden="true" />, onSelect: openFile }] : undefined}
+    />
+  );
+}
+
 /** "Show in [theme] · Light/Dark · Blade/HTML": every example on the page follows it. */
 export function ThemeBar({ lib, sticky = true }: { lib: Library; sticky?: boolean }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState("");
-  const groups: [string, typeof lib.themes][] = [
-    ["Starter themes", lib.themes.filter((t) => t.group === "starter")],
-    ["Your themes", lib.themes.filter((t) => t.group === "yours")],
-  ];
   return (
     <div
       role="group"
       aria-label="How the examples look and which code they show"
       className={cn("z-30 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-background/90 px-1 py-2.5 backdrop-blur", sticky && "sticky top-0")}
     >
-      <label className="flex min-w-0 items-center gap-2 text-sm">
-        <span className="shrink-0 text-muted-foreground">Show in</span>
-        <span className="size-3.5 shrink-0 rounded-full ring-1 ring-border" style={{ background: lib.theme.settings.colors.primary }} aria-hidden="true" />
-        <select
-          value={lib.theme.id}
-          aria-label="Theme for the examples"
-          onChange={(e) => {
+      <div className="flex min-w-0 items-center gap-2 text-sm">
+        <span className="shrink-0 text-muted-foreground" aria-hidden="true">
+          Show in
+        </span>
+        <ThemePicker
+          lib={lib}
+          label="Theme for the examples"
+          className="w-60 max-w-full bg-card"
+          onPick={() => setProblem("")}
+          openFile={() => {
             setProblem("");
-            if (e.target.value === "__file") fileRef.current?.click();
-            else lib.setTheme(e.target.value);
+            fileRef.current?.click();
           }}
-          className="h-8 min-w-0 max-w-[15rem] rounded-md border border-border bg-card px-2 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="default">Default look (no setup)</option>
-          {groups.map(([label, list]) =>
-            list.length ? (
-              <optgroup key={label} label={label}>
-                {list.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null,
-          )}
-          <option value="__file">Open my ui.css…</option>
-        </select>
-      </label>
+        />
+      </div>
       <input
         ref={fileRef}
         type="file"

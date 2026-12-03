@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { watchErrors } from "./helpers";
+import { pick, watchErrors } from "./helpers";
 
 /** The background colour of the first element matching `selector` in an example's preview. */
 /** Preview frames load lazily and can be slow when many tests run at once. */
@@ -44,7 +44,7 @@ test("the component library: index, search, and a component's page", async ({ pa
   await expect(basic.locator("pre code")).toContainText('class="ui-input"');
   await expect(page.getByRole("heading", { name: "Options" })).toBeVisible();
   await expect(page.getByText("resources/views/components/pt/input.blade.php").first()).toBeVisible();
-  await expect(page.getByLabel("Theme for the examples")).toHaveValue("default");
+  await expect(page.getByLabel("Theme for the examples")).toHaveAttribute("data-value", "default");
   await expect(page.getByRole("link", { name: /Next/ })).toHaveAttribute("href", "/components/textarea");
   expect(errors).toEqual([]);
 });
@@ -57,7 +57,7 @@ test("examples follow the theme: starter themes, dark mode and themes saved in T
   await page.goto("/components/button");
   const article = "Button: Colours";
   await slow.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(79, 70, 229)");
-  await page.getByLabel("Theme for the examples").selectOption({ label: "Sunset · Bold" });
+  await pick(page, "Theme for the examples", "Sunset · Bold");
   await slow.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(234, 88, 12)");
   await page.getByRole("group", { name: "Light or dark examples" }).getByRole("button", { name: "Dark" }).click();
   await expect.poll(() => page.getByRole("article", { name: article, exact: true }).frameLocator("iframe").locator("html").getAttribute("data-bs-theme", { timeout: 2000 })).toBe("dark");
@@ -67,7 +67,7 @@ test("examples follow the theme: starter themes, dark mode and themes saved in T
     localStorage.setItem("purpletab:themes", JSON.stringify([{ id: "rose", name: "Rose shop", brand: "#e11d48", neutral: "zinc", radius: 0.5, font: "inter", updatedAt: Date.now() }])),
   );
   await page.goto("/components/button");
-  await page.getByLabel("Theme for the examples").selectOption({ label: "Rose shop (Theme Studio)" });
+  await pick(page, "Theme for the examples", "Rose shop");
   await slow.poll(() => previewBg(page, article, ".ui-btn")).toBe("rgb(225, 29, 72)");
 });
 
@@ -76,7 +76,7 @@ test("Open my ui.css shows the examples in that file's theme", async ({ page, re
   const mine = css.replace('"name":"Default"', '"name":"Teal shop"').replace('"primary":"#4f46e5"', '"primary":"#0f766e"');
   await page.goto("/components/badge");
   await page.getByLabel("Open a ui.css file").setInputFiles({ name: "ui.css", mimeType: "text/css", buffer: Buffer.from(mine) });
-  await expect(page.getByLabel("Theme for the examples").locator("option:checked")).toHaveText("Teal shop");
+  await expect(page.getByLabel("Theme for the examples")).toHaveText("Teal shop");
   await page.goto("/components/button");
   await slow.poll(() => previewBg(page, "Button: Colours", ".ui-btn")).toBe("rgb(15, 118, 110)");
   // A file without settings is turned down with a message.
@@ -91,7 +91,7 @@ test("the button playground: sizes by screen width and forced states", async ({ 
   await expect.poll(() => btn.evaluate((el) => el.getBoundingClientRect().height)).toBe(32);
   await page.getByRole("group", { name: "Preview width" }).getByRole("button", { name: "tablet" }).click();
   await expect.poll(() => btn.evaluate((el) => el.getBoundingClientRect().height)).toBe(46);
-  await page.getByLabel("Show the state").selectOption("focus");
+  await pick(page, "Show the state", "focus");
   await expect.poll(() => btn.evaluate((el) => getComputedStyle(el).boxShadow)).toContain("0px 0px 0px 4px");
   await expect(page.locator("#playground pre code")).toContainText('<x-pt.button size="sm" size-md="lg" icon="check">Save order</x-pt.button>');
 });

@@ -1,9 +1,11 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Eye, Monitor, Moon, Smartphone, SlidersHorizontal, Sun, Tablet, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Eye, Monitor, Moon, Plus, Smartphone, SlidersHorizontal, Sun, Tablet, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useMemo, useState } from "react";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { BootstrapFrame } from "@/components/ui-library/BootstrapFrame";
+import { changedAgo } from "@/lib/time-ago";
 import { DEVICE_WIDTHS, DeviceFrame, type Device } from "@/components/ui-library/DeviceFrame";
 import { SAMPLE_SCREEN, STATES_SCREEN } from "@/lib/ui-theme/builder";
 import type { Flavour } from "@/lib/ui-theme/css";
@@ -69,36 +71,37 @@ export function ThemeBuilder() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Your themes
-          <select
-            className={cn(selectCls, "w-56")}
+        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <span aria-hidden="true">Your themes</span>
+          <SelectMenu
+            label="Your themes"
+            search="Find a theme"
+            emptyText="No theme with that name"
+            className="w-56"
             value={b.id}
-            onChange={(e) => {
-              const v = e.target.value;
+            onChange={(v) => {
               setConfirmDelete(false);
-              if (v === "__new") b.create();
-              else if (v.startsWith("studio:")) b.openStudio(v.slice(7));
+              if (v.startsWith("studio:")) b.openStudio(v.slice(7));
               else b.open(v);
             }}
-          >
-            {b.themes.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.settings.name}
-              </option>
-            ))}
-            {b.studio.length > 0 && (
-              <optgroup label="From Theme Studio (opens a copy)">
-                {b.studio.map((t) => (
-                  <option key={t.id} value={`studio:${t.id}`}>
-                    {t.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            <option value="__new">+ New theme</option>
-          </select>
-        </label>
+            groups={[
+              { items: b.themes.map((t) => ({ value: t.id, label: t.settings.name, dot: t.settings.colors.primary, meta: t.id === b.id ? "Open now" : changedAgo(t.updatedAt) })) },
+              ...(b.studio.length
+                ? [{ label: "From Theme Studio (opens a copy)", items: b.studio.map((t) => ({ value: `studio:${t.id}`, label: t.name, dot: t.brand, tag: "Theme Studio", meta: changedAgo(t.updatedAt) })) }]
+                : []),
+            ]}
+            actions={[
+              {
+                label: "New theme",
+                icon: <Plus aria-hidden="true" />,
+                onSelect: () => {
+                  setConfirmDelete(false);
+                  b.create();
+                },
+              },
+            ]}
+          />
+        </div>
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           Theme name
           <input value={s.name} onChange={(e) => b.update({ name: e.target.value })} className={cn(selectCls, "w-48 font-medium")} />

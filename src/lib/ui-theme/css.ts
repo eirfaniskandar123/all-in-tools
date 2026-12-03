@@ -16,13 +16,13 @@ import {
   BREAKPOINT_NAMES,
   DEFAULT_UI,
   SHADES,
-  UI_COLORS,
+  colorHex,
+  colorNames,
   UI_FONTS,
   cleanSettings,
   customFamily,
   fontStack,
   type NeutralId,
-  type UiColor,
   type UiSettings,
 } from "./settings";
 
@@ -157,10 +157,10 @@ export function fontFaces(s: UiSettings): string[] {
 
 /* ---------- Variables ---------- */
 
-function colorVars(s: UiSettings, scales: Record<UiColor, Scale>): string[] {
+function colorVars(s: UiSettings, scales: Record<string, Scale>): string[] {
   const out: string[] = [];
-  for (const c of UI_COLORS) {
-    out.push(`--ui-${c}: ${s.colors[c]};`, `--ui-${c}-on: ${inkOn(s.colors[c])};`);
+  for (const c of colorNames(s)) {
+    out.push(`--ui-${c}: ${colorHex(s, c)};`, `--ui-${c}-on: ${inkOn(colorHex(s, c))};`);
     for (const sh of SHADES) out.push(`--ui-${c}-${sh}: ${scales[c].shades[sh]};`);
   }
   return out;
@@ -172,7 +172,7 @@ function textShade(scale: Scale, bg: string, mode: "light" | "dark"): string {
   return order.map((sh) => scale.shades[sh]).find((hex) => contrast(hex, bg) >= 4.5) ?? scale.shades[order[2]];
 }
 
-function modeVars(s: UiSettings, m: Mode, mode: "light" | "dark", scales: Record<UiColor, Scale>): string[] {
+function modeVars(s: UiSettings, m: Mode, mode: "light" | "dark", scales: Record<string, Scale>): string[] {
   const [sm, card, raised] = shadows(s.shadow, mode);
   return [
     `--ui-bg: ${m.bg};`,
@@ -182,7 +182,7 @@ function modeVars(s: UiSettings, m: Mode, mode: "light" | "dark", scales: Record
     `--ui-border: ${m.border};`,
     `--ui-border-strong: ${m.strong};`,
     `--ui-field: ${s.look === "soft" ? m.surface : m.bg};`,
-    ...UI_COLORS.map((c) => `--ui-${c}-text: ${textShade(scales[c], m.bg, mode)};`),
+    ...colorNames(s).map((c) => `--ui-${c}-text: ${textShade(scales[c], m.bg, mode)};`),
     `--ui-shadow-sm: ${sm};`,
     `--ui-shadow: ${card};`,
     `--ui-shadow-raised: ${raised};`,
@@ -906,17 +906,17 @@ function more(): string[] {
 
 function tones(s: UiSettings): string[] {
   const out = [heading("Colours", "ui-btn-success, ui-badge-danger, ui-alert-warning … and any shade: ui-btn-primary-700.")];
-  for (const c of UI_COLORS) {
+  for (const c of colorNames(s)) {
     out.push(rule(`.ui-btn-${c},\n.ui-badge-${c},\n.ui-alert-${c},\n.ui-progress-${c},\n.ui-avatar-${c},\n.ui-toast-${c},\n.ui-timeline-dot-${c}`, [`--c: var(--ui-${c});`, `--c-on: var(--ui-${c}-on);`, `--c-text: var(--ui-${c}-text);`, `--c-ghost: var(--ui-${c}-text);`]));
   }
-  for (const c of UI_COLORS) {
-    const sc = buildScale(s.colors[c]);
+  for (const c of colorNames(s)) {
+    const sc = buildScale(colorHex(s, c));
     for (const sh of SHADES) {
       out.push(rule(`.ui-btn-${c}-${sh},\n.ui-badge-${c}-${sh},\n.ui-progress-${c}-${sh}`, [`--c: var(--ui-${c}-${sh});`, `--c-on: ${inkOn(sc.shades[sh])};`, `--c-text: var(--ui-${c}-text);`, `--c-ghost: var(--ui-${c}-text);`]));
     }
   }
   out.push(heading("Text colours"), rule(".ui-text-muted", ["color: var(--ui-muted);"]));
-  for (const c of UI_COLORS) out.push(rule(`.ui-text-${c}`, [`color: var(--ui-${c}-text);`]));
+  for (const c of colorNames(s)) out.push(rule(`.ui-text-${c}`, [`color: var(--ui-${c}-text);`]));
   return out;
 }
 
@@ -984,8 +984,8 @@ function tailwindTheme(s: UiSettings): string[] {
   // The look's edges as tokens, so Tailwind markup follows Bold (borders in the text colour) and
   // Soft (filled fields) like the ui- classes do (see lookRules).
   const bold = s.look === "bold";
-  const colors = UI_COLORS.flatMap((c) => {
-    const shades = buildScale(s.colors[c]).shades;
+  const colors = colorNames(s).flatMap((c) => {
+    const shades = buildScale(colorHex(s, c)).shades;
     return [
     `--color-ui-${c}: var(--ui-${c});`,
     ...SHADES.map((sh) => `--color-ui-${c}-${sh}: var(--ui-${c}-${sh});`),
@@ -1077,7 +1077,7 @@ function tailwindTheme(s: UiSettings): string[] {
 export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string {
   const s = cleanSettings(input);
   const tw = flavour === "tailwind";
-  const scales = Object.fromEntries(UI_COLORS.map((c) => [c, buildScale(s.colors[c])])) as Record<UiColor, Scale>;
+  const scales: Record<string, Scale> = Object.fromEntries(colorNames(s).map((c) => [c, buildScale(colorHex(s, c))]));
   const N = neutrals(s, scales.primary.shades);
   const font = fontImport(s);
   const darkNote =

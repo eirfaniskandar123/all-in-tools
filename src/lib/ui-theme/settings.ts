@@ -10,6 +10,54 @@ export const UI_COLORS = ["primary", "secondary", "success", "danger", "warning"
 export type UiColor = (typeof UI_COLORS)[number];
 
 export const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
+
+/** Your own extra colours, on top of the built-in ones: { name: "accent", hex: "#db2777" }. */
+export interface ExtraColor {
+  name: string;
+  hex: string;
+}
+export const MAX_EXTRA_COLORS = 6;
+
+/**
+ * Words ui.css already uses after --ui-, --color-ui- and the ui- colour classes (ui-btn-…, ui-text-…).
+ * A colour whose name starts with one of them would clash (a test checks the list stays complete).
+ */
+export const RESERVED_COLOR_WORDS = [
+  "auto", "b", "badge", "bar", "base", "bg", "black", "block", "body", "border", "btn", "bw", "card", "check", "chevron", "close", "current",
+  "dark", "dash", "default", "disabled", "dot", "ease", "edge", "enter", "fast", "field", "font", "fs", "gap", "ghost", "group", "h", "head",
+  "hover", "icon", "inherit", "item", "l", "label", "lg", "lift", "light", "line", "link", "md", "min", "mix", "muted", "on", "outline", "pad",
+  "press", "pressed", "pulse", "radius", "raised", "ring", "shadow", "slow", "sm", "soft", "solid", "space", "status", "surface", "t", "text", "tint",
+  "title", "tracking", "transparent", "wash", "white", "xl", "xs", "xxl",
+];
+/** Endings that would clash with what every colour gets: --ui-accent-on, --ui-accent-text, --color-ui-accent-soft … */
+const RESERVED_ENDINGS = ["on", "text", "hover", "soft", "line", "tint", "wash", "edge"];
+
+/** Why a colour name can't be used, or null when it can. `others` are the names of your other extra colours. */
+export function colorNameProblem(name: string, others: string[] = []): string | null {
+  if (!name) return "Give the colour a name.";
+  if (name.length > 20) return "Keep the name to 20 characters or fewer.";
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) return "Use lower-case letters, numbers and dashes, starting with a letter.";
+  const parts = name.split("-");
+  if ((UI_COLORS as readonly string[]).includes(parts[0]) || RESERVED_COLOR_WORDS.includes(parts[0])) return `“${parts[0]}” is already used by the theme. Try another name.`;
+  const last = parts[parts.length - 1];
+  if (parts.length > 1 && (RESERVED_ENDINGS.includes(last) || (SHADES as readonly number[]).includes(Number(last)))) return `Don't end the name with -${last}: the theme uses that for shades and text colours.`;
+  if (others.includes(name)) return `You already have a colour called “${name}”.`;
+  return null;
+}
+
+/** Every colour name in the theme: the built-in ones, then yours. */
+export const colorNames = (s: { extraColors: ExtraColor[] }): string[] => [...UI_COLORS, ...s.extraColors.map((c) => c.name)];
+
+/** A colour's hex by name (built-in or yours). */
+export function colorHex(s: { colors: Record<UiColor, string>; extraColors: ExtraColor[] }, name: string): string {
+  return (UI_COLORS as readonly string[]).includes(name) ? s.colors[name as UiColor] : (s.extraColors.find((c) => c.name === name)?.hex ?? s.colors.primary);
+}
+
+/** The settings change that gives a colour (built-in or yours) a new hex. */
+export function withColor(s: { colors: Record<UiColor, string>; extraColors: ExtraColor[] }, name: string, hex: string): { colors: Record<UiColor, string>; extraColors: ExtraColor[] } {
+  if ((UI_COLORS as readonly string[]).includes(name)) return { colors: { ...s.colors, [name]: hex }, extraColors: s.extraColors };
+  return { colors: s.colors, extraColors: s.extraColors.map((c) => (c.name === name ? { ...c, hex } : c)) };
+}
 export type Shade = (typeof SHADES)[number];
 
 /**
@@ -96,6 +144,8 @@ export interface UiSettings {
   v: 1;
   name: string;
   colors: Record<UiColor, string>;
+  /** Your own colours, up to MAX_EXTRA_COLORS. Each gets everything a built-in colour gets. */
+  extraColors: ExtraColor[];
   neutral: NeutralId;
   dark: DarkMode;
   font: UiFontId;
@@ -134,6 +184,7 @@ export const DEFAULT_UI: UiSettings = {
   v: 1,
   name: "Default",
   colors: { primary: "#4f46e5", secondary: "#64748b", success: "#16a34a", danger: "#dc2626", warning: "#d97706", info: "#0891b2" },
+  extraColors: [],
   neutral: "gray",
   dark: "attribute",
   font: "inherit",
@@ -204,6 +255,20 @@ function cleanFont(font: unknown, custom: unknown, fallback: UiFontId): { font: 
   return { font: id === "custom" && !customFont ? fallback : id, customFont };
 }
 
+function cleanExtraColors(list: unknown): ExtraColor[] {
+  if (!Array.isArray(list)) return [];
+  const out: ExtraColor[] = [];
+  for (const item of list) {
+    if (out.length >= MAX_EXTRA_COLORS) break;
+    const o = obj(item);
+    const name = typeof o.name === "string" ? o.name.trim().toLowerCase() : "";
+    if (typeof o.hex !== "string" || !HEX.test(o.hex)) continue;
+    if (colorNameProblem(name, out.map((c) => c.name))) continue;
+    out.push({ name, hex: o.hex.toLowerCase() });
+  }
+  return out;
+}
+
 /**
  * Settings with every value checked. Saved and opened files can be edited by hand, and every
  * value ends up in CSS, so anything unexpected falls back to the default.
@@ -221,6 +286,7 @@ export function cleanSettings(input: unknown): UiSettings {
     v: 1,
     name: cleanName(o.name ?? d.name),
     colors,
+    extraColors: cleanExtraColors(o.extraColors),
     neutral: oneOf(o.neutral, ["gray", "cool", "warm", "brand"] as const, d.neutral),
     dark: oneOf(o.dark, ["attribute", "device", "off"] as const, d.dark),
     ...cleanFont(o.font, o.customFont, d.font),

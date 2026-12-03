@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ColourField } from "@/components/ui/colour-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
@@ -356,14 +357,7 @@ const toJpg: ImageToolConfig<JpgOpts> = {
       </Section>
       <Section title="Background" hint="JPG can't be transparent, so transparent areas get this colour.">
         <div className="flex items-center gap-3">
-          <input
-            type="color"
-            aria-label="Background colour"
-            value={o.background.toLowerCase()}
-            onChange={(e) => onChange({ ...o, background: e.target.value.toUpperCase() })}
-            className="size-10 cursor-pointer rounded-md border border-border bg-transparent"
-          />
-          <span className="font-mono text-sm">{o.background}</span>
+          <ColourField label="Background colour" value={o.background} onChange={(hex) => onChange({ ...o, background: hex.toUpperCase() })} />
         </div>
       </Section>
     </>
@@ -596,13 +590,7 @@ function WatermarkOptions({ value: o, onChange, files }: { value: WatermarkOpts;
               </Label>
               <Input id="wm-text" value={o.text} maxLength={80} onChange={(e) => onChange({ ...o, text: e.target.value })} />
             </div>
-            <input
-              type="color"
-              aria-label="Text colour"
-              value={o.color}
-              onChange={(e) => onChange({ ...o, color: e.target.value })}
-              className="size-11 cursor-pointer rounded-md border border-border bg-transparent"
-            />
+            <ColourField label="Text colour" value={o.color} onChange={(color) => onChange({ ...o, color })} className="h-10" />
           </div>
         ) : (
           <div className="flex items-center gap-3">

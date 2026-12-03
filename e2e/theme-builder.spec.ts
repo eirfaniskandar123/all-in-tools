@@ -115,7 +115,7 @@ test("a theme made here shows in the component library", async ({ page }) => {
   await step(page, "Get file");
   await page.getByRole("link", { name: "Open the component library in this theme" }).click();
   await page.goto("/components/button");
-  await expect(page.getByLabel("Theme for the examples").locator("option:checked")).toHaveText("Library test");
+  await expect(page.getByLabel("Theme for the examples")).toHaveText("Library test");
   const article = page.getByRole("article", { name: "Button: Colours", exact: true });
   await article.scrollIntoViewIfNeeded();
   await expect.poll(() => article.frameLocator("iframe").locator(".ui-btn").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(180, 83, 9)");
@@ -143,8 +143,8 @@ test("your own font: upload, preview, kept after a reload, and the ZIP with the 
   ]);
   await expect(page.getByLabel("Font name")).toHaveValue("Satoshi");
   await expect(page.getByText("Not added: notes.woff2: not a woff2 font file.")).toBeVisible();
-  await expect(page.getByLabel("Weight of Satoshi-Bold.woff2")).toHaveValue("700");
-  await expect(page.getByLabel("Font", { exact: true })).toHaveValue("custom");
+  await expect(page.getByLabel("Weight of Satoshi-Bold.woff2")).toHaveAttribute("data-value", "700");
+  await expect(page.getByLabel("Font", { exact: true })).toHaveAttribute("data-value", "custom");
 
   // The preview uses it, under its own ui- name.
   const frameFont = () =>
@@ -175,7 +175,7 @@ test("your own font: upload, preview, kept after a reload, and the ZIP with the 
   // Removing it goes back to the page's font.
   await step(page, "Text");
   await page.getByRole("button", { name: "Remove the uploaded font" }).click();
-  await expect(page.getByLabel("Font", { exact: true })).toHaveValue("inherit");
+  await expect(page.getByLabel("Font", { exact: true })).toHaveAttribute("data-value", "inherit");
   expect(errors).toEqual([]);
 });
 

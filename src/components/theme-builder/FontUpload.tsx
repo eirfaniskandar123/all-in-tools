@@ -2,6 +2,7 @@
 
 import { TriangleAlert, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { readFontFiles, type StoredFont } from "@/lib/ui-theme/font-files";
 import { customFamily } from "@/lib/ui-theme/settings";
 import { cn } from "@/lib/utils";
@@ -147,19 +148,14 @@ export function FontUpload({ b }: { b: Builder }) {
                 <span className="min-w-0 flex-1 truncate font-mono text-foreground" title={f.file}>
                   {f.file}
                 </span>
-                <select
-                  className={cn(selectCls, "h-7 text-xs")}
-                  value={f.variable ? "variable" : f.weight}
-                  aria-label={`Weight of ${f.file}`}
-                  onChange={(e) => editFace(f.file, e.target.value === "variable" ? { variable: true } : { variable: false, weight: Number(e.target.value) })}
-                >
-                  {WEIGHTS.map(([w, label]) => (
-                    <option key={w} value={w}>
-                      {label}
-                    </option>
-                  ))}
-                  <option value="variable">Every weight (variable)</option>
-                </select>
+                <SelectMenu
+                  size="sm"
+                  className="h-7 w-48 text-xs"
+                  value={f.variable ? "variable" : String(f.weight)}
+                  label={`Weight of ${f.file}`}
+                  onChange={(v) => editFace(f.file, v === "variable" ? { variable: true } : { variable: false, weight: Number(v) })}
+                  items={[...WEIGHTS.map(([w, label]) => ({ value: String(w), label })), { value: "variable", label: "Every weight (variable)" }]}
+                />
                 <label className="inline-flex items-center gap-1 text-muted-foreground">
                   <input type="checkbox" checked={f.style === "italic"} onChange={(e) => editFace(f.file, { style: e.target.checked ? "italic" : "normal" })} />
                   Italic

@@ -5,6 +5,8 @@ import { BootstrapFrame } from "./BootstrapFrame";
 import { btnBlade, btnHtml, type Btn } from "@/lib/ui-theme/components/button";
 import { forcedStatesCss } from "@/lib/ui-theme/library";
 import { toTailwind } from "@/lib/ui-theme/tailwind";
+import { SelectMenu } from "@/components/ui/select-menu";
+import { UI_COLORS, colorHex, colorNames } from "@/lib/ui-theme/settings";
 import { cn } from "@/lib/utils";
 import { CopyButton, highlight } from "./Code";
 import { DEVICE_WIDTHS, DeviceFrame, type Device } from "./DeviceFrame";
@@ -16,23 +18,26 @@ const WIDTHS = DEVICE_WIDTHS;
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-      {label}
+    <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+      <span aria-hidden="true">{label}</span>
       {children}
-    </label>
+    </div>
   );
 }
-const selectCls = "h-8 min-w-0 rounded-md border border-border bg-card px-1.5 text-[13px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const sel = { size: "sm" as const, className: "w-full bg-card" };
 
 /** Build one button and see it in every state, at phone, tablet and desktop width. */
 export function Playground({ lib }: { lib: Library }) {
-  const [p, setP] = useState({ variant: "solid" as NonNullable<Btn["variant"]>, color: "primary", shade: "base", size: "sm" as NonNullable<Btn["size"]>, sizeMd: "lg" as Btn["size"] | "same", icon: "start", state: "normal" as State, device: "phone" as Device });
+  const [p, setP] = useState({ variant: "solid" as NonNullable<Btn["variant"]>, color: "primary", shade: "base", size: "sm" as NonNullable<Btn["size"]>, sizeMd: "lg" as NonNullable<Btn["size"]> | "same", icon: "start", state: "normal" as State, device: "phone" as Device });
   const set = <K extends keyof typeof p>(k: K, v: (typeof p)[K]) => setP((x) => ({ ...x, [k]: v }));
+  const theme = lib.theme.settings;
+  // A colour this theme doesn't have (another theme's own) falls back to primary.
+  const color = colorNames(theme).includes(p.color) ? p.color : "primary";
 
   const btn: Btn = {
     label: "Save order",
     variant: p.variant,
-    color: p.shade === "base" ? p.color : `${p.color}-${p.shade}`,
+    color: p.shade === "base" ? color : `${color}-${p.shade}`,
     size: p.size,
     sizeMd: p.sizeMd === "same" ? undefined : p.sizeMd,
     icon: p.icon === "none" ? undefined : "check",
@@ -56,56 +61,51 @@ export function Playground({ lib }: { lib: Library }) {
       <div className="grid overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-[15rem_minmax(0,1fr)]">
         <div className="grid grid-cols-2 gap-2.5 border-b border-border bg-surface p-3 md:grid-cols-1 md:border-b-0 md:border-r">
           <Field label="Style">
-            <select className={selectCls} value={p.variant} onChange={(e) => set("variant", e.target.value as typeof p.variant)}>
-              {["solid", "soft", "outline", "ghost", "link"].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            <SelectMenu {...sel} label="Style" value={p.variant} onChange={(v) => set("variant", v)} items={(["solid", "soft", "outline", "ghost", "link"] as const).map((v) => ({ value: v, label: v }))} />
           </Field>
           <Field label="Colour">
-            <select className={selectCls} value={p.color} onChange={(e) => set("color", e.target.value)}>
-              {["primary", "secondary", "success", "danger", "warning", "info"].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            <SelectMenu
+              {...sel}
+              label="Colour"
+              value={color}
+              onChange={(v) => set("color", v)}
+              groups={[
+                { items: UI_COLORS.map((c) => ({ value: c, label: c, dot: colorHex(theme, c) })) },
+                ...(theme.extraColors.length ? [{ label: "This theme's own", items: theme.extraColors.map((c) => ({ value: c.name, label: c.name, dot: c.hex })) }] : []),
+              ]}
+            />
           </Field>
           <Field label="Shade">
-            <select className={selectCls} value={p.shade} onChange={(e) => set("shade", e.target.value)}>
-              <option value="base">Your colour</option>
-              {["400", "500", "600", "700", "800"].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            <SelectMenu {...sel} label="Shade" value={p.shade} onChange={(v) => set("shade", v)} items={[{ value: "base", label: "Your colour" }, ...["400", "500", "600", "700", "800"].map((v) => ({ value: v, label: v }))]} />
           </Field>
           <Field label="Size on phones">
-            <select className={selectCls} value={p.size} onChange={(e) => set("size", e.target.value as typeof p.size)}>
-              <option value="sm">sm</option>
-              <option value="md">normal</option>
-              <option value="lg">lg</option>
-            </select>
+            <SelectMenu {...sel} label="Size on phones" value={p.size} onChange={(v) => set("size", v)} items={[{ value: "sm" as const, label: "sm" }, { value: "md" as const, label: "normal" }, { value: "lg" as const, label: "lg" }]} />
           </Field>
           <Field label="From tablets up (md:)">
-            <select className={selectCls} value={p.sizeMd} onChange={(e) => set("sizeMd", e.target.value as typeof p.sizeMd)}>
-              <option value="same">the same</option>
-              <option value="sm">sm</option>
-              <option value="md">normal</option>
-              <option value="lg">lg</option>
-            </select>
+            <SelectMenu
+              {...sel}
+              label="From tablets up (md:)"
+              value={p.sizeMd}
+              onChange={(v) => set("sizeMd", v)}
+              items={[{ value: "same" as const, label: "the same" }, { value: "sm" as const, label: "sm" }, { value: "md" as const, label: "normal" }, { value: "lg" as const, label: "lg" }]}
+            />
           </Field>
           <Field label="Icon">
-            <select className={selectCls} value={p.icon} onChange={(e) => set("icon", e.target.value)}>
-              <option value="none">none</option>
-              <option value="start">before the text</option>
-              <option value="end">after the text</option>
-              <option value="only">icon only</option>
-            </select>
+            <SelectMenu
+              {...sel}
+              label="Icon"
+              value={p.icon}
+              onChange={(v) => set("icon", v)}
+              items={[
+                { value: "none", label: "none" },
+                { value: "start", label: "before the text" },
+                { value: "end", label: "after the text" },
+                { value: "only", label: "icon only" },
+              ]}
+            />
           </Field>
           <Field label="Show the state">
-            <select className={selectCls} value={p.state} onChange={(e) => set("state", e.target.value as State)}>
-              {Object.keys(STATES).map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            <SelectMenu {...sel} label="Show the state" value={p.state} onChange={(v) => set("state", v)} items={(Object.keys(STATES) as State[]).map((v) => ({ value: v, label: v }))} />
           </Field>
         </div>
         <div className="flex min-w-0 flex-col">

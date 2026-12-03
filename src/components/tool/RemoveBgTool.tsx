@@ -3,6 +3,7 @@
 import { Download, Eye, LoaderCircle, MousePointerClick, RotateCcw, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ColourField } from "@/components/ui/colour-picker";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { Slider } from "@/components/ui/slider";
@@ -208,8 +209,7 @@ export function RemoveBgTool() {
             />
             {fill === "colour" && (
               <div className="flex items-center gap-3">
-                <input type="color" aria-label="Background colour" value={colour} onChange={(e) => setColour(e.target.value)} className="size-10 cursor-pointer rounded-md border border-border bg-transparent" />
-                <span className="font-mono text-sm">{colour.toUpperCase()}</span>
+                <ColourField label="Background colour" value={colour} onChange={setColour} />
               </div>
             )}
           </Section>

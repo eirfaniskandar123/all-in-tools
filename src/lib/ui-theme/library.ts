@@ -23,6 +23,10 @@ export interface LibraryTheme {
   label: string;
   group: "default" | "starter" | "yours";
   settings: UiSettings;
+  /** When it was last saved (your themes), to tell same-named themes apart. */
+  updatedAt?: number;
+  /** "Theme Studio" for themes made in the old Theme Studio. */
+  tag?: string;
 }
 
 const starter = (id: string, name: string, s: Partial<UiSettings>, look: UiSettings["look"]): LibraryTheme => ({
@@ -76,8 +80,10 @@ export function libraryThemes(uiThemes: StoredUiTheme[], studioThemes: SavedThem
   // Theme Studio's untouched starters (never saved: updatedAt 0) aren't "yours". Saving a starter keeps its id.
   const untouched = (t: SavedTheme) => STUDIO_STARTERS.some((s) => s.id === t.id) && !t.updatedAt;
   const yours: LibraryTheme[] = [
-    ...uiThemes.map((t) => ({ id: `ui-${t.id}`, label: t.settings.name, group: "yours" as const, settings: cleanSettings(t.settings) })),
-    ...studioThemes.filter((t) => !untouched(t)).map((t) => ({ id: `studio-${t.id}`, label: `${t.name} (Theme Studio)`, group: "yours" as const, settings: fromStudioTheme(t) })),
+    ...uiThemes.map((t) => ({ id: `ui-${t.id}`, label: t.settings.name, group: "yours" as const, settings: cleanSettings(t.settings), updatedAt: t.updatedAt })),
+    ...studioThemes
+      .filter((t) => !untouched(t))
+      .map((t) => ({ id: `studio-${t.id}`, label: t.name, tag: "Theme Studio", group: "yours" as const, settings: fromStudioTheme(t), updatedAt: t.updatedAt })),
   ];
   return [DEFAULT_THEME, ...STARTER_THEMES, ...yours];
 }
@@ -95,10 +101,6 @@ export function readUiThemes(raw: string | null): StoredUiTheme[] {
   }
 }
 
-/**
- * ui.css for the preview frames. Google Fonts can't load inside the site's previews, so the
- * @import goes; the site's own font files (Inter, Nunito, Figtree) are loaded by the frame.
- */
 /**
  * ui.css for the preview frames: without the font @import and the uploaded font's @font-face (its
  * files aren't on this site; the preview loads them from the browser instead).

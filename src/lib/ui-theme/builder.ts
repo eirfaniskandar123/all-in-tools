@@ -8,7 +8,7 @@ import type { SavedTheme } from "@/lib/theme-studio/storage";
 import { readSettings, themeSurfaces } from "./css";
 import { fromStudioTheme } from "./library";
 import { buildScale, contrast } from "./scale";
-import { UI_COLORS, UI_FONTS, cleanSettings, fontStack, type UiColor, type UiFontId, type UiSettings } from "./settings";
+import { UI_COLORS, UI_FONTS, cleanSettings, colorHex, colorNames, fontStack, type UiColor, type UiFontId, type UiSettings } from "./settings";
 
 /** Files people open on the Start step are read in the browser; anything bigger isn't a theme file. */
 export const MAX_FILE_BYTES = 3_000_000;
@@ -93,19 +93,23 @@ export interface Check {
   bg: string;
   ratio: number;
   /** The colour a "Use a darker shade" button would change. */
-  fix?: UiColor;
+  fix?: string;
 }
 
 const LABEL: Record<UiColor, string> = { primary: "Brand", secondary: "Secondary", success: "Success", danger: "Danger", warning: "Warning", info: "Info" };
-export const colorLabel = (c: UiColor) => LABEL[c];
+/** "primary" → "Brand"; your own colours keep their name. */
+export const colorLabel = (c: string) => LABEL[c as UiColor] ?? c;
 
-/** The text people read in light mode: on every solid colour, brand links, and grey helper text. */
+/** The text people read in light mode: on every solid colour (yours too), brand links, and grey helper text. */
 export function readability(s: UiSettings): Check[] {
   const light = themeSurfaces(s).light;
   const onColor = (hex: string) => (contrast(hex, "#ffffff") >= contrast(hex, "#111827") ? "#ffffff" : "#111827");
   return [
-    ...UI_COLORS.map((c) => ({ label: `Text on ${LABEL[c]} buttons`, fg: onColor(s.colors[c]), bg: s.colors[c], ratio: contrast(onColor(s.colors[c]), s.colors[c]), fix: c })),
-    { label: "Brand links on the background", fg: s.colors.primary, bg: light.bg, ratio: contrast(s.colors.primary, light.bg), fix: "primary" as UiColor },
+    ...colorNames(s).map((c) => {
+      const hex = colorHex(s, c);
+      return { label: `Text on ${colorLabel(c)} buttons`, fg: onColor(hex), bg: hex, ratio: contrast(onColor(hex), hex), fix: c };
+    }),
+    { label: "Brand links on the background", fg: s.colors.primary, bg: light.bg, ratio: contrast(s.colors.primary, light.bg), fix: "primary" },
     { label: "Grey helper text", fg: light.muted, bg: light.bg, ratio: contrast(light.muted, light.bg) },
   ];
 }

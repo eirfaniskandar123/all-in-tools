@@ -84,7 +84,7 @@ More classes from phase B: `ui-btn-group`, `ui-menu`, `ui-modal`, `ui-panel`, `u
 
 ## Variables
 
-- Colours: `--ui-{colour}`, `--ui-{colour}-50` … `-950`, `--ui-{colour}-on` (text on the solid colour), `--ui-{colour}-text` (coloured text, light and dark).
+- Colours (the six built in, plus any of your own from Theme Builder): `--ui-{colour}`, `--ui-{colour}-50` … `-950`, `--ui-{colour}-on` (text on the solid colour), `--ui-{colour}-text` (coloured text, light and dark).
 - Light/dark: `--ui-bg`, `--ui-surface`, `--ui-text`, `--ui-muted`, `--ui-border`, `--ui-border-strong`, `--ui-field`, `--ui-shadow-sm`, `--ui-shadow`, `--ui-shadow-raised`.
 - Text and shape: `--ui-font`, `--ui-text-base`, `--ui-head-weight`, `--ui-radius`, `--ui-radius-card`, `--ui-radius-badge`, `--ui-bw`, `--ui-h-sm/md/lg`, `--ui-fs-sm/md/lg`, `--ui-space`.
 - States: `--ui-hover-mix`, `--ui-soft`, `--ui-soft-hover`, `--ui-ring-width`, `--ui-ring-gap`, `--ui-ring-color`, `--ui-press`, `--ui-disabled`.

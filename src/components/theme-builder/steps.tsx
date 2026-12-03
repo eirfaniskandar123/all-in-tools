@@ -1,8 +1,10 @@
 "use client";
 
-import { ChevronRight, Download, FileCode, FileUp, FolderOpen, LayoutTemplate, MonitorSmartphone, Sparkles, Wind } from "lucide-react";
+import { ChevronRight, Download, FileCode, FileUp, FolderOpen, LayoutTemplate, MonitorSmartphone, Plus, Sparkles, Trash2, Wind } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ColourField, type Swatch } from "@/components/ui/colour-picker";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { CodeBox, CopyButton } from "@/components/ui-library/Code";
 import { downloadBlob } from "@/lib/image/process";
 import { EXPORTERS, getExporter } from "@/lib/theme-studio/exporters";
@@ -11,9 +13,28 @@ import { MAX_FILE_BYTES, colorLabel, darkerShade, readStartFile, readability, to
 import { fontImport, readFlavour, uiCss, type Flavour } from "@/lib/ui-theme/css";
 import { DEFAULT_THEME, LIBRARY_PREFS_KEY, STARTER_THEMES } from "@/lib/ui-theme/library";
 import { buildScale, contrast } from "@/lib/ui-theme/scale";
-import { BREAKPOINTS, BREAKPOINT_NAMES, LOOKS, SHADES, UI_COLORS, UI_FONTS, fontLabel, fontStack, withLook, type Breakpoints, type LookId, type UiColor, type UiFontId } from "@/lib/ui-theme/settings";
+import {
+  BREAKPOINTS,
+  BREAKPOINT_NAMES,
+  LOOKS,
+  MAX_EXTRA_COLORS,
+  SHADES,
+  UI_COLORS,
+  UI_FONTS,
+  colorHex,
+  colorNameProblem,
+  colorNames,
+  fontLabel,
+  fontStack,
+  withColor,
+  withLook,
+  type Breakpoints,
+  type ExtraColor,
+  type LookId,
+  type UiFontId,
+} from "@/lib/ui-theme/settings";
 import { cn } from "@/lib/utils";
-import { Group, Hint, Seg, StepHead, Sub, selectCls } from "./controls";
+import { Group, Hint, Seg, StepHead, Sub } from "./controls";
 import { FontUpload, usePageFont } from "./FontUpload";
 import type { Builder } from "./useBuilder";
 
@@ -123,48 +144,135 @@ export function StartStep({ b, choice, setChoice, setFormat }: { b: Builder; cho
 
 /* ---------- 2. Colours ---------- */
 
-function HexField({ value, onChange, label }: { value: string; onChange: (hex: string) => void; label: string }) {
-  const [draft, setDraft] = useState<string | null>(null);
+/** The theme's own colours, offered as swatches in every colour picker of the step. */
+const themeSwatches = (s: Builder["settings"]): Swatch[] => colorNames(s).map((c) => ({ name: c, hex: colorHex(s, c) }));
+
+/** Your own colours: a name, a colour and Remove. The name is checked as you type. */
+function ExtraColours({ b }: { b: Builder }) {
+  const s = b.settings;
+  // Names being typed that can't be used yet: { index: text }. The saved name stays until it's fixed.
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [focusLast, setFocusLast] = useState(false);
+  const lastRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (focusLast) {
+      lastRef.current?.focus();
+      lastRef.current?.select();
+      setFocusLast(false);
+    }
+  }, [focusLast]);
+  const list = s.extraColors;
+  const setList = (extraColors: ExtraColor[]) => b.update({ extraColors });
+  const add = () => {
+    const pool = ["#db2777", "#0d9488", "#ca8a04", "#9333ea", "#2563eb", "#65a30d", "#ea580c"];
+    let k = 1;
+    while (list.some((c) => c.name === `colour-${k}`)) k++;
+    setList([...list, { name: `colour-${k}`, hex: pool.find((h) => !list.some((c) => c.hex === h)) ?? pool[0] }]);
+    setFocusLast(true);
+  };
   return (
-    <div className="flex items-center gap-2">
-      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="h-9 w-11 cursor-pointer rounded-lg border border-border bg-surface p-1" />
-      <input
-        value={draft ?? value}
-        onChange={(e) => {
-          const v = e.target.value.trim();
-          setDraft(v);
-          const hex = v.startsWith("#") ? v : `#${v}`;
-          if (/^#[0-9a-f]{6}$/i.test(hex)) onChange(hex.toLowerCase());
-        }}
-        onBlur={() => setDraft(null)}
-        aria-label={`${label} code`}
-        spellCheck={false}
-        className="h-9 w-24 rounded-lg border border-border bg-surface px-2 font-mono text-[13px]"
-      />
-    </div>
+    <>
+      {list.map((c, i) => {
+        const text = drafts[i] ?? c.name;
+        const problem = drafts[i] !== undefined ? colorNameProblem(drafts[i], list.filter((_, j) => j !== i).map((x) => x.name)) : null;
+        return (
+          <div key={i} className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-surface py-1 pl-1.5 pr-1">
+              <input
+                ref={i === list.length - 1 ? lastRef : undefined}
+                value={text}
+                aria-label={`Name of colour ${i + 1}`}
+                aria-invalid={!!problem}
+                aria-describedby={problem ? `extra-colour-${i}-problem` : undefined}
+                spellCheck={false}
+                autoComplete="off"
+                onChange={(e) => {
+                  const v = e.target.value.toLowerCase().replace(/\s+/g, "-");
+                  const p = colorNameProblem(v, list.filter((_, j) => j !== i).map((x) => x.name));
+                  if (p) setDrafts({ ...drafts, [i]: v });
+                  else {
+                    const rest = { ...drafts };
+                    delete rest[i];
+                    setDrafts(rest);
+                    setList(list.map((x, j) => (j === i ? { ...x, name: v } : x)));
+                  }
+                }}
+                onBlur={() => {
+                  const rest = { ...drafts };
+                  delete rest[i];
+                  setDrafts(rest);
+                }}
+                className={cn("h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 font-mono text-[13px] outline-none hover:border-border focus:border-ring focus:bg-card", problem && "border-destructive hover:border-destructive focus:border-destructive")}
+              />
+              <span className="hidden text-[11px] text-muted-foreground sm:inline">yours</span>
+              <ColourField value={c.hex} onChange={(hex) => setList(list.map((x, j) => (j === i ? { ...x, hex } : x)))} label={`${c.name} colour`} swatches={themeSwatches(s)} />
+              <button
+                type="button"
+                onClick={() => {
+                  setDrafts({});
+                  setList(list.filter((_, j) => j !== i));
+                }}
+                aria-label={`Remove ${c.name}`}
+                className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive"
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+            {problem && (
+              <p id={`extra-colour-${i}-problem`} role="alert" className="pl-2 text-xs text-destructive">
+                {problem} Until then it stays “{c.name}”.
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        onClick={add}
+        disabled={list.length >= MAX_EXTRA_COLORS}
+        className="flex h-10 items-center justify-center gap-2 rounded-lg border border-dashed border-border text-[13.5px] font-medium text-muted-foreground hover:border-primary/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:text-muted-foreground"
+      >
+        <Plus className="size-4" aria-hidden="true" />
+        {list.length >= MAX_EXTRA_COLORS ? `Up to ${MAX_EXTRA_COLORS} colours of your own` : "Add a colour"}
+      </button>
+    </>
   );
 }
 
 export function ColoursStep({ b }: { b: Builder }) {
   const s = b.settings;
-  const [scaleOf, setScaleOf] = useState<UiColor>("primary");
-  const scale = useMemo(() => buildScale(s.colors[scaleOf]), [s.colors, scaleOf]);
+  const names = colorNames(s);
+  const [pickedScale, setScaleOf] = useState("primary");
+  const scaleOf = names.includes(pickedScale) ? pickedScale : "primary";
+  const scaleHex = colorHex(s, scaleOf);
+  const scale = useMemo(() => buildScale(scaleHex), [scaleHex]);
   const brandAnchor = useMemo(() => buildScale(s.colors.primary).anchor, [s.colors.primary]);
   const checks = useMemo(() => readability(s), [s]);
-  const setColor = (c: UiColor, hex: string) => b.update({ colors: { ...s.colors, [c]: hex } });
+  const setColor = (c: string, hex: string) => b.update(withColor(s, c, hex));
+  const swatches = themeSwatches(s);
   return (
     <>
       <StepHead title="Colours" text="Pick your brand colour. Every colour gets a full scale from 50 to 950, like Tailwind." />
       <Group title="Brand colour">
         <div className="flex flex-wrap items-center gap-3">
-          <HexField value={s.colors.primary} onChange={(h) => setColor("primary", h)} label="Brand colour" />
+          <ColourField value={s.colors.primary} onChange={(h) => setColor("primary", h)} label="Brand colour" swatches={swatches} />
           <Hint>
             Your colour sits at <b>{brandAnchor}</b> in its scale.
           </Hint>
         </div>
       </Group>
       <Group title="Colour scale" note="numbers show contrast with the text on top">
-        <Seg label="Colour scale to show" value={scaleOf} options={UI_COLORS.map((c) => [c, colorLabel(c)] as [UiColor, string])} onChange={setScaleOf} />
+        <SelectMenu
+          label="Colour scale to show"
+          size="sm"
+          value={scaleOf}
+          onChange={setScaleOf}
+          className="w-full sm:w-56"
+          groups={[
+            { label: "Built in", items: UI_COLORS.map((c) => ({ value: c, label: colorLabel(c), dot: s.colors[c] })) },
+            ...(s.extraColors.length ? [{ label: "Yours", items: s.extraColors.map((c) => ({ value: c.name, label: c.name, dot: c.hex })) }] : []),
+          ]}
+        />
         <div className="grid grid-cols-11 gap-1">
           {SHADES.map((sh) => {
             const hex = scale.shades[sh];
@@ -189,15 +297,19 @@ export function ColoursStep({ b }: { b: Builder }) {
           Use any shade by name: <code>ui-btn-{scaleOf}-700</code> in HTML, <code>color=&quot;{scaleOf}-700&quot;</code> in Blade. The ringed shade is your exact colour.
         </Hint>
       </Group>
-      <Group title="Other colours" note="for status and less important actions">
+      <Group title="Other colours" note="status colours, plus your own">
         <div className="grid grid-cols-1 gap-2">
           {UI_COLORS.filter((c) => c !== "primary").map((c) => (
             <div key={c} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface py-1 pl-3 pr-1">
               <span className="text-sm">{colorLabel(c)}</span>
-              <HexField value={s.colors[c]} onChange={(h) => setColor(c, h)} label={`${colorLabel(c)} colour`} />
+              <ColourField value={s.colors[c]} onChange={(h) => setColor(c, h)} label={`${colorLabel(c)} colour`} swatches={swatches} />
             </div>
           ))}
+          <ExtraColours b={b} />
         </div>
+        <Hint>
+          Your own colours work like the built-in ones: <code>ui-btn-{s.extraColors[0]?.name ?? "accent"}</code>, <code>bg-ui-{s.extraColors[0]?.name ?? "accent"}-100</code> in Tailwind, <code>color=&quot;{s.extraColors[0]?.name ?? "accent"}&quot;</code> in Blade, and every shade from 50 to 950.
+        </Hint>
       </Group>
       <Group title="Backgrounds and text">
         <Seg label="Greys" value={s.neutral} options={[["gray", "Gray"], ["cool", "Cool"], ["warm", "Warm"], ["brand", "Tinted with brand"]]} onChange={(neutral) => b.update({ neutral })} />
@@ -234,7 +346,7 @@ export function ColoursStep({ b }: { b: Builder }) {
                 <span className="min-w-0 flex-1">
                   {c.label}
                   {v !== "ok" && c.fix && (
-                    <button type="button" onClick={() => setColor(c.fix!, darkerShade(s.colors[c.fix!]))} className="ml-2 text-xs text-primary underline underline-offset-2">
+                    <button type="button" onClick={() => setColor(c.fix!, darkerShade(colorHex(s, c.fix!)))} className="ml-2 text-xs text-primary underline underline-offset-2">
                       Use a darker shade
                     </button>
                   )}
@@ -269,15 +381,19 @@ export function TextStep({ b }: { b: Builder }) {
     <>
       <StepHead title="Text" text="One font for the whole interface. Sizes grow from your base size." />
       <Group title="Font">
-        <select className={selectCls} value={s.font} onChange={(e) => b.update({ font: e.target.value as UiFontId })} aria-label="Font">
-          {(Object.keys(UI_FONTS) as UiFontId[])
+        <SelectMenu
+          label="Font"
+          value={s.font}
+          onChange={(font) => b.update({ font })}
+          className="w-full sm:w-72"
+          items={(Object.keys(UI_FONTS) as UiFontId[])
             .filter((id) => id !== "custom" || s.customFont)
-            .map((id) => (
-              <option key={id} value={id}>
-                {id === "custom" && s.customFont ? `${s.customFont.family} (your font)` : UI_FONTS[id].label}
-              </option>
-            ))}
-        </select>
+            .map((id) =>
+              id === "custom" && s.customFont
+                ? { value: id, label: `${s.customFont.family} (your font)`, meta: `${s.customFont.faces.length} file${s.customFont.faces.length === 1 ? "" : "s"}` }
+                : { value: id, label: UI_FONTS[id].label, font: fontStack({ ...s, font: id }) ?? undefined },
+            )}
+        />
         <FontUpload b={b} />
         <Hint>
           {s.font === "inherit"
@@ -530,8 +646,8 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
     [
       "Colours",
       <span key="c" className="flex flex-wrap items-center gap-1">
-        {UI_COLORS.map((c) => (
-          <span key={c} className="size-3.5 rounded ring-1 ring-white/20" style={{ background: s.colors[c] }} aria-hidden="true" />
+        {colorNames(s).map((c) => (
+          <span key={c} className="size-3.5 rounded ring-1 ring-white/20" style={{ background: colorHex(s, c) }} aria-hidden="true" />
         ))}
         <span className="ml-1 font-mono text-xs">{s.colors.primary}</span>
       </span>,
@@ -640,13 +756,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
             Your colours, greys, corners and font for Tailwind, shadcn/ui, Flutter, SwiftUI…
           </summary>
           <div className="flex flex-col gap-3 px-3 pb-3">
-            <select className={selectCls} value={exporterId} onChange={(e) => setExporterId(e.target.value)} aria-label="Framework">
-              {EXPORTERS.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.label}
-                </option>
-              ))}
-            </select>
+            <SelectMenu label="Framework" value={exporterId} onChange={setExporterId} className="w-full sm:w-72" items={EXPORTERS.map((e) => ({ value: e.id, label: e.label }))} />
             <Hint>
               <b>Where:</b> {exporter.where}
             </Hint>
