@@ -16,8 +16,9 @@ export default function About() {
     <LegalPage title="About PurpleTab" updated={false}>
       <p>
         PurpleTab is a free set of {TOOLS.length} simple tools for everyday image jobs: making photos smaller, changing their size or
-        format, hiding private details, removing backgrounds, turning images into a PDF, and making icons, pixel art and colour
-        themes for websites and apps.
+        format, hiding private details, removing backgrounds, turning images into a PDF, and making icons and pixel art. For
+        developers it has a design kit: <Link href="/theme-builder">Theme Builder</Link> for your app&apos;s colours and look,{" "}
+        <Link href="/components">components</Link> to copy that follow it, and <Link href="/icons">icons</Link>.
       </p>
 
       <section>
@@ -60,14 +61,8 @@ export default function About() {
       </section>
 
       <section>
-        <h2>Open source</h2>
-        <p>
-          PurpleTab is open source under the MIT License, so anyone can check how it handles files. The code is on{" "}
-          <a href="https://github.com/eirfaniskandar123/purpletab" target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
-          . Ideas for new tools are welcome on the <Link href="/contact">Contact</Link> page.
-        </p>
+        <h2>Who makes PurpleTab</h2>
+        <p>PurpleTab is made and run by Eirfan.</p>
       </section>
     </LegalPage>
   );

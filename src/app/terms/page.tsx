@@ -4,16 +4,16 @@ import { LegalPage } from "@/components/LegalPage";
 
 export const metadata: Metadata = {
   title: "Terms of Use",
-  description: "The terms for using PurpleTab, a free set of image and code-theme tools.",
+  description: "The terms for using PurpleTab, a free set of image tools and developer resources.",
   alternates: { canonical: "/terms" },
 };
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms of Use">
+    <LegalPage title="Terms of Use" updated="3 December 2026">
       <p>
-        These terms apply to your use of PurpleTab (&quot;the Service&quot;), an open-source set of tools by the All-in
-        Tools project. By using the Service you agree to these terms. If you do not agree, do not use it.
+        These terms apply to your use of PurpleTab (&quot;the Service&quot;), a free set of image tools and developer resources
+        made by Eirfan. By using the Service you agree to these terms. If you do not agree, do not use it.
       </p>
 
       <section>
@@ -49,10 +49,11 @@ export default function Terms() {
       </section>
 
       <section>
-        <h2>4. Open-source licence</h2>
+        <h2>4. Code you copy</h2>
         <p>
-          The source code is released under the MIT License. Third-party components are used under their own licences
-          (MIT, ISC, Apache-2.0), listed in <code>THIRD_PARTY_NOTICES.md</code> in the project repository.
+          You may use the components, theme files (ui.css), icon code and other code you copy or download from the Service in
+          your own projects, personal or commercial, with or without changes, and without credit. The icons come from Lucide and
+          stay under Lucide&apos;s ISC licence. The website itself, including its design, text and source code, is not open source.
         </p>
       </section>
 
@@ -87,7 +88,7 @@ export default function Terms() {
       <section>
         <h2>8. Limitation of liability</h2>
         <p>
-          To the maximum extent permitted by law, the All-in Tools project and its contributors are not liable for any
+          To the maximum extent permitted by law, PurpleTab and its maker are not liable for any
           indirect, incidental or consequential damages, or for any loss of data, revenue or business, arising from your
           use of or inability to use the Service or the files it produces.
         </p>
@@ -103,7 +104,9 @@ export default function Terms() {
 
       <section>
         <h2>10. Contact</h2>
-        <p>Questions about these terms can be raised with the All-in Tools team through the project repository.</p>
+        <p>
+          Questions about these terms: use the <Link href="/contact">Contact</Link> page.
+        </p>
       </section>
     </LegalPage>
   );

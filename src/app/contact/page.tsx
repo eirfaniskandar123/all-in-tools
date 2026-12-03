@@ -1,30 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
-import { CONTACT_EMAIL, REPO_URL } from "@/lib/site";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Report a problem, suggest a tool or ask a question about PurpleTab.",
+  description: "How to get in touch about PurpleTab, and what to know before you write.",
   alternates: { canonical: "/contact" },
 };
 
 export default function Contact() {
   return (
     <LegalPage title="Contact" updated={false}>
-      <p>Found a problem, have an idea for a new tool, or a question about privacy? We&apos;d like to hear from you.</p>
-
-      <section>
-        <h2>Report a problem or suggest a tool</h2>
-        <p>
-          Open an issue on{" "}
-          <a href={`${REPO_URL}/issues/new`} target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
-          . Tell us which tool you used, your browser and device, and what happened. Please don&apos;t attach private photos: a
-          description or a test image is enough.
-        </p>
-      </section>
+      <p>Found a problem, have an idea for a new tool, or a question about privacy? Here&apos;s what to know.</p>
 
       {CONTACT_EMAIL && (
         <section>

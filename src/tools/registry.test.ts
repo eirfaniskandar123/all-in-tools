@@ -20,8 +20,9 @@ describe("tool registry", () => {
     }
   });
 
-  it("only features live tools in the mega menu", () => {
-    for (const c of CATEGORIES) expect(getTool(c.featured)?.status).toBe("live");
+  it("names the groups for what people want to do", () => {
+    expect(CATEGORIES.map((c) => c.label)).toEqual(["Make smaller", "Change format", "Fix & edit", "Make graphics", "For developers"]);
+    expect(TOOLS.filter((t) => t.category === "code").map((t) => t.slug)).toEqual(["theme-builder", "components", "icons", "color-palette", "image-to-base64"]);
   });
 
   it("only suggests live tools in Continue with", () => {
@@ -51,7 +52,7 @@ describe("tool registry", () => {
     }
   });
 
-  it("ships the current set of 21 tools", () => {
+  it("ships the current set of 22 tools", () => {
     expect(LIVE_TOOLS.map((t) => t.slug).sort()).toEqual(
       [
         "compress-image",
@@ -75,6 +76,7 @@ describe("tool registry", () => {
         "social-media-sizes",
         "color-palette",
         "icons",
+        "components",
       ].sort(),
     );
   });

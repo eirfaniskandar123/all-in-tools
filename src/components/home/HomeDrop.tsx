@@ -22,7 +22,7 @@ export function HomeDrop() {
   const [files, setFiles] = useState<File[]>([]);
 
   if (!files.length) {
-    return <Dropzone accept={ANY_IMAGE} onFiles={setFiles} title="Drop images anywhere" />;
+    return <Dropzone accept={ANY_IMAGE} onFiles={setFiles} title="Drop an image, or choose one" />;
   }
 
   const types = new Set(files.map(fileType));

@@ -24,8 +24,8 @@ test("the component library: index, search, and a component's page", async ({ pa
   await expect(page.getByRole("link", { name: "Download ui.css (default look)" })).toHaveAttribute("href", "/ui.css");
   // Ctrl+K search finds components and their examples.
   await page.keyboard.press("Control+k");
-  await page.getByLabel("Search components and examples").fill("tab");
-  await page.getByRole("dialog", { name: "Search components" }).getByRole("button", { name: /^Tabs/ }).first().click();
+  await page.getByRole("combobox", { name: "Search tools, components and icons" }).fill("tab");
+  await page.getByRole("dialog", { name: "Search" }).getByRole("option", { name: /^Tabs/ }).first().click();
   await slow(page).toHaveURL(/\/components\/tabs$/);
   await expect(page.getByRole("heading", { name: "Tabs", level: 1 })).toBeVisible();
 

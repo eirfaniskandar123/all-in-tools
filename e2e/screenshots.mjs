@@ -38,7 +38,7 @@ const shot = async (name, full = false) => {
 await page.goto(base + "/");
 await shot("01-home");
 await shot("01-home-full", true);
-await page.getByRole("banner").getByRole("button", { name: "Convert" }).hover();
+await page.getByRole("banner").getByRole("button", { name: "Tools", exact: true }).hover();
 await page.waitForTimeout(400);
 await shot("02-mega-menu");
 await page.mouse.move(700, 900);

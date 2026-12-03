@@ -37,11 +37,15 @@ export function LogoMark({ size = 32, className }: { size?: number; className?: 
   );
 }
 
+/** The mark, the name and a small "by Eirfan" byline under it. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("logo flex items-center gap-2.5 text-lg font-semibold tracking-tight", className)}>
       <LogoMark />
-      PurpleTab
+      <span className="flex flex-col leading-[1.05]">
+        PurpleTab
+        <small className="text-[11px] font-medium tracking-normal text-muted-foreground">by Eirfan</small>
+      </span>
     </span>
   );
 }

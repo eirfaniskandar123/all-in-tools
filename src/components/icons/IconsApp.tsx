@@ -37,12 +37,14 @@ const cleanMaker = (p: Partial<MakerPrefs>): MakerPrefs => ({
   size: oneOf(p.size, EXPORT_SIZES, 512),
 });
 
-/** The Icons page: the Lucide library and the icon maker. #maker opens the maker; #<icon-name> picks an icon. */
+/** The Icons page: the Lucide library and the icon maker. #maker opens the maker; #<icon-name> picks an icon; #search=… searches. */
 export function IconsApp() {
   const { icons, error } = useIcons();
   const lib = useLibrary();
   const [tab, setTabState] = useState<Tab>("library");
   const [selected, setSelected] = useState("shopping-cart");
+  /** A search from elsewhere (#search=…, from the site search). */
+  const [seed, setSeed] = useState<{ q: string } | null>(null);
   const [prefs, setPrefs] = useStored<LibraryPrefs>("purpletab:icons", { ...DEFAULT_STYLE, format: "blade" }, cleanPrefs);
   const [maker, setMaker] = useStored<MakerPrefs>("purpletab:icon-maker", { ...DEFAULT_MAKER, size: 512 }, cleanMaker);
 
@@ -50,7 +52,10 @@ export function IconsApp() {
     const h = decodeURIComponent(location.hash.slice(1));
     if (h === "maker") setTabState("maker");
     else if (h === "library") setTabState("library");
-    else if (NAME.test(h)) {
+    else if (h.startsWith("search=")) {
+      setSeed({ q: h.slice(7).slice(0, 60) });
+      setTabState("library");
+    } else if (NAME.test(h)) {
       setSelected(h);
       setTabState("library");
     }
@@ -123,6 +128,7 @@ export function IconsApp() {
         </div>
       ) : tab === "library" ? (
         <IconLibrary
+          seed={seed}
           icons={icons}
           prefs={prefs}
           setPrefs={setPrefs}

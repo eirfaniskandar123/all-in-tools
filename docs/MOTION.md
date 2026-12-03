@@ -7,7 +7,7 @@ Motion in PurpleTab has a job: show where something came from, confirm an action
 1. **Purposeful.** Animate to explain a change (a panel opening, a result arriving, a file being added), not for decoration.
 2. **Quick.** Small controls react in 120–200 ms, panels in 300 ms, page and section entrances in about 460 ms. Nothing blocks input while it animates.
 3. **Natural easing.** Things arriving decelerate (ease-out), things leaving accelerate (ease-in), things moving in place use ease-in-out. No linear motion except for scroll-linked reveals.
-4. **Directional.** Content slides from the side you moved toward (mega menu switching), sheets slide in from their edge, and entrances rise slightly (14 px).
+4. **Directional.** Content slides from the side you moved toward (menu switching), sheets slide in from their edge, and entrances rise slightly (14 px).
 5. **Staggered, not slow.** Lists enter one item after another, 45 ms apart, capped at 12 items, so long lists never feel sluggish.
 6. **Consistent.** Every animation uses the same tokens, so the whole site moves the same way.
 7. **Respectful.** With the system setting "reduce motion", animations and transitions are cut to nearly 0 ms, scroll reveals are off, and smooth scrolling becomes instant. A browser test checks this.
@@ -18,7 +18,7 @@ Motion in PurpleTab has a job: show where something came from, confirm an action
 | --- | --- | --- |
 | `--motion-fast` | 120 ms | Press feedback, colour changes |
 | `--motion-base` | 200 ms | Hover, small controls, things leaving |
-| `--motion-panel` | 300 ms | Menus, sheets, panels, featured card |
+| `--motion-panel` | 300 ms | Menus, sheets, panels |
 | `--motion-slow` | 460 ms | Page and section entrances |
 | `--motion-stagger` | 45 ms | Delay between list items |
 | `--motion-ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Arriving, hover (also the Tailwind class `ease-smooth`) |
@@ -34,8 +34,7 @@ Motion in PurpleTab has a job: show where something came from, confirm an action
 | `.motion-pop` | Scale up and fade in | Added file tiles, success icon, home drop card |
 | `.reveal` | Rises in as it scrolls into view (CSS scroll-driven animation; no JavaScript) | Tool library, "Three steps", FAQ, related tools, footer |
 | `.motion-lift` | Lifts 3 px with a purple glow on hover, presses down on click | Tool cards, step cards, "Continue with" |
-| `.featured-card` | Glow moves in, a light sweep crosses, card lifts, arrow nudges, badge glows | Mega menu featured card |
-| `.nav-viewport`, `.nav-content` | Menu drops in; height eases to the new content; content slides in the direction you moved | Mega menu |
+| `.nav-viewport`, `.nav-content` | Menu drops in; height eases to the new content; content slides in the direction you moved | Tools menu |
 | `.sheet-panel`, `.sheet-overlay` | Slides in from the right, backdrop fades | Phone menu |
 | `.logo` | Chairs hop in turn on hover | Logo |
 | `.dropzone` | Icon floats up on hover or while a file is dragged over | Drop zones |
