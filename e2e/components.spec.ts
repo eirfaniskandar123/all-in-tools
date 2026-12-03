@@ -126,3 +126,22 @@ test("the Tailwind switch: Tailwind HTML, native pop-ups, and the Tailwind ui.cs
   await expect(modal.getByText(/This Blade component uses Bootstrap.s JavaScript/)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("full-screen layouts don't make their preview grow forever", async ({ page }) => {
+  for (const [path, article] of [
+    ["/components/layout", "Page layout: A page"],
+    ["/components/auth-layout", "Login page layout: Log in"],
+  ]) {
+    await page.goto(path);
+    const box = page.getByRole("article", { name: article, exact: true });
+    await box.scrollIntoViewIfNeeded();
+    const frame = box.locator("iframe");
+    await slow(box.frameLocator("iframe").locator(".ui-card")).toBeVisible();
+    const height = () => frame.evaluate((f) => f.getBoundingClientRect().height);
+    await page.waitForTimeout(500);
+    const first = await height();
+    await page.waitForTimeout(1000);
+    expect(await height(), path).toBe(first);
+    expect(first, path).toBeLessThan(700);
+  }
+});
