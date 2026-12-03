@@ -127,7 +127,7 @@ export function Playground({ lib }: { lib: Library }) {
           </div>
           <div className="bg-surface p-3">
             <DeviceFrame width={width}>
-              <BootstrapFrame title="Playground preview" body={`<div class="d-flex justify-content-center p-5">${previewHtml}</div>`} themeCss={css} mode={lib.mode} fit minHeight={150} />
+              <BootstrapFrame title="Playground preview" body={`<div class="d-flex justify-content-center p-5">${previewHtml}</div>`} themeCss={css} mode={lib.mode} font={lib.font} fit minHeight={150} />
             </DeviceFrame>
           </div>
           <div className="flex items-start gap-2 border-t border-border bg-surface p-3">

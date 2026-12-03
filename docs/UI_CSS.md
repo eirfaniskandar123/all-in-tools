@@ -7,6 +7,10 @@
 - Theme Builder (phase C) makes a personalised version of the same file, for Bootstrap or Tailwind v4.
 - Tailwind v4 version: `/ui-tailwind.css` (`uiCss(settings, "tailwind")`, see below).
 
+## Fonts
+
+The font is `--ui-font`. A Google font adds one `@import` at the top (in the Tailwind file, the header says where to put it instead). A font uploaded in Theme Builder adds `@font-face` rules for `fonts/<file>` next to ui.css, under the name `ui-<family>`, so it never replaces a font the page already loads. See [THEME_BUILDER.md](THEME_BUILDER.md#your-own-font).
+
 ## Install
 
 ```html

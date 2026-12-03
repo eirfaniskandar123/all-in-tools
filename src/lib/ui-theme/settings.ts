@@ -26,8 +26,44 @@ export const UI_FONTS = {
   "ibm-plex-sans": { label: "IBM Plex Sans", stack: '"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif', google: "IBM Plex Sans", max: 700 },
   nunito: { label: "Nunito", stack: '"Nunito", ui-sans-serif, system-ui, sans-serif', google: "Nunito", max: 900 },
   figtree: { label: "Figtree", stack: '"Figtree", ui-sans-serif, system-ui, sans-serif', google: "Figtree", max: 900 },
+  /** Font files the user uploads: `customFont` says which. The stack comes from `fontStack`. */
+  custom: { label: "Your own font", stack: null, google: null, max: 900 },
 } as const;
 export type UiFontId = keyof typeof UI_FONTS;
+
+/** One uploaded font file. ui.css loads it from fonts/<file>, next to ui.css. */
+export interface CustomFontFace {
+  file: string;
+  weight: number;
+  style: "normal" | "italic";
+  /** A variable font covers every weight (100 to 900) in one file. */
+  variable: boolean;
+}
+export interface CustomFont {
+  /** The font's own name, like "Satoshi". In CSS it's called "ui-Satoshi" (see `customFamily`). */
+  family: string;
+  faces: CustomFontFace[];
+}
+
+/** Font names and file names end up in CSS, so only plain characters are allowed. */
+export const SAFE_FONT_FAMILY = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,59}$/;
+export const SAFE_FONT_FILE = /^[A-Za-z0-9][\w.\-[\] ]{0,99}\.(woff2|woff|ttf|otf)$/i;
+export const MAX_FONT_FILES = 8;
+
+/**
+ * The CSS name of an uploaded font. The ui- prefix keeps it apart from fonts the page already
+ * loads: an uploaded "Inter" never replaces the page's own Inter.
+ */
+export const customFamily = (f: CustomFont) => `ui-${f.family}`;
+
+/** The font stack for --ui-font, or null when components use the page's font. */
+export function fontStack(s: UiSettings): string | null {
+  if (s.font === "custom") return s.customFont ? `"${customFamily(s.customFont)}", ui-sans-serif, system-ui, sans-serif` : null;
+  return UI_FONTS[s.font].stack;
+}
+
+/** The font's name for people: the uploaded font's own name, or the label. */
+export const fontLabel = (s: UiSettings) => (s.font === "custom" && s.customFont ? s.customFont.family : UI_FONTS[s.font].label);
 
 export type NeutralId = "gray" | "cool" | "warm" | "brand";
 /**
@@ -63,6 +99,8 @@ export interface UiSettings {
   neutral: NeutralId;
   dark: DarkMode;
   font: UiFontId;
+  /** The uploaded font, when `font` is "custom". Only names: the files stay in the browser. */
+  customFont: CustomFont | null;
   /** Base text size in px. */
   base: number;
   headWeight: number;
@@ -99,6 +137,7 @@ export const DEFAULT_UI: UiSettings = {
   neutral: "gray",
   dark: "attribute",
   font: "inherit",
+  customFont: null,
   base: 16,
   headWeight: 600,
   look: "modern",
@@ -144,6 +183,27 @@ function cleanBreakpoints(v: unknown, fallback: Breakpoints): Breakpoints {
   return out;
 }
 
+/** An uploaded font's names, checked; null when anything is off. */
+export function cleanCustomFont(input: unknown): CustomFont | null {
+  const o = obj(input);
+  if (typeof o.family !== "string" || !SAFE_FONT_FAMILY.test(o.family.trim())) return null;
+  const faces: CustomFontFace[] = [];
+  for (const raw of Array.isArray(o.faces) ? o.faces.slice(0, 50) : []) {
+    if (faces.length >= MAX_FONT_FILES) break;
+    const f = obj(raw);
+    if (typeof f.file !== "string" || !SAFE_FONT_FILE.test(f.file) || faces.some((x) => x.file === f.file)) continue;
+    faces.push({ file: f.file, weight: Math.round(int(f.weight, 100, 900, 400) / 100) * 100, style: f.style === "italic" ? "italic" : "normal", variable: f.variable === true });
+  }
+  return faces.length ? { family: o.family.trim(), faces } : null;
+}
+
+function cleanFont(font: unknown, custom: unknown, fallback: UiFontId): { font: UiFontId; customFont: CustomFont | null } {
+  const customFont = cleanCustomFont(custom);
+  const id = oneOf(font, Object.keys(UI_FONTS) as UiFontId[], fallback);
+  // "Your own font" without its names falls back; the names are kept for later otherwise.
+  return { font: id === "custom" && !customFont ? fallback : id, customFont };
+}
+
 /**
  * Settings with every value checked. Saved and opened files can be edited by hand, and every
  * value ends up in CSS, so anything unexpected falls back to the default.
@@ -163,7 +223,7 @@ export function cleanSettings(input: unknown): UiSettings {
     colors,
     neutral: oneOf(o.neutral, ["gray", "cool", "warm", "brand"] as const, d.neutral),
     dark: oneOf(o.dark, ["attribute", "device", "off"] as const, d.dark),
-    font: oneOf(o.font, Object.keys(UI_FONTS) as UiFontId[], d.font),
+    ...cleanFont(o.font, o.customFont, d.font),
     base: int(o.base, 12, 20, d.base),
     headWeight: int(o.headWeight, 400, 900, d.headWeight),
     look: oneOf(o.look, ["classic", "modern", "soft", "bold"] as const, d.look),

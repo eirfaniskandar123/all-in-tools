@@ -275,7 +275,7 @@ export function IconLibrary({
           In a button <small className="font-normal text-muted-foreground">{lib.theme.label}</small>
         </h3>
         <div className="overflow-hidden rounded-xl border border-border">
-          <LazyFrame title={`${selected.name} in buttons`} html={demo} theme={{ css: lib.css, mode: "light" }} minHeight={66} />
+          <LazyFrame title={`${selected.name} in buttons`} html={demo} theme={{ css: lib.css, mode: "light", font: lib.font }} minHeight={66} />
         </div>
         <div className="overflow-hidden rounded-xl border border-border">
           <div className="flex items-center justify-between gap-2 border-b border-border bg-surface px-3 py-1">

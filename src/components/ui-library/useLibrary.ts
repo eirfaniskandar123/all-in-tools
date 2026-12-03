@@ -5,6 +5,9 @@ import { readSettings } from "@/lib/ui-theme/css";
 import { DEFAULT_THEME, LIBRARY_PREFS_KEY, UI_THEMES_KEY, libraryThemes, previewCss, readUiThemes, type LibraryTheme, type StoredUiTheme } from "@/lib/ui-theme/library";
 import { loadThemes } from "@/lib/theme-studio/storage";
 import type { Framework } from "@/lib/ui-theme/tailwind-native";
+import { loadFontFiles, type StoredFont } from "@/lib/ui-theme/font-files";
+import { customFamily } from "@/lib/ui-theme/settings";
+import type { PreviewFont } from "./BootstrapFrame";
 
 export type Lang = "blade" | "html";
 export type Mode = "light" | "dark";
@@ -87,7 +90,25 @@ export function useLibrary() {
 
   const theme = themes.find((t) => t.id === prefs.theme) ?? DEFAULT_THEME;
   const css = useMemo(() => previewCss(theme.settings), [theme]);
-  return { themes, theme, css, mode: prefs.mode, lang: prefs.lang, fw: prefs.fw, setFw: (fw: Framework) => update({ fw }), setTheme: (id: string) => update({ theme: id }), setMode: (mode: Mode) => update({ mode }), setLang: (lang: Lang) => update({ lang }), openFile };
+
+  // A theme made in Theme Builder with an uploaded font: its files are kept in this browser.
+  const [fontFiles, setFontFiles] = useState<StoredFont | null>(null);
+  const fontThemeId = theme.settings.font === "custom" && theme.id.startsWith("ui-") ? theme.id.slice(3) : null;
+  useEffect(() => {
+    setFontFiles(null);
+    if (!fontThemeId) return;
+    let live = true;
+    loadFontFiles(fontThemeId).then((f) => live && setFontFiles(f));
+    return () => {
+      live = false;
+    };
+  }, [fontThemeId]);
+  const font = useMemo<PreviewFont | null>(() => {
+    const cf = theme.settings.customFont;
+    if (!fontFiles || !cf) return null;
+    return { family: customFamily(cf), faces: fontFiles.faces.map((f) => ({ weight: cf.faces.find((x) => x.file === f.file)?.variable ? "100 900" : (cf.faces.find((x) => x.file === f.file)?.weight ?? f.weight), style: f.style, data: f.data })) };
+  }, [fontFiles, theme.settings.customFont]);
+  return { themes, theme, css, font, mode: prefs.mode, lang: prefs.lang, fw: prefs.fw, setFw: (fw: Framework) => update({ fw }), setTheme: (id: string) => update({ theme: id }), setMode: (mode: Mode) => update({ mode }), setLang: (lang: Lang) => update({ lang }), openFile };
 }
 
 export type Library = ReturnType<typeof useLibrary>;

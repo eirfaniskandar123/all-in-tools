@@ -130,3 +130,80 @@ test("on a phone: settings and preview take turns, with no sideways scroll", asy
   await expect(page.getByRole("region", { name: "Live preview" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+test("your own font: upload, preview, kept after a reload, and the ZIP with the files", async ({ page }) => {
+  const errors = watchErrors(page);
+  const woff2 = readFileSync(join(__dirname, "..", "public", "vendor", "fonts", "inter.woff2"));
+  await page.goto("/theme-builder");
+  await step(page, "Text");
+  await page.getByLabel("Upload your font files").setInputFiles([
+    { name: "Satoshi-Bold.woff2", mimeType: "font/woff2", buffer: woff2 },
+    { name: "Satoshi-Regular.woff2", mimeType: "font/woff2", buffer: woff2 },
+    { name: "notes.woff2", mimeType: "font/woff2", buffer: Buffer.from("not a font at all") },
+  ]);
+  await expect(page.getByLabel("Font name")).toHaveValue("Satoshi");
+  await expect(page.getByText("Not added: notes.woff2: not a woff2 font file.")).toBeVisible();
+  await expect(page.getByLabel("Weight of Satoshi-Bold.woff2")).toHaveValue("700");
+  await expect(page.getByLabel("Font", { exact: true })).toHaveValue("custom");
+
+  // The preview uses it, under its own ui- name.
+  const frameFont = () =>
+    preview(page)
+      .locator(".ui-btn")
+      .first()
+      .evaluate((el) => ({ family: getComputedStyle(el).fontFamily, loaded: el.ownerDocument.fonts.check('600 16px "ui-Satoshi"') }));
+  await expect.poll(frameFont).toEqual({ family: "ui-Satoshi, ui-sans-serif, system-ui, sans-serif", loaded: true });
+
+  // Kept in this browser: still there after a reload.
+  await page.waitForTimeout(500);
+  await page.reload();
+  await step(page, "Text");
+  await expect(page.getByLabel("Font name")).toHaveValue("Satoshi");
+  await expect.poll(frameFont).toEqual({ family: "ui-Satoshi, ui-sans-serif, system-ui, sans-serif", loaded: true });
+
+  await step(page, "Get file");
+  await expect(page.getByText("2. Save your font files in a fonts folder next to ui.css, in public/css/fonts.")).toBeVisible();
+  const [zip] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download ui.css with the fonts (ZIP)" }).click()]);
+  const JSZip = (await import("jszip")).default;
+  const z = await JSZip.loadAsync(readFileSync((await zip.path())!));
+  expect(Object.keys(z.files).sort()).toEqual(["fonts/", "fonts/Satoshi-Bold.woff2", "fonts/Satoshi-Regular.woff2", "ui.css"]);
+  const css = await z.file("ui.css")!.async("string");
+  expect(css).toContain('font-family: "ui-Satoshi";');
+  expect(css).toContain('src: url("fonts/Satoshi-Bold.woff2") format("woff2");');
+  expect((await z.file("fonts/Satoshi-Bold.woff2")!.async("uint8array")).byteLength).toBe(woff2.byteLength);
+
+  // Removing it goes back to the page's font.
+  await step(page, "Text");
+  await page.getByRole("button", { name: "Remove the uploaded font" }).click();
+  await expect(page.getByLabel("Font", { exact: true })).toHaveValue("inherit");
+  expect(errors).toEqual([]);
+});
+
+test("a ui.css with an uploaded font, opened where its files aren't, says so", async ({ page }) => {
+  const css = (await (await page.request.get("/ui.css")).text()).replace('"font":"inherit","customFont":null', '"font":"custom","customFont":{"family":"Satoshi","faces":[{"file":"Satoshi-Regular.woff2","weight":400,"style":"normal","variable":false}]}');
+  expect(css).toContain('"font":"custom"');
+  await page.goto("/theme-builder");
+  await page.getByRole("button", { name: /^Open my ui\.css/ }).click();
+  await page.getByLabel("Open a ui.css or purpletab-theme.json").setInputFiles({ name: "ui.css", mimeType: "text/css", buffer: Buffer.from(css) });
+  await step(page, "Text");
+  await expect(page.getByText(/This theme uses Satoshi, but its files aren.t in this browser/)).toBeVisible();
+  await page.getByLabel("Upload your font files").setInputFiles({ name: "Satoshi-Regular.woff2", mimeType: "font/woff2", buffer: readFileSync(join(__dirname, "..", "public", "vendor", "fonts", "inter.woff2")) });
+  await expect(page.getByLabel("Font name")).toHaveValue("Satoshi");
+});
+
+test("the component library shows a theme's uploaded font", async ({ page }) => {
+  await page.goto("/theme-builder");
+  await page.getByLabel("Theme name").fill("Font test");
+  await step(page, "Text");
+  await page.getByLabel("Upload your font files").setInputFiles({ name: "Satoshi-Regular.woff2", mimeType: "font/woff2", buffer: readFileSync(join(__dirname, "..", "public", "vendor", "fonts", "inter.woff2")) });
+  await expect(page.getByLabel("Font name")).toHaveValue("Satoshi");
+  await page.waitForTimeout(500); // saved a moment after the last change
+  await step(page, "Get file");
+  await page.getByRole("link", { name: "Open the component library in this theme" }).click();
+  await page.goto("/components/button");
+  const article = page.getByRole("article", { name: "Button: Colours", exact: true });
+  await article.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => article.frameLocator("iframe").locator(".ui-btn").first().evaluate((el) => el.ownerDocument.fonts.check('600 16px "ui-Satoshi"') && getComputedStyle(el).fontFamily.startsWith("ui-Satoshi")), { timeout: 20_000 })
+    .toBe(true);
+});

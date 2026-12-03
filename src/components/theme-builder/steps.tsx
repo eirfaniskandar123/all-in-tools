@@ -11,9 +11,10 @@ import { MAX_FILE_BYTES, colorLabel, darkerShade, readStartFile, readability, to
 import { fontImport, readFlavour, uiCss, type Flavour } from "@/lib/ui-theme/css";
 import { DEFAULT_THEME, LIBRARY_PREFS_KEY, STARTER_THEMES } from "@/lib/ui-theme/library";
 import { buildScale, contrast } from "@/lib/ui-theme/scale";
-import { BREAKPOINTS, BREAKPOINT_NAMES, LOOKS, SHADES, UI_COLORS, UI_FONTS, withLook, type Breakpoints, type LookId, type UiColor, type UiFontId } from "@/lib/ui-theme/settings";
+import { BREAKPOINTS, BREAKPOINT_NAMES, LOOKS, SHADES, UI_COLORS, UI_FONTS, fontLabel, fontStack, withLook, type Breakpoints, type LookId, type UiColor, type UiFontId } from "@/lib/ui-theme/settings";
 import { cn } from "@/lib/utils";
 import { Group, Hint, Seg, StepHead, Sub, selectCls } from "./controls";
+import { FontUpload, usePageFont } from "./FontUpload";
 import type { Builder } from "./useBuilder";
 
 export type StartChoice = "bootstrap" | "template" | "tailwind" | "own" | "none" | "open";
@@ -255,7 +256,8 @@ export function ColoursStep({ b }: { b: Builder }) {
 
 export function TextStep({ b }: { b: Builder }) {
   const s = b.settings;
-  const stack = UI_FONTS[s.font].stack ?? "var(--font-sans, ui-sans-serif, system-ui, sans-serif)";
+  const stack = fontStack(s) ?? "var(--font-sans, ui-sans-serif, system-ui, sans-serif)";
+  usePageFont(s.font === "custom" ? b.fontFiles : null);
   const sizes: [string, number, string][] = [
     ["xs", 0.8, "Helper text"],
     ["sm", 0.875, "Labels and badges"],
@@ -268,18 +270,23 @@ export function TextStep({ b }: { b: Builder }) {
       <StepHead title="Text" text="One font for the whole interface. Sizes grow from your base size." />
       <Group title="Font">
         <select className={selectCls} value={s.font} onChange={(e) => b.update({ font: e.target.value as UiFontId })} aria-label="Font">
-          {(Object.keys(UI_FONTS) as UiFontId[]).map((id) => (
-            <option key={id} value={id}>
-              {UI_FONTS[id].label}
-            </option>
-          ))}
+          {(Object.keys(UI_FONTS) as UiFontId[])
+            .filter((id) => id !== "custom" || s.customFont)
+            .map((id) => (
+              <option key={id} value={id}>
+                {id === "custom" && s.customFont ? `${s.customFont.family} (your font)` : UI_FONTS[id].label}
+              </option>
+            ))}
         </select>
+        <FontUpload b={b} />
         <Hint>
           {s.font === "inherit"
             ? "Components use whatever font your page already has, and nothing is downloaded."
-            : UI_FONTS[s.font].google
-              ? "The file loads the font from Google Fonts with one @import at the top."
-              : "Uses the device's own font, so nothing is downloaded."}
+            : s.font === "custom"
+              ? "Your font's files stay on your computer. ui.css loads them from a fonts folder next to it; the last step shows where they go."
+              : UI_FONTS[s.font].google
+                ? "The file loads the font from Google Fonts with one @import at the top."
+                : "Uses the device's own font, so nothing is downloaded."}
         </Hint>
       </Group>
       <Group title="Sizes">
@@ -461,6 +468,43 @@ export function StatesStep({ b }: { b: Builder }) {
 
 const LINK = `<link rel="stylesheet" href="{{ asset('css/ui.css') }}">`;
 
+/** Where the font files go, and ui.css with them as one ZIP. */
+function FontFilesStep({ b, css, tw }: { b: Builder; css: string; tw: boolean }) {
+  const cf = b.settings.customFont!;
+  const files = b.fontFiles;
+  const dir = tw ? "resources/css/fonts" : "public/css/fonts";
+  const [busy, setBusy] = useState(false);
+  const zip = async () => {
+    if (!files) return;
+    setBusy(true);
+    try {
+      const { default: JSZip } = await import("jszip");
+      const z = new JSZip();
+      z.file("ui.css", css);
+      for (const f of files.faces) z.file(`fonts/${f.file}`, f.data);
+      downloadBlob(await z.generateAsync({ type: "blob" }), "ui-css-with-fonts.zip");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <li className="flex flex-col gap-2">
+      <span className="text-sm font-medium">2. Save your font files in a fonts folder next to ui.css, in {dir}.</span>
+      <CodeBox title={`${dir}/`} code={cf.faces.map((f) => f.file).join("\n")} copyLabel="Copy the font file names" />
+      {files ? (
+        <button type="button" onClick={zip} disabled={busy} className="inline-flex h-9 items-center gap-2 self-start rounded-lg border border-border bg-surface px-3.5 text-sm font-medium hover:border-primary/60 disabled:opacity-60">
+          <Download className="size-4" aria-hidden="true" /> {busy ? "Making the ZIP…" : "Download ui.css with the fonts (ZIP)"}
+        </button>
+      ) : (
+        <Hint>The font files aren&apos;t in this browser, so they can&apos;t go in a ZIP. Use the copies you have, or add them again in the Text step.</Hint>
+      )}
+      <Hint>
+        ui.css finds them at <code>fonts/…</code>, next to itself{tw ? "; Vite copies them into your build" : ""}. Keep the file names as they are.
+      </Hint>
+    </li>
+  );
+}
+
 /**
  * Bootstrap or Tailwind. Screen sizes follow the framework unless they are custom, so the Tailwind
  * file never moves a project's own sm: md: lg: widths by accident.
@@ -474,6 +518,8 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
   const s = b.settings;
   const tw = format === "tailwind";
   const css = useMemo(() => uiCss(s, format), [s, format]);
+  // With an uploaded font, saving its files is one more step.
+  const n = (k: number) => (s.font === "custom" && s.customFont ? k + 1 : k);
   const font = fontImport(s);
   const twImport = `${font ? `@import url("${font}");\n` : ""}@import "tailwindcss";\n@import "./ui.css";`;
   const [unfold, setUnfold] = useState(false);
@@ -491,7 +537,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
       </span>,
       1,
     ],
-    ["Text", `${UI_FONTS[s.font].label}, ${s.base}px`, 2],
+    ["Text", `${fontLabel(s)}, ${s.base}px`, 2],
     ["Shape", `${LOOKS[s.look].label}, ${s.radius}px corners`, 3],
     ["Screens", `md ${s.breakpoints.md}px, lg ${s.breakpoints.lg}px`, 3],
     ["States", `${s.hover} hover, ${s.ring.width}px ring, ${s.motion === "off" ? "no" : s.motion} motion`, 4],
@@ -537,9 +583,10 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
               <CopyButton text={css} label="Copy the whole ui.css" className="h-9 px-3" />
             </div>
           </li>
+          {s.font === "custom" && s.customFont && <FontFilesStep b={b} css={css} tw={tw} />}
           {tw ? (
             <li className="flex flex-col gap-2">
-              <span className="text-sm font-medium">2. Import it after Tailwind, in resources/css/app.css.</span>
+              <span className="text-sm font-medium">{n(2)}. Import it after Tailwind, in resources/css/app.css.</span>
               <CodeBox title="resources/css/app.css" code={twImport} copyLabel="Copy the app.css lines" />
               <Hint>
                 Then use <code>bg-ui-primary</code>, <code>text-ui-muted</code>, <code>rounded-ui</code>, <code>h-ui-md</code> and the rest in your markup. Components turn dark inside <code>class=&quot;dark&quot;</code>. To make Tailwind&apos;s own <code>dark:</code> follow the same class, add{" "}
@@ -548,7 +595,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
             </li>
           ) : (
             <li className="flex flex-col gap-2">
-              <span className="text-sm font-medium">2. Add one line after Bootstrap, in your layout.</span>
+              <span className="text-sm font-medium">{n(2)}. Add one line after Bootstrap, in your layout.</span>
               <div className="flex items-center gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1.5">
                 <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[12.5px] text-zinc-300">{LINK}</code>
                 <CopyButton text={LINK} label="Copy the ui.css line" />
@@ -556,7 +603,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
             </li>
           )}
           <li className="flex flex-col gap-2">
-            <span className="text-sm font-medium">3. Copy components. The library shows every one in this theme.</span>
+            <span className="text-sm font-medium">{n(3)}. Copy components. The library shows every one in this theme.</span>
             <Link
               href="/components"
               onClick={() => {
