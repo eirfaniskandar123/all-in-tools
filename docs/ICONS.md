@@ -25,14 +25,14 @@ An icon on a background shape (none, circle, rounded, squircle, square) in a sol
 
 ## Data
 
-`public/icons/lucide-<version>.json` (about 155 KB gzipped, loaded only on this page, cached for a year because the name has the version) holds `[name, shapes, tags, categories, older names]` for each icon. `scripts/gen-icon-library.mjs` builds it from Lucide's source at the same version as `lucide-react`:
+`public/lucide/lucide-<version>.json` (about 155 KB gzipped, loaded only on this page, cached for a year because the name has the version) holds `[name, shapes, tags, categories, older names]` for each icon. `scripts/gen-icon-library.mjs` builds it from Lucide's source at the same version as `lucide-react`:
 
 ```sh
 curl -L https://codeload.github.com/lucide-icons/lucide/tar.gz/refs/tags/1.82.0 | tar -xz
 node scripts/gen-icon-library.mjs lucide-1.82.0
 ```
 
-It resolves Lucide's `$extends:` categories and tags, refuses anything but plain shapes with plain attributes, copies Lucide's licence to `public/icons/LICENSE-lucide.txt`, and writes `src/lib/icons/meta.ts` (version, count, categories).
+It resolves Lucide's `$extends:` categories and tags, refuses anything but plain shapes with plain attributes, copies Lucide's licence to `public/lucide/LICENSE.txt`, and writes `src/lib/icons/meta.ts` (version, count, categories).
 
 The component library's own examples still use the small `src/lib/ui-theme/icon-data.ts` (`scripts/gen-ui-icons.mjs`), so its pages don't load the whole set.
 

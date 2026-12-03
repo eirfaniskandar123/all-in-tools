@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ICON_DATA } from "@/lib/ui-theme/icon-data";
@@ -23,6 +23,12 @@ describe("icon data", () => {
       expect(i.inner.replace(/<(path|circle|rect|line|polyline|polygon|ellipse)( [a-z][a-z0-9-]*="[^"<>]*")+ \/>/g, ""), i.name).toBe("");
       expect(i.categories.length, i.name).toBeGreaterThan(0);
     }
+  });
+
+  it("lives in its own folder, apart from the site's app icons", () => {
+    expect(ICON_LIBRARY.file).toMatch(/^\/lucide\/lucide-\d+\.\d+\.\d+\.json$/);
+    for (const f of ["icon-192.png", "icon-512.png", "maskable-512.png"]) expect(existsSync(join(process.cwd(), "public", "icons", f)), f).toBe(true);
+    expect(existsSync(join(process.cwd(), "public", "lucide", "LICENSE.txt"))).toBe(true);
   });
 
   it("uses the same Lucide version as lucide-react", () => {

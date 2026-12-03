@@ -1,6 +1,6 @@
 /**
  * The Icons page: Lucide's icons, search, and the code to copy (HTML with ui.css, Blade, Tailwind,
- * an SVG file). The data comes from public/icons/lucide-<version>.json (scripts/gen-icon-library.mjs).
+ * an SVG file). The data comes from public/lucide/lucide-<version>.json (scripts/gen-icon-library.mjs).
  */
 import { tw } from "@/lib/ui-theme/tailwind";
 

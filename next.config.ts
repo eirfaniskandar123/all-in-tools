@@ -61,7 +61,7 @@ const nextConfig: NextConfig = {
       // The service worker must be re-checked on every visit so updates arrive straight away.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
       // The icon data's file name has the Lucide version in it, so it never changes.
-      { source: "/icons/:file(lucide-.*\\.json)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/lucide/:file(lucide-.*\\.json)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
 };
