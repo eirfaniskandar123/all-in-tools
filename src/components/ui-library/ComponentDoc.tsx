@@ -178,7 +178,7 @@ export function ComponentDoc({ id }: { id: string }) {
         <p className="mt-3">
           <code className="rounded-md bg-muted px-2 py-1 font-mono text-sm">&lt;{c.tag}&gt;</code>
         </p>
-        <SetupNote html={lib.lang === "html"} fw={lib.fw} script={c.script || filesFor(c).some((x) => x.script)} />
+        <SetupNote html={lib.lang === "html"} fw={lib.fw} script={c.script} />
         <div className="mt-6" />
         <ThemeBar lib={lib} />
         <UpdateBanner lib={lib} />

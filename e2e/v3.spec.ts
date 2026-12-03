@@ -77,6 +77,22 @@ test("a line chart from a table: drawn, hover, keyboard, Show as table, and it r
   expect(errors).toEqual([]);
 });
 
+test("ui.js takes over from an older script pasted in the page, and copes with an unknown page language", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/ui.css");
+  // A version 2 select-menu Blade file pasted its script inline; the layout now also loads ui.js (deferred, so it runs after).
+  await page.setContent(
+    `<!doctype html><html lang="en_US"><head><link rel="stylesheet" href="/ui.css"><script src="/ui.js" defer></script></head><body>${ex(LINE_CHART, "one")}<script>window.uiEnhance = function () {};</script></body></html>`,
+    { waitUntil: "load" },
+  );
+  await expect(page.locator(".ui-chart-plot svg")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { uiEnhance: { version: number } }).uiEnhance.version)).toBe(3);
+  // Loaded twice: still one chart.
+  await page.addScriptTag({ url: "/ui.js" });
+  await expect(page.locator(".ui-chart-plot svg")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
 test("column and bar charts: stacked columns with a total, ranked bars with values at their ends", async ({ page }) => {
   const errors = watchErrors(page);
   await realPage(page, ex(COLUMN_CHART, "stacked") + ex(BAR_CHART, "ranked") + ex(COLUMN_CHART, "negative"));

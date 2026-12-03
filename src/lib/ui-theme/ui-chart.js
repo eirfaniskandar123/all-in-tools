@@ -7,8 +7,16 @@ export function uiCharts(root) {
   const win = doc.defaultView || window;
   const NS = "http://www.w3.org/2000/svg";
   const lang = doc.documentElement.lang || undefined;
-  const nf = new win.Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
-  const short = new win.Intl.NumberFormat(lang, { notation: "compact", maximumFractionDigits: 1 });
+  // A page language the browser doesn't know (lang="en_US") falls back to the browser's own.
+  const format = (options) => {
+    try {
+      return new win.Intl.NumberFormat(lang, options);
+    } catch {
+      return new win.Intl.NumberFormat(undefined, options);
+    }
+  };
+  const nf = format({ maximumFractionDigits: 2 });
+  const short = format({ notation: "compact", maximumFractionDigits: 1 });
   const round = (n) => Math.round(n * 10) / 10;
   const ctx = doc.createElement("canvas").getContext ? doc.createElement("canvas").getContext("2d") : null;
 
