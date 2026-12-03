@@ -71,7 +71,7 @@ export function SnippetsCard({ snippets }: { snippets: Snippets }) {
             <span className="font-semibold text-foreground">Where: </span>
             {tab.where}
           </p>
-          <pre className="max-h-64 overflow-auto border-t border-border bg-surface p-4 text-[13px] leading-relaxed text-foreground">
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] border-t border-border bg-surface p-4 text-[13px] leading-relaxed text-foreground">
             <code>{tab.code}</code>
           </pre>
         </>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Download, FileCode, FileUp, FolderOpen, LayoutTemplate, MonitorSmartphone, Plus, Sparkles, Trash2, Wind } from "lucide-react";
+import { ChevronRight, Download, FileCode, FileUp, FolderOpen, LayoutTemplate, MonitorSmartphone, Plus, Sparkles, Star, Trash2, Wind } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ColourField, type Swatch } from "@/components/ui/colour-picker";
@@ -11,7 +11,7 @@ import { EXPORTERS, getExporter } from "@/lib/theme-studio/exporters";
 import { buildTheme } from "@/lib/theme-studio/palette";
 import { MAX_FILE_BYTES, colorLabel, darkerShade, readStartFile, readability, toThemeInput } from "@/lib/ui-theme/builder";
 import { fontImport, readFlavour, uiCss, type Flavour } from "@/lib/ui-theme/css";
-import { DEFAULT_THEME, LIBRARY_PREFS_KEY, STARTER_THEMES } from "@/lib/ui-theme/library";
+import { DEFAULT_THEME, LIBRARY_PREFS_KEY, STARTER_THEMES, showInLibrary } from "@/lib/ui-theme/library";
 import { buildScale, contrast } from "@/lib/ui-theme/scale";
 import {
   BREAKPOINTS,
@@ -33,6 +33,7 @@ import {
   type LookId,
   type UiFontId,
 } from "@/lib/ui-theme/settings";
+import { freeName, hueName, isHueName } from "@/lib/ui-theme/from-palette";
 import { cn } from "@/lib/utils";
 import { Group, Hint, Seg, StepHead, Sub } from "./controls";
 import { FontUpload, usePageFont } from "./FontUpload";
@@ -206,6 +207,22 @@ function ExtraColours({ b }: { b: Builder }) {
               />
               <span className="hidden text-[11px] text-muted-foreground sm:inline">yours</span>
               <ColourField value={c.hex} onChange={(hex) => setList(list.map((x, j) => (j === i ? { ...x, hex } : x)))} label={`${c.name} colour`} swatches={themeSwatches(s)} />
+              <button
+                type="button"
+                onClick={() => {
+                  // Swap with the main colour. A name made from the colour's hue follows the new colour.
+                  const old = s.colors.primary;
+                  const others = list.filter((_, j) => j !== i).map((x) => x.name);
+                  const name = isHueName(c.name, c.hex) ? freeName(hueName(old), others) : c.name;
+                  setDrafts({});
+                  b.update({ colors: { ...s.colors, primary: c.hex }, extraColors: list.map((x, j) => (j === i ? { name, hex: old } : x)) });
+                }}
+                aria-label={`Make ${c.name} the main colour`}
+                title="Make this the main colour"
+                className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <Star className="size-4" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -713,7 +730,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
             <li className="flex flex-col gap-2">
               <span className="text-sm font-medium">{n(2)}. Add one line after Bootstrap, in your layout.</span>
               <div className="flex items-center gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1.5">
-                <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[12.5px] text-zinc-300">{LINK}</code>
+                <code className="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[12.5px] text-zinc-300">{LINK}</code>
                 <CopyButton text={LINK} label="Copy the ui.css line" />
               </div>
             </li>
@@ -723,11 +740,12 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
             <Link
               href="/components"
               onClick={() => {
+                showInLibrary(b.settings, b.id);
                 try {
                   const prefs = JSON.parse(localStorage.getItem(LIBRARY_PREFS_KEY) ?? "{}");
-                  localStorage.setItem(LIBRARY_PREFS_KEY, JSON.stringify({ ...prefs, theme: `ui-${b.id}`, fw: format }));
+                  localStorage.setItem(LIBRARY_PREFS_KEY, JSON.stringify({ ...prefs, fw: format }));
                 } catch {
-                  /* storage blocked: the library opens in its default look */
+                  /* storage blocked: the library shows Bootstrap code */
                 }
               }}
               className="inline-flex h-9 w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-sm font-medium hover:border-primary/60"

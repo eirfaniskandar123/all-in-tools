@@ -9,6 +9,7 @@ import { fileToCanvas } from "@/lib/image/decode";
 import { exportPalette, extractPalette, hslString, rgbString, type PaletteFormat, type Swatch } from "@/lib/image/palette";
 import { stagger } from "@/lib/motion";
 import { setThemeSeed } from "@/lib/store/handoff";
+import { mainIndex } from "@/lib/ui-theme/from-palette";
 import { getTool } from "@/tools/registry";
 import { FileBar, ImageIntake, useSingleImage } from "./SingleImage";
 
@@ -35,7 +36,7 @@ function useCopy() {
   return { copied, copy };
 }
 
-function SwatchCard({ s, index, onTheme }: { s: Swatch; index: number; onTheme: (hex: string) => void }) {
+function SwatchCard({ s, index, main }: { s: Swatch; index: number; main: boolean }) {
   const { copied, copy } = useCopy();
   const rows: [string, string][] = [
     ["HEX", s.hex.toUpperCase()],
@@ -45,7 +46,10 @@ function SwatchCard({ s, index, onTheme }: { s: Swatch; index: number; onTheme: 
   return (
     <li style={stagger(index)} className="motion-pop flex flex-col overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex h-24 items-end justify-between p-3 text-xs font-semibold" style={{ background: s.hex, color: inkFor(s.rgb) }}>
-        <span>{Math.max(1, Math.round(s.share * 100))}%</span>
+        <span className="flex items-center gap-1.5">
+          {Math.max(1, Math.round(s.share * 100))}%
+          {main && <span className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ background: inkFor(s.rgb), color: s.hex }}>Main</span>}
+        </span>
         <span className="font-mono">{s.hex.toUpperCase()}</span>
       </div>
       <ul className="flex flex-col gap-0.5 p-2">
@@ -64,13 +68,6 @@ function SwatchCard({ s, index, onTheme }: { s: Swatch; index: number; onTheme: 
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        onClick={() => onTheme(s.hex)}
-        className="mt-auto flex items-center justify-center gap-1.5 border-t border-border px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-accent"
-      >
-        <SwatchBook aria-hidden="true" className="size-3.5" /> Use in Theme Builder
-      </button>
     </li>
   );
 }
@@ -104,8 +101,9 @@ export function PaletteTool() {
   const swatches = useMemo(() => (pixels ? extractPalette(pixels.data, Number(count)) : []), [pixels, count]);
   const code = useMemo(() => exportPalette(swatches, format), [swatches, format]);
 
-  const toTheme = (hex: string) => {
-    setThemeSeed(hex);
+  const main = useMemo(() => (swatches.length ? mainIndex(swatches) : -1), [swatches]);
+  const toTheme = () => {
+    setThemeSeed(swatches.map((s) => ({ hex: s.hex, share: s.share })));
     router.push("/theme-builder");
   };
 
@@ -135,6 +133,14 @@ export function PaletteTool() {
                   <span key={s.hex} style={{ background: s.hex, flexGrow: Math.max(0.02, s.share) }} title={`${s.hex.toUpperCase()} · ${Math.round(s.share * 100)}%`} />
                 ))}
               </div>
+              <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+                <Button onClick={toTheme} className="w-full">
+                  <SwatchBook aria-hidden="true" /> Open all in Theme Builder
+                </Button>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  The colour marked <span className="font-medium text-foreground">Main</span> becomes your theme&apos;s main colour; the other {swatches.length - 1} become your own colours. In Theme Builder you can remove, rename or change any of them.
+                </p>
+              </div>
             </div>
             <div className="flex min-w-0 flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -151,7 +157,7 @@ export function PaletteTool() {
               </div>
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3">
                 {swatches.map((s, i) => (
-                  <SwatchCard key={`${s.hex}-${i}`} s={s} index={i} onTheme={toTheme} />
+                  <SwatchCard key={`${s.hex}-${i}`} s={s} index={i} main={i === main} />
                 ))}
               </ul>
             </div>
@@ -177,7 +183,7 @@ export function PaletteTool() {
               ]}
               onChange={setFormat}
             />
-            <pre key={format} className="motion-enter max-h-80 overflow-auto rounded-lg bg-surface p-4 font-mono text-xs leading-relaxed text-muted-foreground">
+            <pre key={format} className="motion-enter max-h-80 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-surface p-4 font-mono text-xs leading-relaxed text-muted-foreground">
               {code}
             </pre>
           </section>

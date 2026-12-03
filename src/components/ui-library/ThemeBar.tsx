@@ -1,9 +1,10 @@
 "use client";
 
-import { Upload } from "lucide-react";
+import { Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { changedAgo } from "@/lib/time-ago";
+import { DEFAULT_THEME } from "@/lib/ui-theme/library";
+import type { UiSettings } from "@/lib/ui-theme/settings";
 import { cn } from "@/lib/utils";
 import type { Library } from "./useLibrary";
 
@@ -25,58 +26,53 @@ function Seg<T extends string>({ label, value, options, onChange }: { label: str
   );
 }
 
-/** The library's themes in a searchable dropdown; "Open my ui.css…" at the bottom when `openFile` is given. */
-export function ThemePicker({ lib, label, className, size = "sm", value, onPick, openFile }: { lib: Library; label: string; className?: string; size?: "sm" | "md"; value?: string; onPick?: (id: string) => void; openFile?: () => void }) {
-  const item = (t: Library["themes"][number]) => ({ value: t.id, label: t.label, dot: t.settings.colors.primary, tag: t.tag, meta: t.updatedAt ? changedAgo(t.updatedAt) : undefined });
-  const starters = lib.themes.filter((t) => t.group === "starter");
-  const yours = lib.themes.filter((t) => t.group === "yours");
-  return (
-    <SelectMenu
-      label={label}
-      size={size}
-      search="Find a theme"
-      emptyText="No theme with that name"
-      className={className}
-      value={value ?? lib.theme.id}
-      onChange={(id) => {
-        onPick?.(id);
-        if (!value) lib.setTheme(id);
-      }}
-      groups={[
-        { items: lib.themes.filter((t) => t.group === "default").map(item) },
-        ...(starters.length ? [{ label: "Starter themes", items: starters.map(item) }] : []),
-        ...(yours.length ? [{ label: "Your themes", items: yours.map(item) }] : []),
-      ]}
-      actions={openFile ? [{ label: "Open my ui.css…", icon: <Upload aria-hidden="true" />, onSelect: openFile }] : undefined}
-    />
-  );
-}
-
-/** "Show in [theme] · Light/Dark · Blade/HTML": every example on the page follows it. */
-export function ThemeBar({ lib, sticky = true }: { lib: Library; sticky?: boolean }) {
+/**
+ * Which look the examples show: the default look, or your ui.css. The file is kept for this tab
+ * only (themes are saved in Theme Builder). `onOpened` gets the file's settings after it opens.
+ */
+export function ThemeChoice({ lib, className, onOpened }: { lib: Library; className?: string; onOpened?: (s: UiSettings) => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState("");
+  const pickFile = () => {
+    setProblem("");
+    fileRef.current?.click();
+  };
   return (
-    <div
-      role="group"
-      aria-label="How the examples look and which code they show"
-      className={cn("z-30 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-background/90 px-1 py-2.5 backdrop-blur", sticky && "sticky top-0")}
-    >
-      <div className="flex min-w-0 items-center gap-2 text-sm">
-        <span className="shrink-0 text-muted-foreground" aria-hidden="true">
-          Show in
-        </span>
-        <ThemePicker
-          lib={lib}
+    <>
+      {lib.file ? (
+        <SelectMenu
           label="Theme for the examples"
-          className="w-60 max-w-full bg-card"
-          onPick={() => setProblem("")}
-          openFile={() => {
+          size="sm"
+          className={cn("w-56 max-w-full bg-card", className)}
+          value={lib.theme.id}
+          onChange={(id) => {
             setProblem("");
-            fileRef.current?.click();
+            lib.setTheme(id);
           }}
+          items={[
+            { value: "default", label: "Default look", dot: DEFAULT_THEME.settings.colors.primary },
+            { value: "file", label: lib.file.label, dot: lib.file.settings.colors.primary, meta: "Your ui.css · this tab" },
+          ]}
+          actions={[
+            { label: "Open another ui.css…", icon: <Upload aria-hidden="true" />, onSelect: pickFile },
+            { label: `Stop using ${lib.file.label}`, icon: <X aria-hidden="true" />, onSelect: lib.clearFile },
+          ]}
         />
-      </div>
+      ) : (
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-xs font-medium">
+            <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: DEFAULT_THEME.settings.colors.primary }} />
+            Default look
+          </span>
+          <button
+            type="button"
+            onClick={pickFile}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-dashed border-border px-2.5 text-xs font-medium text-muted-foreground transition hover:border-primary/60 hover:text-foreground"
+          >
+            <Upload className="size-3.5" aria-hidden="true" /> Use my ui.css…
+          </button>
+        </span>
+      )}
       <input
         ref={fileRef}
         type="file"
@@ -84,21 +80,42 @@ export function ThemeBar({ lib, sticky = true }: { lib: Library; sticky?: boolea
         hidden
         aria-label="Open a ui.css file"
         onChange={async (e) => {
-          const f = e.target.files?.[0];
+          const file = e.target.files?.[0];
           e.target.value = "";
-          if (f) setProblem((await lib.openFile(f)) ?? "");
+          if (!file) return;
+          const r = await lib.openFile(file);
+          if ("problem" in r) setProblem(r.problem);
+          else onOpened?.(r.settings);
         }}
       />
-      <Seg label="Light or dark examples" value={lib.mode} options={[["light", "Light"], ["dark", "Dark"]]} onChange={lib.setMode} />
-      <div className="ml-auto flex flex-wrap gap-2">
-        <Seg label="Framework" value={lib.fw} options={[["bootstrap", "Bootstrap"], ["tailwind", "Tailwind"]]} onChange={lib.setFw} />
-        <Seg label="Code to show" value={lib.lang} options={[["blade", "Blade"], ["html", "HTML"]]} onChange={lib.setLang} />
-      </div>
       {problem && (
         <p role="alert" className="w-full text-xs text-destructive">
           {problem}
         </p>
       )}
+    </>
+  );
+}
+
+/** "Show in [Default look | your ui.css] · Light/Dark · HTML/Blade": every example on the page follows it. */
+export function ThemeBar({ lib, sticky = true }: { lib: Library; sticky?: boolean }) {
+  return (
+    <div
+      role="group"
+      aria-label="How the examples look and which code they show"
+      className={cn("z-30 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-background/90 px-1 py-2.5 backdrop-blur", sticky && "sticky top-0")}
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+        <span className="shrink-0 text-muted-foreground" aria-hidden="true">
+          Show in
+        </span>
+        <ThemeChoice lib={lib} />
+      </div>
+      <Seg label="Light or dark examples" value={lib.mode} options={[["light", "Light"], ["dark", "Dark"]]} onChange={lib.setMode} />
+      <div className="ml-auto flex flex-wrap gap-2">
+        <Seg label="Framework" value={lib.fw} options={[["bootstrap", "Bootstrap"], ["tailwind", "Tailwind"]]} onChange={lib.setFw} />
+        <Seg label="Code to show" value={lib.lang} options={[["html", "HTML"], ["blade", "Blade"]]} onChange={lib.setLang} />
+      </div>
     </div>
   );
 }

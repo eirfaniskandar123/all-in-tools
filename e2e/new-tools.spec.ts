@@ -124,12 +124,21 @@ test("Color palette: finds the colours and opens a theme in Theme Builder", asyn
   await expect(page.getByRole("button", { name: "Copy HEX #FFFFFF" })).toBeVisible();
   await page.getByRole("button", { name: "JSON" }).click();
   await expect(page.locator("pre")).toContainText('"hex": "#7c3aed"');
+  // The purple box is the main colour, not the bigger white background.
   const card = page.locator("li").filter({ has: page.getByRole("button", { name: "Copy HEX #7C3AED" }) });
-  await card.getByRole("button", { name: "Use in Theme Builder" }).click();
+  await expect(card.getByText("Main", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Open all in Theme Builder" }).click();
   await expect(page).toHaveURL(/\/theme-builder$/);
   await expect(page.getByLabel("Theme name")).toHaveValue("From my palette");
-  await page.getByRole("button", { name: /Colours$/ }).first().click();
+  // It opens on the Colours step: the main colour as brand, the rest as your own colours.
   await expect(page.getByLabel("Brand colour code")).toHaveValue("#7c3aed");
+  await expect(page.getByLabel("Name of colour 1")).toHaveValue("paper");
+  await expect(page.getByLabel("paper colour code")).toHaveValue("#ffffff");
+  // Make it the main colour: the two swap, and the hue name follows the colour.
+  await page.getByRole("button", { name: "Make paper the main colour" }).click();
+  await expect(page.getByLabel("Brand colour code")).toHaveValue("#ffffff");
+  await expect(page.getByLabel("Name of colour 1")).toHaveValue("violet");
+  await expect(page.getByLabel("violet colour code")).toHaveValue("#7c3aed");
 });
 
 test("Social media sizes: make the common sizes as a ZIP", async ({ page }) => {

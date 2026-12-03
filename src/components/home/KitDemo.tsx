@@ -160,7 +160,7 @@ export function KitDemo() {
             />
             <CopyButton text={CODE[fw]} label={`Copy the ${fw === "blade" ? "Blade" : fw === "html" ? "HTML" : "Tailwind"} code`} />
           </div>
-          <pre className={cn("max-h-64 overflow-auto px-4 py-3 font-mono text-[12.5px] leading-relaxed text-zinc-300")}>
+          <pre className={cn("max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] px-4 py-3 font-mono text-[12.5px] leading-relaxed text-zinc-300")}>
             <code dangerouslySetInnerHTML={{ __html: highlight(CODE[fw]) }} />
           </pre>
         </div>

@@ -60,6 +60,10 @@ Values that read other variables (the focus ring in the text colour, offset shad
 
 `/components` shows 46 components, each as a Blade component (`<x-pt.*>`, saved in `resources/views/components/pt/`) and as plain HTML. They live in `src/lib/ui-theme/components/`. The old kit's `<x-ui.*>` files keep working next to them.
 
+- The code shows as HTML first (Blade is one click away); the choice is remembered (`purpletab:ui-library`, `v: 2` reset everyone to HTML once). Long lines wrap in every code box on the site; Copy copies the lines as they are.
+- Examples show in the default look, or in your `ui.css` for the current tab ("Use my ui.css…", or Theme Builder's hand-off). Themes are saved only in Theme Builder.
+- Preview frames that grow to fit their content ignore full-screen heights (`ui-shell`, `ui-auth`, `min-vh-100`, `vh-100`) and stop at 2400px, so a page layout example can't grow forever.
+
 - Every `ui-` class used in an example or a Blade file must exist in `ui.css` (unit test).
 - Components that need Bootstrap's JavaScript (menus, pop-ups, side panels, accordion, top bar) keep Bootstrap's structural classes and get a skin class: `.dropdown-menu.ui-menu`, `.modal.ui-modal`, `.offcanvas.ui-panel`, `.navbar.ui-navbar`. Only these rules may set `--bs-*` variables.
 - Icons in examples come from Lucide via `scripts/gen-ui-icons.mjs` (writes `src/lib/ui-theme/icon-data.ts`).

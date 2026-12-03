@@ -131,7 +131,7 @@ export function Playground({ lib }: { lib: Library }) {
             </DeviceFrame>
           </div>
           <div className="flex items-start gap-2 border-t border-border bg-surface p-3">
-            <pre className="min-w-0 flex-1 overflow-x-auto font-mono text-[12.5px] leading-relaxed text-zinc-300">
+            <pre className="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[12.5px] leading-relaxed text-zinc-300">
               <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
             </pre>
             <CopyButton text={code} label={`Copy the playground ${lib.lang === "blade" ? "Blade" : "HTML"}`} />
