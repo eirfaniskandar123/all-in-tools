@@ -7,6 +7,7 @@ import { Seg } from "@/components/theme-builder/controls";
 import { CopyButton, highlight } from "@/components/ui-library/Code";
 import { LazyFrame } from "@/components/ui-library/LazyFrame";
 import { svg } from "@/lib/ui-theme/components/icons";
+import { formatHtml } from "@/lib/ui-theme/format-html";
 import { previewCss } from "@/lib/ui-theme/library";
 import { DEFAULT_UI, LOOKS, withLook, type LookId } from "@/lib/ui-theme/settings";
 import { toTailwind } from "@/lib/ui-theme/tailwind";
@@ -62,8 +63,8 @@ const CODE: Record<Fw, string> = {
 <x-pt.badge color="success" dot>Paid</x-pt.badge>
 
 <x-pt.input name="email" type="email" label="Email" />`,
-  html: HTML,
-  tailwind: toTailwind(HTML.replace("<!-- Any page that loads ui.css -->", "<!-- Tailwind v4 with the Tailwind ui.css -->")),
+  html: formatHtml(HTML),
+  tailwind: formatHtml(toTailwind(HTML.replace("<!-- Any page that loads ui.css -->", "<!-- Tailwind v4 with the Tailwind ui.css -->"))),
 };
 
 /** "Make your theme once": pick a colour and a look, and real components follow. */
@@ -160,7 +161,7 @@ export function KitDemo() {
             />
             <CopyButton text={CODE[fw]} label={`Copy the ${fw === "blade" ? "Blade" : fw === "html" ? "HTML" : "Tailwind"} code`} />
           </div>
-          <pre className={cn("max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] px-4 py-3 font-mono text-[12.5px] leading-relaxed text-zinc-300")}>
+          <pre className={cn("max-h-64 overflow-auto whitespace-pre-wrap wrap-anywhere px-4 py-3 font-mono text-[12.5px] leading-relaxed text-zinc-300")}>
             <code dangerouslySetInnerHTML={{ __html: highlight(CODE[fw]) }} />
           </pre>
         </div>

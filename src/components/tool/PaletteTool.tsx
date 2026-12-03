@@ -183,7 +183,7 @@ export function PaletteTool() {
               ]}
               onChange={setFormat}
             />
-            <pre key={format} className="motion-enter max-h-80 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-surface p-4 font-mono text-xs leading-relaxed text-muted-foreground">
+            <pre key={format} className="motion-enter max-h-80 overflow-auto whitespace-pre-wrap wrap-anywhere rounded-lg bg-surface p-4 font-mono text-xs leading-relaxed text-muted-foreground">
               {code}
             </pre>
           </section>

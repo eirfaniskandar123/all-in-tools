@@ -61,6 +61,7 @@ Values that read other variables (the focus ring in the text colour, offset shad
 `/components` shows 46 components, each as a Blade component (`<x-pt.*>`, saved in `resources/views/components/pt/`) and as plain HTML. They live in `src/lib/ui-theme/components/`. The old kit's `<x-ui.*>` files keep working next to them.
 
 - The code shows as HTML first (Blade is one click away); the choice is remembered (`purpletab:ui-library`, `v: 2` reset everyone to HTML once). Long lines wrap in every code box on the site; Copy copies the lines as they are.
+- HTML code (examples, the Playground, Icons, the home demo) is laid out one element per line by `formatHtml` (`src/lib/ui-theme/format-html.ts`): a button's icon and text get their own lines. It only breaks where a break can't change the drawing: where there was a space already, between blocks, at the edges of a block, and inside flex or grid containers (`UI_FLEX` and `BOOTSTRAP_FLEX`, kept in step with the CSS by a test). Running text stays on one line. `e2e/format-html.spec.ts` draws every example before and after formatting, with Bootstrap and with compiled Tailwind, and checks that nothing moves. `exampleSource` is the code before formatting.
 - Examples show in the default look, or in your `ui.css` for the current tab ("Use my ui.css…", or Theme Builder's hand-off). Themes are saved only in Theme Builder.
 - Preview frames that grow to fit their content ignore full-screen heights (`ui-shell`, `ui-auth`, `min-vh-100`, `vh-100`) and stop at 2400px, so a page layout example can't grow forever.
 
