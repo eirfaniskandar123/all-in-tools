@@ -19,7 +19,7 @@
 
 ## Icon maker
 
-An icon on a background shape (none, circle, rounded, squircle, square) in a solid, soft or gradient colour, with presets (App icon, Feature, Badge, Plain), icon size and line, and colours from any Theme Builder or starter theme (brand colour and its 800 shade). It shows 16–64px on light and dark, so small sizes can be checked. Export SVG, PNG at 32–512px, or copy the SVG. **Open it in Icon Refactor** hands a 512px PNG to Icon Refactor (in memory, `setHandoff`) for favicons and app icons. Settings are remembered (`purpletab:icon-maker`).
+An icon on a background shape (none, circle, rounded, squircle, square) in a solid, soft or gradient colour, with presets (App icon, Feature, Badge, Plain), icon size and line, and colours from the default look or your ui.css (brand colour and its 800 shade; the ui.css is kept for this tab, like the component library's). It shows 16–64px on light and dark, so small sizes can be checked. Export SVG, PNG at 32–512px, or copy the SVG. **Open it in Icon Refactor** hands a 512px PNG to Icon Refactor (in memory, `setHandoff`) for favicons and app icons. Settings are remembered (`purpletab:icon-maker`).
 
 `makerSvg` (`src/lib/icons/maker.ts`) builds one SVG; PNG is that SVG drawn on a canvas. Colours must be `#rrggbb`, so nothing else reaches the markup.
 

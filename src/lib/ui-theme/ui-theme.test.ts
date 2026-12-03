@@ -321,10 +321,10 @@ describe("your own colours", () => {
         { name: "accent", hex: "#000000" },
         { name: "x;}body{", hex: "#111111" },
         { name: "teal", hex: "red" },
-        ...["c1", "c2", "c3", "c4", "c5", "c6", "c7"].map((name) => ({ name, hex: "#123456" })),
+        ...Array.from({ length: 12 }, (_, i) => ({ name: `c${i + 1}`, hex: "#123456" })),
       ],
     });
-    expect(s.extraColors.map((c) => c.name)).toEqual(["accent", "c1", "c2", "c3", "c4", "c5"]);
+    expect(s.extraColors.map((c) => c.name)).toEqual(["accent", ...Array.from({ length: 10 }, (_, i) => `c${i + 1}`)]);
     expect(colorNameProblem("primary-2")).toMatch(/already used/);
     expect(colorNameProblem("text")).toMatch(/already used/);
     expect(colorNameProblem("brand-50")).toMatch(/Don't end/);

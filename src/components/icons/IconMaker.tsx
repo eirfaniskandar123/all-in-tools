@@ -1,9 +1,9 @@
 "use client";
 
-import { AppWindow, Copy, Download, Search } from "lucide-react";
+import { AppWindow, Copy, Download, Search, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Seg } from "@/components/theme-builder/controls";
 import { ColourField, type Swatch } from "@/components/ui/colour-picker";
 import { SelectMenu } from "@/components/ui/select-menu";
@@ -61,6 +61,10 @@ export function IconMaker({
   const router = useRouter();
   const themeSwatches: Swatch[] = colorNames(lib.theme.settings).map((c) => ({ name: c, hex: colorHex(lib.theme.settings, c) }));
   const [dark, setDark] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [fileProblem, setFileProblem] = useState("");
+  /** The theme's main colour as the background, a dark shade of it as the gradient's second colour. */
+  const applyColours = (primary: string) => setM({ bg1: primary, bg2: buildScale(primary).shades[800] });
   const [find, setFind] = useState("");
   const [problem, setProblem] = useState("");
   const { copied, copy } = useCopy();
@@ -231,19 +235,41 @@ export function IconMaker({
             <SelectMenu
               label="Take colours from a theme"
               placeholder="Take colours from a theme…"
-              search="Find a theme"
-              emptyText="No theme with that name"
               size="sm"
               className="min-w-0 flex-1"
               value=""
               onChange={(id) => {
                 const t = lib.themes.find((x) => x.id === id);
                 if (!t) return;
-                const primary = t.settings.colors.primary;
-                setM({ bg1: primary, bg2: buildScale(primary).shades[800] });
+                if (t.id !== lib.theme.id) lib.setTheme(t.id);
+                applyColours(t.settings.colors.primary);
               }}
-              items={lib.themes.map((t) => ({ value: t.id, label: t.label, dot: t.settings.colors.primary, tag: t.tag }))}
+              items={lib.themes.map((t) => ({ value: t.id, label: t.label, dot: t.settings.colors.primary, meta: t.id === "file" ? "Your ui.css · this tab" : undefined }))}
+              actions={[{ label: lib.file ? "Open another ui.css…" : "Open my ui.css…", icon: <Upload aria-hidden="true" />, onSelect: () => fileRef.current?.click() }]}
             />
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".css,text/css"
+              hidden
+              aria-label="Open a ui.css file for the icon colours"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                const r = await lib.openFile(file);
+                if ("problem" in r) setFileProblem(r.problem);
+                else {
+                  setFileProblem("");
+                  applyColours(r.settings.colors.primary);
+                }
+              }}
+            />
+            {fileProblem && (
+              <p role="alert" className="w-full text-xs text-destructive">
+                {fileProblem}
+              </p>
+            )}
           </div>
         </div>
 

@@ -17,16 +17,16 @@ export function clearHandoff() {
   pending = { files: [], at: 0 };
 }
 
-/** A colour sent to Theme Studio ("Use in Theme Studio" in Color palette). In memory only, read once. */
-let themeSeed: { hex: string; at: number } | null = null;
+/** A palette sent to Theme Builder ("Open all in Theme Builder" in Color palette). In memory only, read once. */
+export type ThemeSeed = { hex: string; share: number }[];
+let themeSeed: { colours: ThemeSeed; at: number } | null = null;
 
-export function setThemeSeed(hex: string) {
-  themeSeed = { hex, at: Date.now() };
+export function setThemeSeed(colours: ThemeSeed) {
+  themeSeed = { colours, at: Date.now() };
 }
 
-export function takeThemeSeed(): string | null {
-  const s = themeSeed && Date.now() - themeSeed.at < 15000 ? themeSeed.hex : null;
-  return s;
+export function takeThemeSeed(): ThemeSeed | null {
+  return themeSeed && Date.now() - themeSeed.at < 15000 ? themeSeed.colours : null;
 }
 
 export function clearThemeSeed() {

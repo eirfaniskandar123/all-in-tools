@@ -48,7 +48,7 @@ function useWide() {
 
 function Code({ code }: { code: string }) {
   return (
-    <pre className="max-h-72 overflow-auto bg-surface px-3 py-2.5 font-mono text-[12px] leading-relaxed text-zinc-300">
+    <pre className="max-h-72 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] bg-surface px-3 py-2.5 font-mono text-[12px] leading-relaxed text-zinc-300">
       <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
     </pre>
   );

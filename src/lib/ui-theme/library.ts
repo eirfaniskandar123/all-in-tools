@@ -1,16 +1,48 @@
 /**
- * The themes the component library can show its examples in, and how they're stored.
- * Theme Builder (phase C) saves to the same key, so its themes appear here by themselves.
+ * Themes: the ones Theme Builder saves in this browser, its starters, and the one ui.css the
+ * component library and icon maker show in a tab (opened from a file or sent by Theme Builder).
  */
 import { radii, withKit, type StudioTheme } from "@/lib/theme-studio/kit/model";
-import { STARTERS as STUDIO_STARTERS, type SavedTheme } from "@/lib/theme-studio/storage";
+import type { SavedTheme } from "@/lib/theme-studio/storage";
 import { uiCss } from "./css";
 import { DEFAULT_UI, cleanSettings, withLook, type UiSettings } from "./settings";
 
-/** Themes made in Theme Builder or opened from a ui.css: [{ id, settings, updatedAt }]. */
+/** Themes made in Theme Builder: [{ id, settings, updatedAt }]. Only Theme Builder lists and saves them. */
 export const UI_THEMES_KEY = "purpletab:ui-themes";
-/** The library's own choices: { theme, mode, lang }. */
+/** The library's own choices: { mode, lang, fw, v }. */
 export const LIBRARY_PREFS_KEY = "purpletab:ui-library";
+/**
+ * The ui.css the library and the icon maker show, for this tab only (sessionStorage): a file the
+ * person opened, or the theme Theme Builder sent. Themes are only saved in Theme Builder.
+ */
+export const SHOWN_THEME_KEY = "purpletab:ui-shown-theme";
+
+export interface ShownTheme {
+  settings: UiSettings;
+  /** The Theme Builder theme it came from, so its uploaded font files can be found. */
+  themeId?: string;
+  /** false: the file is kept, but the default look is showing. */
+  on: boolean;
+}
+
+export function readShownTheme(raw: string | null): ShownTheme | null {
+  try {
+    const t = raw ? (JSON.parse(raw) as Partial<ShownTheme>) : null;
+    if (!t || typeof t !== "object" || !t.settings) return null;
+    return { settings: cleanSettings(t.settings), themeId: typeof t.themeId === "string" && /^[w-]{1,40}$/.test(t.themeId) ? t.themeId : undefined, on: t.on !== false };
+  } catch {
+    return null;
+  }
+}
+
+/** Show this theme in the component library and the icon maker, in this tab (Theme Builder's hand-off). */
+export function showInLibrary(settings: UiSettings, themeId?: string) {
+  try {
+    sessionStorage.setItem(SHOWN_THEME_KEY, JSON.stringify({ settings, themeId, on: true } satisfies ShownTheme));
+  } catch {
+    /* storage blocked: the library opens in its default look */
+  }
+}
 
 export interface StoredUiTheme {
   id: string;
@@ -19,20 +51,15 @@ export interface StoredUiTheme {
 }
 
 export interface LibraryTheme {
+  /** "default", "starter-…", or "file" (the ui.css shown in this tab). */
   id: string;
   label: string;
-  group: "default" | "starter" | "yours";
   settings: UiSettings;
-  /** When it was last saved (your themes), to tell same-named themes apart. */
-  updatedAt?: number;
-  /** "Theme Studio" for themes made in the old Theme Studio. */
-  tag?: string;
 }
 
 const starter = (id: string, name: string, s: Partial<UiSettings>, look: UiSettings["look"]): LibraryTheme => ({
   id,
   label: name,
-  group: "starter",
   settings: cleanSettings({ ...withLook(DEFAULT_UI, look), ...s, name }),
 });
 
@@ -44,7 +71,7 @@ export const STARTER_THEMES: LibraryTheme[] = [
   starter("starter-sunset", "Sunset · Bold", { colors: { ...DEFAULT_UI.colors, primary: "#ea580c" }, font: "inter", neutral: "warm" }, "bold"),
 ];
 
-export const DEFAULT_THEME: LibraryTheme = { id: "default", label: "Default look (no setup)", group: "default", settings: DEFAULT_UI };
+export const DEFAULT_THEME: LibraryTheme = { id: "default", label: "Default look", settings: DEFAULT_UI };
 
 const NEUTRAL: Record<string, UiSettings["neutral"]> = { zinc: "gray", gray: "gray", slate: "cool", stone: "warm" };
 const DENSITY: Record<string, UiSettings["density"]> = { compact: "compact", default: "comfy", comfortable: "roomy" };
@@ -73,19 +100,6 @@ export function fromStudioTheme(saved: SavedTheme): UiSettings {
     headWeight: k.weight,
     motion: k.motion,
   });
-}
-
-/** Everything the theme picker offers, given what's saved in this browser. */
-export function libraryThemes(uiThemes: StoredUiTheme[], studioThemes: SavedTheme[]): LibraryTheme[] {
-  // Theme Studio's untouched starters (never saved: updatedAt 0) aren't "yours". Saving a starter keeps its id.
-  const untouched = (t: SavedTheme) => STUDIO_STARTERS.some((s) => s.id === t.id) && !t.updatedAt;
-  const yours: LibraryTheme[] = [
-    ...uiThemes.map((t) => ({ id: `ui-${t.id}`, label: t.settings.name, group: "yours" as const, settings: cleanSettings(t.settings), updatedAt: t.updatedAt })),
-    ...studioThemes
-      .filter((t) => !untouched(t))
-      .map((t) => ({ id: `studio-${t.id}`, label: t.name, tag: "Theme Studio", group: "yours" as const, settings: fromStudioTheme(t), updatedAt: t.updatedAt })),
-  ];
-  return [DEFAULT_THEME, ...STARTER_THEMES, ...yours];
 }
 
 /** Read the stored ui themes, keeping only well-formed ones. */

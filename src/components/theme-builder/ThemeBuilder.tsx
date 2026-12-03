@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Check, Eye, Monitor, Moon, Plus, Smartphone, SlidersHorizontal, Sun, Tablet, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { BootstrapFrame } from "@/components/ui-library/BootstrapFrame";
 import { changedAgo } from "@/lib/time-ago";
@@ -51,6 +51,10 @@ export function ThemeBuilder() {
   const [device, setDevice] = useState<Device>("desktop");
   const [pane, setPane] = useState<"settings" | "preview">("settings");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // A theme made from Color palette opens on its colours, ready to trim and change.
+  useEffect(() => {
+    if (b.fromPalette) setStep(1);
+  }, [b.fromPalette]);
 
   // The file is rebuilt on every change; let typing and dragging stay smooth while it catches up.
   const deferred = useDeferredValue(s);

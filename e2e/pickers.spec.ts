@@ -7,18 +7,20 @@ const preview = (page: Page) => page.frameLocator('iframe[title="Theme preview"]
 
 test("the theme dropdown: search, keyboard, and Esc gives focus back", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto("/components/button");
-  const trigger = page.getByRole("combobox", { name: "Theme for the examples", exact: true });
-  await expect(trigger).toHaveText("Default look (no setup)");
+  await page.goto("/theme-builder");
+  await page.getByLabel("Theme name").fill("Ocean shop");
+  await page.waitForTimeout(500); // saved a moment after the last change
+  await pick(page, "Your themes", "New theme");
+  const trigger = page.getByRole("combobox", { name: "Your themes", exact: true });
   await trigger.focus();
   await page.keyboard.press("ArrowDown");
   const search = page.getByRole("combobox", { name: "Find a theme" });
   await expect(search).toBeFocused();
   await search.fill("ocean");
-  // One theme, plus "Open my ui.css…" at the bottom.
-  await expect(page.getByRole("listbox", { name: "Theme for the examples" }).getByRole("option")).toHaveText([/^Ocean · Classic/, "Open my ui.css…"]);
+  // One theme, plus "New theme" at the bottom.
+  await expect(page.getByRole("listbox", { name: "Your themes" }).getByRole("option")).toHaveText([/^Ocean shop/, "New theme"]);
   await page.keyboard.press("Enter");
-  await expect(trigger).toHaveText("Ocean · Classic");
+  await expect(page.getByLabel("Theme name")).toHaveValue("Ocean shop");
   await expect(trigger).toBeFocused();
 
   await trigger.click();
@@ -103,7 +105,7 @@ test("your own colours: add, name, colour, and they reach ui.css and the library
   await page.goto("/components/button");
   await expect(page.getByLabel("Theme for the examples")).toHaveText("Own colours");
   await pick(page, "Colour", "accent");
-  await expect(page.locator("#playground pre code")).toContainText('color="accent"');
+  await expect(page.locator("#playground pre code")).toContainText("ui-btn-accent");
   const btn = page.frameLocator('iframe[title="Playground preview"]').locator(".ui-btn");
   await expect.poll(() => btn.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(219, 39, 119)");
 

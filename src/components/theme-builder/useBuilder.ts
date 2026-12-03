@@ -5,6 +5,7 @@ import { UI_THEMES_KEY, readUiThemes, fromStudioTheme, type StoredUiTheme } from
 import { DEFAULT_UI, cleanSettings, type UiSettings } from "@/lib/ui-theme/settings";
 import { STARTERS as STUDIO_STARTERS, loadThemes, type SavedTheme } from "@/lib/theme-studio/storage";
 import { clearThemeSeed, takeThemeSeed } from "@/lib/store/handoff";
+import { themeFromPalette } from "@/lib/ui-theme/from-palette";
 import { loadFontFiles, saveFontFiles, toCustomFont, type StoredFont } from "@/lib/ui-theme/font-files";
 
 const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -28,6 +29,8 @@ export function useBuilder() {
   const [id, setId] = useState("");
   const [settings, setSettings] = useState<UiSettings>(DEFAULT_UI);
   const [ready, setReady] = useState(false);
+  /** The theme was just made from Color palette's colours. */
+  const [fromPalette, setFromPalette] = useState(false);
   /** The current theme's uploaded font files, kept in this browser. "missing": the theme names a font but its files aren't here. */
   const [fontFiles, setFontFilesState] = useState<StoredFont | null>(null);
   const [fontSaveFailed, setFontSaveFailed] = useState(false);
@@ -53,7 +56,8 @@ export function useBuilder() {
     const seed = takeThemeSeed();
     if (seed) {
       clearThemeSeed();
-      start(stored, { ...DEFAULT_UI, name: "From my palette", colors: { ...DEFAULT_UI.colors, primary: seed } });
+      start(stored, { ...DEFAULT_UI, name: "From my palette", ...themeFromPalette(seed) });
+      setFromPalette(true);
     } else if (stored.length) {
       setThemes(stored);
       setId(stored[0].id);
@@ -117,6 +121,7 @@ export function useBuilder() {
 
   return {
     ready,
+    fromPalette,
     settings,
     update,
     replace,

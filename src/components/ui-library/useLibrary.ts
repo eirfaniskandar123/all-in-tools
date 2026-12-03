@@ -2,31 +2,30 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { readSettings } from "@/lib/ui-theme/css";
-import { DEFAULT_THEME, LIBRARY_PREFS_KEY, UI_THEMES_KEY, libraryThemes, previewCss, readUiThemes, type LibraryTheme, type StoredUiTheme } from "@/lib/ui-theme/library";
-import { loadThemes } from "@/lib/theme-studio/storage";
+import { DEFAULT_THEME, LIBRARY_PREFS_KEY, SHOWN_THEME_KEY, previewCss, readShownTheme, type LibraryTheme, type ShownTheme } from "@/lib/ui-theme/library";
 import type { Framework } from "@/lib/ui-theme/tailwind-native";
 import { loadFontFiles, type StoredFont } from "@/lib/ui-theme/font-files";
-import { customFamily } from "@/lib/ui-theme/settings";
+import { customFamily, type UiSettings } from "@/lib/ui-theme/settings";
 import type { PreviewFont } from "./BootstrapFrame";
 
 export type Lang = "blade" | "html";
 export type Mode = "light" | "dark";
 
 interface Prefs {
-  theme: string;
   mode: Mode;
   lang: Lang;
   fw: Framework;
 }
-const DEFAULT_PREFS: Prefs = { theme: "default", mode: "light", lang: "blade", fw: "bootstrap" };
+const DEFAULT_PREFS: Prefs = { mode: "light", lang: "html", fw: "bootstrap" };
+/** Version 2 made HTML the default code: an older saved "blade" is reset to HTML once. */
+const PREFS_VERSION = 2;
 
 function readPrefs(): Prefs {
   try {
-    const p = JSON.parse(localStorage.getItem(LIBRARY_PREFS_KEY) ?? "{}") as Partial<Prefs>;
+    const p = JSON.parse(localStorage.getItem(LIBRARY_PREFS_KEY) ?? "{}") as Partial<Prefs> & { v?: number };
     return {
-      theme: typeof p.theme === "string" ? p.theme : DEFAULT_PREFS.theme,
       mode: p.mode === "dark" ? "dark" : "light",
-      lang: p.lang === "html" ? "html" : "blade",
+      lang: p.v === PREFS_VERSION && p.lang === "blade" ? "blade" : "html",
       fw: p.fw === "tailwind" ? "tailwind" : "bootstrap",
     };
   } catch {
@@ -34,24 +33,29 @@ function readPrefs(): Prefs {
   }
 }
 
+function saveShown(t: ShownTheme | null) {
+  try {
+    if (t) sessionStorage.setItem(SHOWN_THEME_KEY, JSON.stringify(t));
+    else sessionStorage.removeItem(SHOWN_THEME_KEY);
+  } catch {
+    /* storage blocked: the choice lasts for this page */
+  }
+}
+
 /**
- * The component library's shared state: which theme the examples show in, light or dark, and
- * Blade or HTML code. Remembered in this browser. The default look needs nothing saved.
+ * The component library's shared state: the default look or your ui.css, light or dark, HTML or
+ * Blade. Your ui.css is kept for this tab only; themes are saved in Theme Builder, not here.
  */
 export function useLibrary() {
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
-  const [uiThemes, setUiThemes] = useState<StoredUiTheme[]>([]);
-  const [themes, setThemes] = useState<LibraryTheme[]>(() => libraryThemes([], []));
+  const [shown, setShown] = useState<ShownTheme | null>(null);
 
   useEffect(() => {
-    let stored: StoredUiTheme[] = [];
     try {
-      stored = readUiThemes(localStorage.getItem(UI_THEMES_KEY));
+      setShown(readShownTheme(sessionStorage.getItem(SHOWN_THEME_KEY)));
     } catch {
-      /* storage blocked: only the built-in themes */
+      /* storage blocked: the default look */
     }
-    setUiThemes(stored);
-    setThemes(libraryThemes(stored, loadThemes()));
     setPrefs(readPrefs());
   }, []);
 
@@ -59,7 +63,7 @@ export function useLibrary() {
     setPrefs((p) => {
       const next = { ...p, ...patch };
       try {
-        localStorage.setItem(LIBRARY_PREFS_KEY, JSON.stringify(next));
+        localStorage.setItem(LIBRARY_PREFS_KEY, JSON.stringify({ ...next, v: PREFS_VERSION }));
       } catch {
         /* storage blocked: the choice lasts for this visit */
       }
@@ -67,33 +71,32 @@ export function useLibrary() {
     });
   }, []);
 
-  /** Open a ui.css: read the settings in its header, save it as one of "your themes", and show it. */
+  const changeShown = useCallback((t: ShownTheme | null) => {
+    setShown(t);
+    saveShown(t);
+  }, []);
+
+  /** Show a ui.css: read the settings in its header. Kept for this tab, not saved as a theme. */
   const openFile = useCallback(
-    async (file: File): Promise<string | null> => {
-      if (file.size > 2_000_000) return "That file is too big to be a ui.css.";
+    async (file: File): Promise<{ problem: string } | { settings: UiSettings }> => {
+      if (file.size > 2_000_000) return { problem: "That file is too big to be a ui.css." };
       const settings = readSettings(await file.text());
-      if (!settings) return "That file has no Theme Builder settings. Choose a ui.css made with Theme Builder.";
-      const entry: StoredUiTheme = { id: `file-${Date.now().toString(36)}`, settings, updatedAt: Date.now() };
-      const next = [entry, ...uiThemes].slice(0, 20);
-      try {
-        localStorage.setItem(UI_THEMES_KEY, JSON.stringify(next));
-      } catch {
-        /* storage blocked: the theme is shown for this visit only */
-      }
-      setUiThemes(next);
-      setThemes(libraryThemes(next, loadThemes()));
-      update({ theme: `ui-${entry.id}` });
-      return null;
+      if (!settings) return { problem: "That file has no Theme Builder settings. Choose a ui.css made with Theme Builder." };
+      changeShown({ settings, on: true });
+      return { settings };
     },
-    [uiThemes, update],
+    [changeShown],
   );
 
-  const theme = themes.find((t) => t.id === prefs.theme) ?? DEFAULT_THEME;
+  const shownSettings = shown?.settings;
+  const fileTheme = useMemo<LibraryTheme | null>(() => (shownSettings ? { id: "file", label: shownSettings.name || "My ui.css", settings: shownSettings } : null), [shownSettings]);
+  const themes = useMemo(() => [DEFAULT_THEME, ...(fileTheme ? [fileTheme] : [])], [fileTheme]);
+  const theme = shown?.on && fileTheme ? fileTheme : DEFAULT_THEME;
   const css = useMemo(() => previewCss(theme.settings), [theme]);
 
   // A theme made in Theme Builder with an uploaded font: its files are kept in this browser.
   const [fontFiles, setFontFiles] = useState<StoredFont | null>(null);
-  const fontThemeId = theme.settings.font === "custom" && theme.id.startsWith("ui-") ? theme.id.slice(3) : null;
+  const fontThemeId = theme.id === "file" && theme.settings.font === "custom" ? (shown?.themeId ?? null) : null;
   useEffect(() => {
     setFontFiles(null);
     if (!fontThemeId) return;
@@ -108,7 +111,25 @@ export function useLibrary() {
     if (!fontFiles || !cf) return null;
     return { family: customFamily(cf), faces: fontFiles.faces.map((f) => ({ weight: cf.faces.find((x) => x.file === f.file)?.variable ? "100 900" : (cf.faces.find((x) => x.file === f.file)?.weight ?? f.weight), style: f.style, data: f.data })) };
   }, [fontFiles, theme.settings.customFont]);
-  return { themes, theme, css, font, mode: prefs.mode, lang: prefs.lang, fw: prefs.fw, setFw: (fw: Framework) => update({ fw }), setTheme: (id: string) => update({ theme: id }), setMode: (mode: Mode) => update({ mode }), setLang: (lang: Lang) => update({ lang }), openFile };
+  return {
+    themes,
+    theme,
+    /** The ui.css kept for this tab (showing or not). */
+    file: fileTheme,
+    css,
+    font,
+    mode: prefs.mode,
+    lang: prefs.lang,
+    fw: prefs.fw,
+    setFw: (fw: Framework) => update({ fw }),
+    /** "default" or "file". */
+    setTheme: (id: string) => shown && changeShown({ ...shown, on: id === "file" }),
+    /** Forget the ui.css: back to the default look. */
+    clearFile: () => changeShown(null),
+    setMode: (mode: Mode) => update({ mode }),
+    setLang: (lang: Lang) => update({ lang }),
+    openFile,
+  };
 }
 
 export type Library = ReturnType<typeof useLibrary>;

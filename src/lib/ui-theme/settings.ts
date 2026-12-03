@@ -16,7 +16,7 @@ export interface ExtraColor {
   name: string;
   hex: string;
 }
-export const MAX_EXTRA_COLORS = 6;
+export const MAX_EXTRA_COLORS = 11;
 
 /**
  * Words ui.css already uses after --ui-, --color-ui- and the ui- colour classes (ui-btn-…, ui-text-…).

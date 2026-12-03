@@ -62,7 +62,7 @@ export function CodeBox({ title, code, copyLabel, maxHeight, className }: { titl
         <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{title}</span>
         <CopyButton text={code} label={copyLabel} />
       </div>
-      <pre className="overflow-auto p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300" style={maxHeight ? { maxHeight } : undefined}>
+      <pre className="overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300" style={maxHeight ? { maxHeight } : undefined}>
         <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
       </pre>
     </div>
