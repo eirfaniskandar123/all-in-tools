@@ -90,7 +90,7 @@ export function Sidebar({ current }: { current?: string }) {
   );
   return (
     <>
-      <nav aria-label="Components" className="sticky top-0 hidden max-h-dvh flex-col gap-4 overflow-y-auto pb-10 pt-6 lg:flex">
+      <nav aria-label="Components" className="sticky top-0 -mx-1 hidden max-h-dvh flex-col gap-4 overflow-y-auto px-1 pb-10 pt-6 lg:flex">
         {filterBox}
         <NavList current={current} filter={filter} />
       </nav>
@@ -134,7 +134,7 @@ export function Toc({ items }: { items: [string, string][] }) {
     return () => io.disconnect();
   }, [items]);
   return (
-    <nav aria-label="On this page" className="sticky top-0 hidden max-h-dvh overflow-y-auto pb-10 pt-6 xl:block">
+    <nav aria-label="On this page" className="sticky top-0 -mx-1 hidden max-h-dvh overflow-y-auto px-1 pb-10 pt-6 xl:block">
       <p className="mb-2 text-[13px] font-semibold">On this page</p>
       <ul className="flex flex-col gap-0.5">
         {items.map(([id, label]) => (
