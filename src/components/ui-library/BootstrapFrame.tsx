@@ -10,6 +10,9 @@ export interface PreviewFont {
   faces: { weight: number | string; style: string; data: ArrayBuffer }[];
 }
 
+/** The tallest a fitted frame gets; past it, the frame scrolls inside. */
+const MAX_FIT = 2400;
+
 /**
  * A real Bootstrap 5.3 page (or the user's template CSS) with the theme on top, in a sandboxed frame.
  * The frame runs no scripts; its CSS is updated from here as settings change.
@@ -50,7 +53,10 @@ export function BootstrapFrame({
   const base = templateCss
     ? `${templateComplete ? "" : '<link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css">'}<style>${previewCss(templateCss)}</style>`
     : '<link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css">';
-  const srcDoc = `<!doctype html><html data-bs-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="/vendor/fonts/fonts.css">${base}<style id="pt"></style><style>body{transition:background-color .2s}</style></head><body></body></html>`;
+  // A frame that grows to fit its content can't also have content as tall as the frame (100vh):
+  // each grow makes 100vh taller, and the page grows forever. Full-screen heights don't apply here.
+  const fitCss = fit ? ".ui-shell,.ui-auth,.min-vh-100{min-height:0!important}.vh-100{height:auto!important}" : "";
+  const srcDoc = `<!doctype html><html data-bs-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="/vendor/fonts/fonts.css">${base}<style id="pt"></style><style>body{transition:background-color .2s}${fitCss}</style></head><body></body></html>`;
 
   const setup = useRef<WeakSet<Document>>(new WeakSet());
   const onLoad = () => {
@@ -118,7 +124,8 @@ export function BootstrapFrame({
   useEffect(() => {
     const d = ref.current?.contentDocument;
     if (!fit || !ready || !d?.body) return;
-    const ro = new ResizeObserver(() => setHeight(Math.max(minHeight, Math.ceil(d.body.getBoundingClientRect().height))));
+    // The cap is a backstop for anything else sized by the frame's own height (vh in a template's CSS).
+    const ro = new ResizeObserver(() => setHeight(Math.min(MAX_FIT, Math.max(minHeight, Math.ceil(d.body.getBoundingClientRect().height)))));
     ro.observe(d.body);
     return () => ro.disconnect();
   }, [fit, ready, minHeight]);
