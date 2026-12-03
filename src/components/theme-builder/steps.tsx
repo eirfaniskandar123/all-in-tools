@@ -730,7 +730,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
             <li className="flex flex-col gap-2">
               <span className="text-sm font-medium">{n(2)}. Add one line after Bootstrap, in your layout.</span>
               <div className="flex items-center gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1.5">
-                <code className="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[12.5px] text-zinc-300">{LINK}</code>
+                <code className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere font-mono text-[12.5px] text-zinc-300">{LINK}</code>
                 <CopyButton text={LINK} label="Copy the ui.css line" />
               </div>
             </li>

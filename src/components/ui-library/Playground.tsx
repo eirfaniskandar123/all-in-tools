@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { BootstrapFrame } from "./BootstrapFrame";
 import { btnBlade, btnHtml, type Btn } from "@/lib/ui-theme/components/button";
+import { formatHtml } from "@/lib/ui-theme/format-html";
 import { forcedStatesCss } from "@/lib/ui-theme/library";
 import { toTailwind } from "@/lib/ui-theme/tailwind";
 import { SelectMenu } from "@/components/ui/select-menu";
@@ -48,7 +49,7 @@ export function Playground({ lib }: { lib: Library }) {
   };
   const forced = STATES[p.state];
   const previewHtml = btnHtml(btn).replace(/class="ui-btn/, `class="${forced ? `${forced} ` : ""}ui-btn`);
-  const code = lib.lang === "blade" ? btnBlade(btn) : lib.fw === "tailwind" ? toTailwind(btnHtml(btn)) : btnHtml(btn);
+  const code = lib.lang === "blade" ? btnBlade(btn) : formatHtml(lib.fw === "tailwind" ? toTailwind(btnHtml(btn)) : btnHtml(btn));
   const css = useMemo(() => `${lib.css}\n${forcedStatesCss(lib.css)}`, [lib.css]);
   const width = WIDTHS[p.device];
 
@@ -131,7 +132,7 @@ export function Playground({ lib }: { lib: Library }) {
             </DeviceFrame>
           </div>
           <div className="flex items-start gap-2 border-t border-border bg-surface p-3">
-            <pre className="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[12.5px] leading-relaxed text-zinc-300">
+            <pre className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere font-mono text-[12.5px] leading-relaxed text-zinc-300">
               <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
             </pre>
             <CopyButton text={code} label={`Copy the playground ${lib.lang === "blade" ? "Blade" : "HTML"}`} />

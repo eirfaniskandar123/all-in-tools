@@ -36,7 +36,7 @@ export function SetupNote({ html, fw = "bootstrap", both }: { html: boolean; fw?
           </p>
         )}
         <div className="flex items-start gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1.5">
-          <code className="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[12.5px] text-zinc-300">{line}</code>
+          <code className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere font-mono text-[12.5px] text-zinc-300">{line}</code>
           <CopyButton text={line} label="Copy the ui.css line" />
         </div>
         <p className="text-muted-foreground">

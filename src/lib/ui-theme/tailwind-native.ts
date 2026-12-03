@@ -3,6 +3,7 @@
  * use what the browser already has: <details> for menus and accordions, <dialog> for pop-ups and
  * side panels, and a line of onclick for the phone menu and closing an alert.
  */
+import { formatHtml } from "./format-html";
 import { svg } from "./components/icons";
 import { toTailwind, tw } from "./tailwind";
 
@@ -159,7 +160,13 @@ export const NEEDS_BOOTSTRAP_JS = ["dropdown", "dropdown-item", "modal", "confir
 export type Framework = "bootstrap" | "tailwind";
 
 /** The code an example shows for a framework and a code style. */
+export function exampleSource(componentId: string, e: { id: string; html: string; blade: string }, fw: Framework, lang: "blade" | "html"): string {
+  if (lang === "blade") return fw === "bootstrap" ? e.blade : toTailwind(e.blade);
+  return fw === "bootstrap" ? e.html : (NATIVE[`${componentId}/${e.id}`] ?? toTailwind(e.html));
+}
+
+/** The code to show and copy: HTML laid out one element per line (buttons and icons are built as one line). */
 export function exampleCode(componentId: string, e: { id: string; html: string; blade: string }, fw: Framework, lang: "blade" | "html"): string {
-  if (fw === "bootstrap") return lang === "blade" ? e.blade : e.html;
-  return lang === "blade" ? toTailwind(e.blade) : (NATIVE[`${componentId}/${e.id}`] ?? toTailwind(e.html));
+  const code = exampleSource(componentId, e, fw, lang);
+  return lang === "html" ? formatHtml(code) : code;
 }

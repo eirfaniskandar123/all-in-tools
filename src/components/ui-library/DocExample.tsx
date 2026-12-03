@@ -51,7 +51,7 @@ export function DocExample({ c, e, lib }: { c: UiComponent; e: UiExample; lib: L
                 <code className="font-mono">&lt;dialog&gt;</code>, with no JavaScript library.
               </p>
             )}
-            <pre className="max-h-[440px] overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] bg-surface p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300">
+            <pre className="max-h-[440px] overflow-auto whitespace-pre-wrap wrap-anywhere bg-surface p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300">
               <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
             </pre>
           </>

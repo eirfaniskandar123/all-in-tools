@@ -12,6 +12,7 @@ import { SIZES, STROKES, bladeIconFile, buttonCode, iconCode, searchIcons, svgFi
 import { makerSvg, svgToPng, DEFAULT_MAKER } from "@/lib/icons/maker";
 import { ICON_LIBRARY } from "@/lib/icons/meta";
 import { ICON_COMPONENT_SOURCE } from "@/lib/ui-theme/components/icon-source";
+import { formatHtml } from "@/lib/ui-theme/format-html";
 import { cn } from "@/lib/utils";
 import { IconSvg } from "./shared";
 
@@ -48,7 +49,7 @@ function useWide() {
 
 function Code({ code }: { code: string }) {
   return (
-    <pre className="max-h-72 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] bg-surface px-3 py-2.5 font-mono text-[12px] leading-relaxed text-zinc-300">
+    <pre className="max-h-72 overflow-auto whitespace-pre-wrap wrap-anywhere bg-surface px-3 py-2.5 font-mono text-[12px] leading-relaxed text-zinc-300">
       <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
     </pre>
   );
@@ -139,8 +140,9 @@ export function IconLibrary({
     stroke: prefs.stroke,
     color: prefs.color,
   };
-  const code = iconCode(selected, prefs.format, style);
+  const code = prefs.format === "blade" ? iconCode(selected, prefs.format, style) : formatHtml(iconCode(selected, prefs.format, style));
   const btnFormat = prefs.format === "svg" ? "html" : prefs.format;
+  const btnCode = btnFormat === "blade" ? buttonCode(selected, btnFormat, prefs.stroke) : formatHtml(buttonCode(selected, btnFormat, prefs.stroke));
   const pngColor = {
     text: "#18181b",
     primary: lib.theme.settings.colors.primary,
@@ -290,9 +292,9 @@ export function IconLibrary({
         <div className="overflow-hidden rounded-xl border border-border">
           <div className="flex items-center justify-between gap-2 border-b border-border bg-surface px-3 py-1">
             <span className="text-[11.5px] text-muted-foreground">{btnFormat === "blade" ? "Blade" : btnFormat === "tailwind" ? "Tailwind" : "HTML"}</span>
-            <CopyButton text={buttonCode(selected, btnFormat, prefs.stroke)} label={`Copy the buttons with ${selected.name}`} />
+            <CopyButton text={btnCode} label={`Copy the buttons with ${selected.name}`} />
           </div>
-          <Code code={buttonCode(selected, btnFormat, prefs.stroke)} />
+          <Code code={btnCode} />
         </div>
         <p className="text-xs text-muted-foreground">
           A button with only an icon needs a <code className="font-mono text-foreground">label</code>. Screen readers read it out, and it shows as a tooltip.

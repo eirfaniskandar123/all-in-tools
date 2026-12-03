@@ -11,6 +11,18 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
  * spans in one pass, so nothing in the code itself can become markup.
  */
 export function highlight(code: string): string {
+  // One block per line, so a long line that wraps keeps its indent (plus two), like an editor.
+  // The newlines stay in the text (hidden), so the code reads the same to tests and screen readers.
+  return code
+    .split("\n")
+    .map((line) => {
+      const n = line.match(/^ */)![0].length + 2;
+      return `<span style="display:block;padding-left:${n}ch;text-indent:-${n}ch">${highlightLine(line) || " "}</span>`;
+    })
+    .join("<span hidden>\n</span>");
+}
+
+function highlightLine(code: string): string {
   return esc(code).replace(
     /(\{\{--[\s\S]*?--\}\}|&lt;!--[\s\S]*?--&gt;|\/\*[\s\S]*?\*\/)|(@[a-z]+\b)|(&lt;\/?)([\w.:-]+)|([\w:@.-]+)(=)("[^"]*")/gi,
     (m, comment, directive, lt, tag, attr, eq, val) => {
@@ -62,7 +74,7 @@ export function CodeBox({ title, code, copyLabel, maxHeight, className }: { titl
         <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{title}</span>
         <CopyButton text={code} label={copyLabel} />
       </div>
-      <pre className="overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300" style={maxHeight ? { maxHeight } : undefined}>
+      <pre className="overflow-auto whitespace-pre-wrap wrap-anywhere p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300" style={maxHeight ? { maxHeight } : undefined}>
         <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
       </pre>
     </div>
