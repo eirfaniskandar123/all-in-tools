@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
-import { buildUiScript } from "../../../scripts/ui-script-build.mjs";
+import { buildUiJs, buildUiScript } from "../../../scripts/ui-script-build.mjs";
 import { COLOUR_FIELD, SELECT_MENU } from "./components/forms-v2";
 import { readSettings, uiCss } from "./css";
 import { DEFAULT_UI, UTILITY_GROUPS, cleanSettings, colorNameProblem } from "./settings";
-import { UI_SCRIPT } from "./ui-script-text";
+import { UI_JS, UI_SCRIPT } from "./ui-script-text";
 import { RELEASES, UI_VERSION, readVersion } from "./versions";
 
 const selectors = (css: string) => {
@@ -92,16 +92,29 @@ describe("utilities", () => {
   });
 });
 
-describe("the select menu and colour field script", () => {
-  it("is the same as ui-script.js (run node scripts/gen-ui-script.mjs after changing it)", () => {
-    expect(UI_SCRIPT).toBe(buildUiScript(readFileSync("src/lib/ui-theme/ui-script.js", "utf8")));
+describe("ui.js, the script for ui.css", () => {
+  const sources = () => [readFileSync("src/lib/ui-theme/ui-script.js", "utf8"), readFileSync("src/lib/ui-theme/ui-chart.js", "utf8")] as const;
+
+  it("is the same as ui-script.js and ui-chart.js (run node scripts/gen-ui-script.mjs after changing them)", () => {
+    expect(UI_JS).toBe(buildUiJs(...sources()));
+    expect(UI_SCRIPT).toBe(buildUiScript(...sources()));
+    expect(UI_SCRIPT).toBe(`<script>\n${UI_JS.trim()}\n</script>`);
   });
 
-  it("is safe inside a Blade file, and both components include it once", () => {
+  it("says the current version, and has no imports or exports left", () => {
+    expect(UI_JS.split("\n")[0]).toContain(`· version ${UI_VERSION} ·`);
+    expect(UI_JS).not.toMatch(/^\s*(import|export) /m);
+    // It's one valid script.
+    expect(() => new Function(UI_JS)).not.toThrow();
+  });
+
+  it("is safe inside a Blade file, and the Blade components leave it to ui.js", () => {
     expect(UI_SCRIPT).not.toMatch(/@|\{\{|\{!!/);
     for (const c of [SELECT_MENU, COLOUR_FIELD]) {
-      expect(c.source).toContain(`@once\n${UI_SCRIPT}\n@endonce`);
+      expect(c.source).not.toContain("<script");
+      expect(c.source).toContain("Needs ui.js");
       expect(c.since).toBe(2);
+      expect(c.script).toBe(true);
     }
   });
 });

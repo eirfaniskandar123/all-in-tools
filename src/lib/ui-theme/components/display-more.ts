@@ -88,8 +88,8 @@ export const STAT: UiComponent = {
   name: "Stat card",
   group: "display",
   tag: "x-pt.stat",
-  lede: "A number for a dashboard, like today's sales, with a change that turns green or red by itself.",
-  uses: ["icon"],
+  lede: "A number for a dashboard, like today's sales, with a change that turns green or red by itself, and a small trend line if you like.",
+  uses: ["icon", "sparkline"],
   icons: ["trending-up", "trending-down"],
   examples: [
     {
@@ -115,10 +115,11 @@ export const STAT: UiComponent = {
     ["change", "none", 'The change since last time, like "+12%". A minus makes it red.'],
     ["hint", "none", 'Small text after the change, like "vs last month".'],
     ["href", "none", "Makes the card a link, for example to the full report."],
+    ["trend", "none", 'Numbers for a <a href="/components/sparkline">sparkline</a> across the bottom, oldest first, like sales per day. Needs ui.css and ui.js version 3.'],
   ],
   a11y: ["The change has an arrow icon as well as a colour, so it's clear without colour."],
   source: `{{-- A dashboard number: <x-pt.stat label="Sales" value="RM 4,812" change="+12%" />. Docs: /components/stat --}}
-@props(['label', 'value', 'change' => null, 'hint' => null, 'href' => null])
+@props(['label', 'value', 'change' => null, 'hint' => null, 'href' => null, 'trend' => null])
 
 @php
     $down = $change !== null && str_starts_with(trim((string) $change), '-');
@@ -135,6 +136,9 @@ export const STAT: UiComponent = {
             @endif
             {{ $hint }}
         </p>
+    @endif
+    @if ($trend)
+        <x-pt.sparkline :values="$trend" wide />
     @endif
 </{{ $tag }}>
 `,

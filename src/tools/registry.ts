@@ -640,17 +640,17 @@ const ALL_TOOLS: ToolDef[] = [
   },  {
     slug: "components",
     name: "Components",
-    short: "48 components and utility classes to copy for Laravel, Bootstrap and Tailwind. They follow your theme.",
+    short: "54 components, charts and utility classes to copy for Laravel, Bootstrap and Tailwind. They follow your theme.",
     category: "code",
     icon: Blocks,
     status: "live",
     badge: "new",
     kind: "custom",
-    title: "Components: 48 copy-paste UI components for Laravel Blade, Bootstrap and Tailwind",
+    title: "Components: 54 copy-paste UI components and charts for Laravel Blade, Bootstrap and Tailwind",
     description:
-      "Buttons, forms, tables, menus, pop-ups and more, as Laravel Blade components, plain HTML or Tailwind. They all follow one theme file, ui.css, and don't change your existing pages.",
+      "Buttons, forms, tables, menus, pop-ups, charts and more, as Laravel Blade components, plain HTML or Tailwind. They all follow one theme file, ui.css, and don't change your existing pages.",
     howTo: [
-      "Add ui.css to your page once (the default look needs no setup), or make your own in Theme Builder.",
+      "Add ui.css to your page once (the default look needs no setup), or make your own in Theme Builder. Select menus, colour fields and charts also need ui.js, added once the same way.",
       "Pick a component and copy the Blade, HTML or Tailwind code for the example you want.",
       "For Blade, save the component's file once in resources/views/components/pt, then use it anywhere.",
     ],
@@ -661,6 +661,7 @@ const ALL_TOOLS: ToolDef[] = [
     faq: [
       { q: "Do I need Theme Builder?", a: "No. The default ui.css already gives every component a clean look. Theme Builder makes a version with your colours, font and corners." },
       { q: "Does it work with Tailwind?", a: "Yes. Switch the library to Tailwind to copy Tailwind HTML, and use the Tailwind version of ui.css." },
+      { q: "How do the charts work?", a: "Your numbers go in an ordinary table (the Blade components write it from your arrays). ui.js draws it as a line, column or bar chart in your theme's colours, with tooltips and keyboard support. The table stays for screen readers, a Show as table button and pages without JavaScript." },
     ],
     next: ["theme-builder", "icons"],
   },

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { RELEASES, UI_VERSION } from "@/lib/ui-theme/versions";
 import { CodeBox } from "./Code";
+import { ScriptSetup } from "./ScriptSetup";
 import { SearchButton, Sidebar, Toc } from "./Nav";
 import { ThemeChoice } from "./ThemeBar";
 import { useLibrary } from "./useLibrary";
@@ -64,6 +65,16 @@ export function WhatsNewDoc() {
           </section>
         ))}
 
+        <section id="ui-js" aria-labelledby="ui-js-h" className="scroll-mt-20 pt-10">
+          <h2 id="ui-js-h" className="mb-3 text-xl font-semibold tracking-tight">
+            ui.js, the script
+          </h2>
+          <ScriptSetup />
+          <p className={`mt-3 ${prose}`}>
+            Since version 3 the select menu and colour field Blade files no longer paste the script into the page; add ui.js once instead. Pages that already have the pasted script keep working, and having both is fine.
+          </p>
+        </section>
+
         <section id="version" aria-labelledby="version-h" className="scroll-mt-20 pt-10">
           <h2 id="version-h" className="text-xl font-semibold tracking-tight">
             How a ui.css says its version
@@ -78,6 +89,7 @@ export function WhatsNewDoc() {
       <Toc
         items={[
           ...RELEASES.map((r): [string, string] => [`v${r.v}`, `Version ${r.v}`]),
+          ["ui-js", "ui.js, the script"],
           ["version", "How a ui.css says its version"],
         ]}
         top={<WhatsNewCard lib={lib} />}

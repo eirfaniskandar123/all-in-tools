@@ -6,11 +6,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ColourField, type Swatch } from "@/components/ui/colour-picker";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { CodeBox, CopyButton } from "@/components/ui-library/Code";
+import { ScriptSetup } from "@/components/ui-library/ScriptSetup";
 import { downloadBlob } from "@/lib/image/process";
 import { EXPORTERS, getExporter } from "@/lib/theme-studio/exporters";
 import { buildTheme } from "@/lib/theme-studio/palette";
 import { MAX_FILE_BYTES, colorLabel, darkerShade, readStartFile, readability, toThemeInput } from "@/lib/ui-theme/builder";
-import { fontImport, readFlavour, uiCss, type Flavour } from "@/lib/ui-theme/css";
+import { chartsSize, fontImport, readFlavour, uiCss, type Flavour } from "@/lib/ui-theme/css";
 import { DEFAULT_THEME, LIBRARY_PREFS_KEY, STARTER_THEMES, showInLibrary } from "@/lib/ui-theme/library";
 import { buildScale, contrast } from "@/lib/ui-theme/scale";
 import {
@@ -708,6 +709,29 @@ function UtilityChoices({ b, tw }: { b: Builder; tw: boolean }) {
   );
 }
 
+/** Charts in ui.css (both files): on by default, with what they add. */
+function ChartChoice({ b }: { b: Builder }) {
+  const s = b.settings;
+  const size = useMemo(() => chartsSize(s), [s]);
+  return (
+    <Group title="Charts">
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted">
+        <input type="checkbox" className="mt-1 accent-primary" checked={s.charts} onChange={(e) => b.update({ charts: e.target.checked })} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13.5px] font-medium">Charts and chart colours</span>
+          <span className="block text-[11.5px] text-muted-foreground">
+            Line, column and bar charts, segmented bar, meter list, sparkline.{" "}
+            <Link href="/components/line-chart" className="text-primary underline underline-offset-2">
+              See them
+            </Link>
+          </span>
+        </span>
+        <span className="pt-0.5 font-mono text-xs text-muted-foreground">+{(size / 1024).toFixed(1)} KB</span>
+      </label>
+    </Group>
+  );
+}
+
 export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goStep: (n: number) => void; format: Flavour; setFormat: (f: Flavour) => void }) {
   const s = b.settings;
   const tw = format === "tailwind";
@@ -797,7 +821,11 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
             </li>
           )}
           <li className="flex flex-col gap-2">
-            <span className="text-sm font-medium">{n(3)}. Copy components. The library shows every one in this theme.</span>
+            <span className="text-sm font-medium">{n(3)}. For select menus, colour fields and charts, add ui.js once too. It&apos;s the same for every theme.</span>
+            <ScriptSetup compact />
+          </li>
+          <li className="flex flex-col gap-2">
+            <span className="text-sm font-medium">{n(4)}. Copy components. The library shows every one in this theme.</span>
             <Link
               href="/components"
               onClick={() => {
@@ -820,6 +848,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
         </Hint>
       </Group>
       <UtilityChoices b={b} tw={tw} />
+      <ChartChoice b={b} />
       <Group title="Inside the file" note={`${(css.length / 1024).toFixed(0)} KB`}>
         <div className={cn("relative", !unfold && "max-h-64 overflow-hidden")}>
           <CodeBox title="ui.css" code={css} copyLabel="Copy ui.css" />

@@ -52,7 +52,7 @@ export default function Page() {
               </li>
             ))}
           </ol>
-          <SetupNote html={false} both />
+          <SetupNote html={false} both script />
         </section>
 
         {GROUPS.map((g) => {

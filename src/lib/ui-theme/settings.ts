@@ -23,7 +23,7 @@ export const MAX_EXTRA_COLORS = 11;
  * A colour whose name starts with one of them would clash (a test checks the list stays complete).
  */
 export const RESERVED_COLOR_WORDS = [
-  "auto", "b", "badge", "bar", "base", "bg", "black", "block", "body", "border", "btn", "bw", "card", "check", "chevron", "close", "current",
+  "auto", "b", "badge", "bar", "base", "bg", "black", "block", "body", "border", "btn", "bw", "card", "chart", "check", "chevron", "close", "current",
   "dark", "dash", "default", "disabled", "dot", "ease", "edge", "enter", "fast", "field", "font", "fs", "gap", "ghost", "group", "h", "head", "page",
   "hover", "icon", "inherit", "item", "l", "label", "lg", "lift", "light", "line", "link", "md", "min", "mix", "muted", "on", "outline", "pad",
   "press", "pressed", "pulse", "radius", "raised", "ring", "shadow", "slow", "sm", "soft", "solid", "space", "status", "strong", "subtle", "surface", "t", "text", "tint",
@@ -171,6 +171,8 @@ export interface UiSettings {
   motion: MotionId;
   /** Which utility groups go in the Bootstrap ui.css (Tailwind has its own). */
   utilities: UtilityGroups;
+  /** The chart styles and the chart colours (both files). Off leaves them out to keep the file small. */
+  charts: boolean;
 }
 
 /** The utility classes, by group (see utilities.ts). */
@@ -212,6 +214,7 @@ export const DEFAULT_UI: UiSettings = {
   disabled: 55,
   motion: "subtle",
   utilities: { ...ALL_UTILITIES },
+  charts: true,
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -320,6 +323,8 @@ export function cleanSettings(input: unknown): UiSettings {
     disabled: int(o.disabled, 30, 80, d.disabled),
     motion: oneOf(o.motion, ["off", "subtle", "lively"] as const, d.motion),
     utilities: cleanUtilities(o.utilities),
+    // Files from before charts get them, like the utilities.
+    charts: o.charts !== false,
   };
 }
 

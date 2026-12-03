@@ -6,13 +6,14 @@ import { DEFAULT_UI, cleanSettings } from "../settings";
 import { NEEDS_BOOTSTRAP_JS, exampleCode } from "../tailwind-native";
 import { ICON_DATA } from "../icon-data";
 import { iconFile } from "./icons";
+import { UI_JS } from "../ui-script-text";
 import { UI_COMPONENTS } from "./index";
 
 /**
  * Puts every component into a Laravel app to try them for real. Skipped unless PT_LARAVEL is set:
  *   PT_LARAVEL=/path/to/laravel-app npx vitest run laravel-export
  * Writes resources/views/components/pt/*, resources/views/icons/*, one view per example in
- * resources/views/pt-lib/, and public/css/ui.css. Then render the views in that app.
+ * resources/views/pt-lib/, public/css/ui.css and public/js/ui.js. Then render the views in that app.
  *
  * For Tailwind v4 + Vite it also writes resources/css/ui.css (the Tailwind version) and four pages
  * that show every example the same way, so the two frameworks can be compared element by element:
@@ -24,10 +25,12 @@ const settings = cleanSettings({ ...DEFAULT_UI, ...JSON.parse(process.env.PT_SET
 type Comp = (typeof UI_COMPONENTS)[number];
 type Ex = Comp["examples"][number];
 const BS_HEAD = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="/css/ui.css">`;
+<link rel="stylesheet" href="/css/ui.css">
+<script src="/js/ui.js" defer></script>`;
 // Tailwind's default page font and text colour differ from Bootstrap's; use Bootstrap's here so the
 // two can be measured. The components set their own colours either way.
 const TW_HEAD = `@vite('resources/css/app.css')
+<script src="/js/ui.js" defer></script>
 <style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans","Liberation Sans",Arial,sans-serif;line-height:1.5;color:#212529;background:#fff}.dark body{color:#dee2e6;background:#212529}</style>`;
 const page = (head: string, body: string, tailwind: boolean) => `<!doctype html>
 ${tailwind ? `<html lang="en" class="{{ request('mode') === 'dark' ? 'dark' : '' }}">` : `<html lang="en" data-bs-theme="{{ request('mode', 'light') }}">`}
@@ -62,6 +65,8 @@ it.skipIf(!target)("exports the components to a Laravel app", () => {
   for (const n of Object.keys(ICON_DATA)) writeFileSync(at(`resources/views/icons/${n}.blade.php`), iconFile(n));
   mkdirSync(at("public/css"), { recursive: true });
   writeFileSync(at("public/css/ui.css"), uiCss(settings));
+  mkdirSync(at("public/js"), { recursive: true });
+  writeFileSync(at("public/js/ui.js"), UI_JS);
 
   // Both files use the same screen sizes, so the two frameworks switch at the same widths.
   writeFileSync(at("resources/css/ui.css"), uiCss(settings, "tailwind"));

@@ -95,7 +95,7 @@ describe("ui.css for Tailwind v4", () => {
     const root = postcss.parse(uiCss(CUSTOM, "tailwind"));
     const bad: string[] = [];
     root.walkAtRules((a) => {
-      if (!["theme", "utility", "layer", "media", "keyframes"].includes(a.name)) bad.push(`@${a.name}`);
+      if (!["theme", "utility", "layer", "media", "keyframes", "container"].includes(a.name)) bad.push(`@${a.name}`);
       if (a.name === "utility" && !/-ui($|-)/.test(a.params)) bad.push(`@utility ${a.params}`);
       if (a.name === "layer" && a.params !== "components") bad.push(`@layer ${a.params}`);
       if (a.name === "theme")

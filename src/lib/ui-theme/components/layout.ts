@@ -7,9 +7,10 @@ const HEAD = `    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ? $title . ' · ' : '' }}{{ config('app.name') }}</title>
-    {{-- Bootstrap, then ui.css. With Vite, load Bootstrap with @vite instead of the two CDN lines. --}}
+    {{-- Bootstrap, then ui.css and ui.js. With Vite, load Bootstrap with @vite instead of the two CDN lines. --}}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="{{ asset('css/ui.css') }}">
+    <script src="{{ asset('js/ui.js') }}" defer></script>
     <script>document.documentElement.dataset.bsTheme = localStorage.getItem('theme') || 'light';</script>
     {{ $head }}`;
 const BS_JS = `<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>`;
@@ -58,7 +59,7 @@ export const LAYOUT: UiComponent = {
   name: "Page layout",
   group: "layout",
   tag: "x-pt.layout",
-  lede: "The outside of every page: loads Bootstrap and ui.css, adds the top bar, flash messages, and a light/dark switch that remembers the choice. Wrap each page in it.",
+  lede: "The outside of every page: loads Bootstrap, ui.css and ui.js, adds the top bar, flash messages, and a light/dark switch that remembers the choice. Wrap each page in it.",
   uses: ["navbar", "button", "flash"],
   icons: ["menu", "moon"],
   examples: [

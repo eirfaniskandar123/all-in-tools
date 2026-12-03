@@ -92,7 +92,7 @@ test("an old ui.css: the banner, the sidebar dot, and the updated file with the 
     .replace('"name":"Default"', '"name":"Teal shop"')
     .replace('"primary":"#4f46e5"', '"primary":"#0f766e"');
   await page.goto("/components/select-menu");
-  await expect(page.getByRole("heading", { name: /Select menu/, level: 1 })).toContainText("New in v2");
+  await expect(page.getByRole("heading", { name: /Select menu/, level: 1 })).toBeVisible();
   // The preview runs the same script.
   const basic = page.getByRole("article", { name: "Select menu: Basic", exact: true });
   await basic.scrollIntoViewIfNeeded();
@@ -108,7 +108,8 @@ test("an old ui.css: the banner, the sidebar dot, and the updated file with the 
 
   const [download] = await Promise.all([page.waitForEvent("download"), banner.getByRole("button", { name: "Download the updated ui.css" }).click()]);
   const css = readFileSync((await download.path())!, "utf8");
-  expect(css.split("\n")[0]).toContain("Teal shop · version 2 ·");
+  expect(css.split("\n")[0]).toContain("Teal shop · version 3 ·");
+  expect(css).toContain(".ui-chart {");
   expect(css).toContain('"primary":"#0f766e"');
   expect(css).toContain(".ui-select-pop {");
   // Updated: the banner goes.
@@ -119,10 +120,10 @@ test("an old ui.css: the banner, the sidebar dot, and the updated file with the 
 test("What's new: the card on every page, hidden until the next version, and the page itself", async ({ page }) => {
   await page.goto("/components/button");
   const card = page.getByRole("complementary", { name: "What's new" });
-  await expect(card).toContainText("Version 2");
+  await expect(card).toContainText("Version 3");
   await expect(card).toContainText("Default look is always up to date");
-  await card.getByRole("link", { name: /Select menu/ }).click();
-  await expect(page).toHaveURL(/\/components\/select-menu$/);
+  await card.getByRole("link", { name: /Charts/ }).click();
+  await expect(page).toHaveURL(/\/components\/line-chart$/);
   await page.getByRole("complementary", { name: "What's new" }).getByRole("button", { name: "Hide until the next version" }).click();
   await expect(page.getByRole("complementary", { name: "What's new" })).toHaveCount(0);
   await page.reload();
