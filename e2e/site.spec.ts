@@ -44,9 +44,12 @@ test("navbar: the Tools menu has every group, and the design kit has its own lin
   for (const g of ["Make smaller", "Change format", "Fix & edit", "Make graphics", "For developers"]) await expect(bar.getByText(g, { exact: true })).toBeVisible();
   await bar.getByRole("link", { name: "Color palette" }).click();
   await expect(page).toHaveURL(/\/color-palette$/);
-  await bar.getByRole("link", { name: /^Icons/ }).click();
+  // The bar's own Icons link (named with its New tag). While the Tools menu closes, its Icons link
+  // is briefly still in the page too.
+  const iconsLink = bar.getByRole("link", { name: "Icons New", exact: true });
+  await iconsLink.click();
   await expect(page).toHaveURL(/\/icons$/);
-  await expect(bar.getByRole("link", { name: /^Icons/ })).toHaveAttribute("aria-current", "page");
+  await expect(iconsLink).toHaveAttribute("aria-current", "page");
 });
 
 test("keyboard users can open the Tools menu", async ({ page }) => {
@@ -68,7 +71,8 @@ test("Ctrl+K searches tools, components and icons", async ({ page }) => {
   await box.fill("trash");
   await page.getByRole("option", { name: /Search icons for “trash”/ }).click();
   await expect(page).toHaveURL(/\/icons#search=trash$/);
-  await expect(page.getByLabel("Search icons")).toHaveValue("trash");
+  // The Icons page loads its icon data first, which can take a while when tests run side by side.
+  await expect(page.getByLabel("Search icons")).toHaveValue("trash", { timeout: 15_000 });
   // Escape closes it.
   await page.keyboard.press("Control+k");
   await page.keyboard.press("Escape");

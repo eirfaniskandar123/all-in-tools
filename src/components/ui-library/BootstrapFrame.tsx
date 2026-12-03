@@ -6,7 +6,8 @@ import { showToast, wireBootstrap } from "./previewInteractions";
 
 export interface PreviewFont {
   family: string;
-  faces: { weight: number; style: string; data: ArrayBuffer }[];
+  /** A weight like 700, or a range like "100 900" for a variable font. */
+  faces: { weight: number | string; style: string; data: ArrayBuffer }[];
 }
 
 /**

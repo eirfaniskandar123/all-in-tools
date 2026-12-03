@@ -94,8 +94,8 @@ test("on a phone: details open in a sheet, with no sideways scroll", async ({ pa
   await page.locator('button[title="house"]').click();
   const sheet = page.getByRole("dialog", { name: "Icon: house" });
   await expect(sheet).toBeVisible();
-  const box = (await sheet.boundingBox())!;
-  expect(Math.round(box.y + box.height)).toBe(844); // pinned to the bottom of the screen
+  // Pinned to the bottom of the screen, once its slide-in has finished.
+  await expect.poll(async () => Math.round(((b) => b.y + b.height)((await sheet.boundingBox())!))).toBe(844);
   await expect(sheet.getByRole("button", { name: "Close" })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.keyboard.press("Escape");

@@ -8,7 +8,7 @@ import type { SavedTheme } from "@/lib/theme-studio/storage";
 import { readSettings, themeSurfaces } from "./css";
 import { fromStudioTheme } from "./library";
 import { buildScale, contrast } from "./scale";
-import { UI_COLORS, UI_FONTS, cleanSettings, type UiColor, type UiFontId, type UiSettings } from "./settings";
+import { UI_COLORS, UI_FONTS, cleanSettings, fontStack, type UiColor, type UiFontId, type UiSettings } from "./settings";
 
 /** Files people open on the Start step are read in the browser; anything bigger isn't a theme file. */
 export const MAX_FILE_BYTES = 3_000_000;
@@ -122,7 +122,7 @@ export function toThemeInput(s: UiSettings): ThemeInput {
   const neutral = ({ gray: "zinc", cool: "slate", warm: "stone", brand: "zinc" } as const)[s.neutral];
   const builtIn = ["geist", "figtree", "nunito", "inter", "system"] as const;
   const font = (builtIn as readonly string[]).includes(s.font) ? (s.font as (typeof builtIn)[number]) : "system";
-  const stack = UI_FONTS[s.font].stack;
+  const stack = fontStack(s);
   return { name: s.name, brand: s.colors.primary, neutral, radius: +(s.radius / 16).toFixed(3), font, fontStack: font === s.font || !stack ? undefined : stack };
 }
 

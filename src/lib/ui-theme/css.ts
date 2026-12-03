@@ -19,6 +19,8 @@ import {
   UI_COLORS,
   UI_FONTS,
   cleanSettings,
+  customFamily,
+  fontStack,
   type NeutralId,
   type UiColor,
   type UiSettings,
@@ -133,6 +135,26 @@ export function fontImport(s: UiSettings): string | null {
   return `https://fonts.googleapis.com/css2?family=${f.google.replace(/ /g, "+")}:wght@${weights}&display=swap`;
 }
 
+const FONT_FORMAT: Record<string, string> = { woff2: "woff2", woff: "woff", ttf: "truetype", otf: "opentype" };
+
+/**
+ * @font-face rules for an uploaded font. The files sit in a fonts folder next to ui.css, and a
+ * relative url() is read from where ui.css is (public/css/fonts, or resources/css/fonts with Vite).
+ */
+export function fontFaces(s: UiSettings): string[] {
+  const cf = s.font === "custom" ? s.customFont : null;
+  if (!cf) return [];
+  return cf.faces.map((f) =>
+    rule("@font-face", [
+      `font-family: "${customFamily(cf)}";`,
+      `src: url("fonts/${f.file}") format("${FONT_FORMAT[f.file.split(".").pop()!.toLowerCase()]}");`,
+      `font-weight: ${f.variable ? "100 900" : f.weight};`,
+      `font-style: ${f.style};`,
+      "font-display: swap;",
+    ]),
+  );
+}
+
 /* ---------- Variables ---------- */
 
 function colorVars(s: UiSettings, scales: Record<UiColor, Scale>): string[] {
@@ -172,7 +194,7 @@ function settingVars(s: UiSettings): string[] {
   const D = DENSITY[s.density];
   const H = HOVER[s.hover];
   const M = MOTION[s.motion];
-  const stack = UI_FONTS[s.font].stack;
+  const stack = fontStack(s);
   return [
     "/* Pictures for checkboxes and dropdowns (Tailwind: bg-(image:--ui-check-image)) */",
     `--ui-check-image: ${images(s).check};`,
@@ -1072,6 +1094,7 @@ export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string
       ` *  Only --ui-* variables and ui- ${tw ? "tokens and classes" : "classes"}, so it never changes your existing styles.`,
       tw ? ' *  Add it after Tailwind in resources/css/app.css: @import "tailwindcss"; @import "./ui.css";' : "",
       tw && font ? ` *  Your font: put @import url("${font}"); before @import "tailwindcss".` : "",
+      s.font === "custom" && s.customFont ? ` *  Your font: save its files in a fonts folder next to this file (${s.customFont.faces.map((f) => `fonts/${f.file}`).join(", ")}).` : "",
       ` *  Components to copy: ${SITE_URL}/components`,
       ` *  To change this theme, open ${SITE_URL}/theme-builder, choose "Open my ui.css" and drop this file in.`,
       ` *  @settings ${settingsLine(s)}`,
@@ -1081,6 +1104,8 @@ export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string
       .join("\n"),
     // In Tailwind the font goes before @import "tailwindcss" (see above): an @import here would come after Tailwind's CSS and be ignored.
     font && !tw ? `@import url("${font}");` : "",
+    // Top level in both files: @font-face doesn't belong in a layer.
+    ...(fontFaces(s).length ? [heading("Your font", "Uploaded in Theme Builder. Its files go in a fonts folder next to this file."), ...fontFaces(s)] : []),
     heading("Colours", "Each colour has shades 50 to 950. -on is the text colour on the solid colour."),
     rule(":root", colorVars(s, scales)),
     heading("Light and dark", darkNote),

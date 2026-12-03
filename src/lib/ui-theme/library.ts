@@ -99,8 +99,14 @@ export function readUiThemes(raw: string | null): StoredUiTheme[] {
  * ui.css for the preview frames. Google Fonts can't load inside the site's previews, so the
  * @import goes; the site's own font files (Inter, Nunito, Figtree) are loaded by the frame.
  */
+/**
+ * ui.css for the preview frames: without the font @import and the uploaded font's @font-face (its
+ * files aren't on this site; the preview loads them from the browser instead).
+ */
 export function previewCss(s: UiSettings): string {
-  return uiCss(s).replace(/^@import url\([^)]*\);\n/m, "");
+  return uiCss(s)
+    .replace(/^@import url\([^)]*\);\n/m, "")
+    .replace(/@font-face \{[^}]*\}\n*/g, "");
 }
 
 /**

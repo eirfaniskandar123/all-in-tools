@@ -8,9 +8,10 @@ import { DEVICE_WIDTHS, DeviceFrame, type Device } from "@/components/ui-library
 import { SAMPLE_SCREEN, STATES_SCREEN } from "@/lib/ui-theme/builder";
 import type { Flavour } from "@/lib/ui-theme/css";
 import { forcedStatesCss, previewCss } from "@/lib/ui-theme/library";
-import { UI_FONTS } from "@/lib/ui-theme/settings";
+import { fontLabel } from "@/lib/ui-theme/settings";
 import { cn } from "@/lib/utils";
 import { selectCls } from "./controls";
+import { usePreviewFont } from "./FontUpload";
 import { ColoursStep, GetFileStep, ShapeStep, StartStep, StatesStep, TextStep, type StartChoice } from "./steps";
 import { useBuilder } from "./useBuilder";
 
@@ -54,6 +55,7 @@ export function ThemeBuilder() {
   const css = useMemo(() => previewCss(deferred), [deferred]);
   const frameCss = useMemo(() => (view === "states" ? `${css}\n${forcedStatesCss(css)}` : css), [css, view]);
   const shownMode = s.dark === "off" ? "light" : mode;
+  const previewFont = usePreviewFont(b);
 
   const goStep = (n: number) => {
     setStep(n);
@@ -215,12 +217,12 @@ export function ThemeBuilder() {
           </div>
           <div className="max-h-[calc(100dvh-9rem)] overflow-auto bg-surface p-3">
             <DeviceFrame width={DEVICE_WIDTHS[device]}>
-              <BootstrapFrame title="Theme preview" body={view === "states" ? STATES_SCREEN : SAMPLE_SCREEN} themeCss={frameCss} mode={shownMode} fit minHeight={300} />
+              <BootstrapFrame title="Theme preview" body={view === "states" ? STATES_SCREEN : SAMPLE_SCREEN} themeCss={frameCss} mode={shownMode} font={previewFont} fit minHeight={300} />
             </DeviceFrame>
           </div>
           <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-border px-3 py-2 text-xs text-muted-foreground">
             <span>{widthNote}</span>
-            <span>{view === "states" ? "Every state at once, so you don't need a mouse." : `${UI_FONTS[s.font].label} · ${s.radius}px corners · ${s.motion === "off" ? "no motion" : `${s.motion} motion`}`}</span>
+            <span>{view === "states" ? "Every state at once, so you don't need a mouse." : `${fontLabel(s)} · ${s.radius}px corners · ${s.motion === "off" ? "no motion" : `${s.motion} motion`}`}</span>
           </p>
         </section>
       </div>

@@ -5,6 +5,16 @@ import { defaultUiCss, fontImport, readSettings, settingsLine, uiCss } from "./c
 import { buildScale, contrast, inkOn } from "./scale";
 import { DEFAULT_UI, LOOKS, SHADES, UI_COLORS, cleanSettings, withLook, type UiSettings } from "./settings";
 
+/** An uploaded font: two files and a variable italic. */
+const SATOSHI = {
+  family: "Satoshi",
+  faces: [
+    { file: "Satoshi-Regular.woff2", weight: 400, style: "normal" as const, variable: false },
+    { file: "Satoshi-Bold.ttf", weight: 700, style: "normal" as const, variable: false },
+    { file: "Satoshi-VariableItalic.woff2", weight: 400, style: "italic" as const, variable: true },
+  ],
+};
+
 /** A theme that turns on every optional part of the file. */
 const BUSY: UiSettings = {
   ...withLook(DEFAULT_UI, "bold"),
@@ -23,6 +33,7 @@ const VARIANTS: [string, UiSettings][] = [
   ["busy", BUSY],
   ...(Object.keys(LOOKS) as (keyof typeof LOOKS)[]).map((l) => [`look ${l}`, withLook(DEFAULT_UI, l)] as [string, UiSettings]),
   ["ring text, light only, motion off", { ...DEFAULT_UI, ring: { width: 2, color: "text", gap: 2 }, dark: "off", motion: "off" }],
+  ["uploaded font", { ...DEFAULT_UI, font: "custom", customFont: SATOSHI }],
 ];
 
 const vars = (css: string, selector: string) => {
@@ -39,6 +50,12 @@ describe("ui.css only touches ui- things", () => {
     const bad: string[] = [];
     root.walkAtRules((a) => {
       if (a.name === "keyframes" && !a.params.startsWith("ui-")) bad.push(`@keyframes ${a.params}`);
+      // An uploaded font only under its own ui- name, so it can't replace a font the page loads.
+      if (a.name === "font-face") {
+        const family = a.nodes?.find((n) => n.type === "decl" && n.prop === "font-family");
+        if (!family || !/^"ui-/.test((family as postcss.Declaration).value)) bad.push("@font-face without a ui- name");
+        return;
+      }
       if (!["import", "media", "keyframes"].includes(a.name)) bad.push(`@${a.name}`);
     });
     root.walkRules((r: Rule) => {
@@ -220,5 +237,54 @@ describe("colour scales", () => {
     }
     expect(buildScale("#1e1b4b").anchor).toBeGreaterThanOrEqual(900);
     expect(buildScale("#facc15").anchor).toBeLessThanOrEqual(400);
+  });
+});
+
+describe("an uploaded font", () => {
+  const s = cleanSettings({ ...DEFAULT_UI, font: "custom", customFont: SATOSHI });
+
+  it("loads its files from a fonts folder next to ui.css, under a ui- name", () => {
+    const css = uiCss(s);
+    expect(css).toContain('font-family: "ui-Satoshi";');
+    expect(css).toContain('src: url("fonts/Satoshi-Regular.woff2") format("woff2");');
+    expect(css).toContain('src: url("fonts/Satoshi-Bold.ttf") format("truetype");');
+    expect(css).toContain("font-weight: 100 900;"); // the variable font
+    expect(css).toContain("font-style: italic;");
+    expect(css).toContain("font-display: swap;");
+    expect(vars(css, ":root")["--ui-font"]).toBe('"ui-Satoshi", ui-sans-serif, system-ui, sans-serif');
+    expect(css).toContain("save its files in a fonts folder next to this file (fonts/Satoshi-Regular.woff2, fonts/Satoshi-Bold.ttf, fonts/Satoshi-VariableItalic.woff2)");
+    expect(fontImport(s)).toBeNull();
+  });
+
+  it("is at the top level in the Tailwind file too, not in a layer", () => {
+    const root = postcss.parse(uiCss(s, "tailwind"));
+    const faces: postcss.AtRule[] = [];
+    root.walkAtRules("font-face", (a) => void faces.push(a));
+    expect(faces).toHaveLength(3);
+    expect(faces.every((a) => a.parent === root)).toBe(true);
+  });
+
+  it("survives the settings line, and the previews leave the files out", async () => {
+    expect(readSettings(uiCss(s))).toEqual(s);
+    const { previewCss } = await import("./library");
+    expect(previewCss(s)).not.toContain("@font-face");
+    expect(previewCss(s)).toContain('--ui-font: "ui-Satoshi"');
+  });
+
+  it("refuses names and files that could break out of the CSS", () => {
+    const bad = (customFont: unknown) => cleanSettings({ ...DEFAULT_UI, font: "custom", customFont });
+    expect(bad({ family: "X\";}@import 'https://evil.example/z", faces: SATOSHI.faces }).font).toBe("inherit");
+    expect(bad({ family: "X", faces: [{ file: "../../x.woff2", weight: 400 }] }).font).toBe("inherit");
+    expect(bad({ family: "X", faces: [{ file: 'x.woff2") ; } body { color: red', weight: 400 }] }).font).toBe("inherit");
+    expect(bad({ family: "X", faces: [{ file: "x.exe", weight: 400 }] }).font).toBe("inherit");
+    expect(bad({ family: "X", faces: [] }).font).toBe("inherit");
+    // Weights are rounded to a real weight; repeated files are dropped; at most 8 files.
+    const ok = bad({ family: "  My Font ", faces: [{ file: "A.woff2", weight: 451 }, { file: "A.woff2", weight: 700 }, ...Array.from({ length: 10 }, (_, i) => ({ file: `F${i}.woff`, weight: 400 }))] });
+    expect(ok.font).toBe("custom");
+    expect(ok.customFont!.family).toBe("My Font");
+    expect(ok.customFont!.faces[0]).toEqual({ file: "A.woff2", weight: 500, style: "normal", variable: false });
+    expect(ok.customFont!.faces).toHaveLength(8);
+    // "Your own font" without its names falls back to the default.
+    expect(cleanSettings({ ...DEFAULT_UI, font: "custom", customFont: null }).font).toBe("inherit");
   });
 });

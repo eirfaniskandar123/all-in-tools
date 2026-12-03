@@ -42,7 +42,7 @@ export function DocExample({ c, e, lib }: { c: UiComponent; e: UiExample; lib: L
           <CopyButton text={code} label={`Copy ${lang} for ${e.title}`} />
         </div>
         {view === "preview" ? (
-          <LazyFrame title={`Preview of ${c.name}: ${e.title}`} html={e.preview ?? e.html} theme={{ css: lib.css, mode: lib.mode }} minHeight={e.minHeight ?? 96} />
+          <LazyFrame title={`Preview of ${c.name}: ${e.title}`} html={e.preview ?? e.html} theme={{ css: lib.css, mode: lib.mode, font: lib.font }} minHeight={e.minHeight ?? 96} />
         ) : (
           <>
             {bootstrapOnly && (

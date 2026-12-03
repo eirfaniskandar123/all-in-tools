@@ -5,6 +5,7 @@ import { UI_THEMES_KEY, readUiThemes, fromStudioTheme, type StoredUiTheme } from
 import { DEFAULT_UI, cleanSettings, type UiSettings } from "@/lib/ui-theme/settings";
 import { STARTERS as STUDIO_STARTERS, loadThemes, type SavedTheme } from "@/lib/theme-studio/storage";
 import { clearThemeSeed, takeThemeSeed } from "@/lib/store/handoff";
+import { loadFontFiles, saveFontFiles, toCustomFont, type StoredFont } from "@/lib/ui-theme/font-files";
 
 const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -27,6 +28,9 @@ export function useBuilder() {
   const [id, setId] = useState("");
   const [settings, setSettings] = useState<UiSettings>(DEFAULT_UI);
   const [ready, setReady] = useState(false);
+  /** The current theme's uploaded font files, kept in this browser. "missing": the theme names a font but its files aren't here. */
+  const [fontFiles, setFontFilesState] = useState<StoredFont | null>(null);
+  const [fontSaveFailed, setFontSaveFailed] = useState(false);
 
   const start = useCallback((list: StoredUiTheme[], s: UiSettings) => {
     const entry: StoredUiTheme = { id: newId(), settings: cleanSettings(s), updatedAt: Date.now() };
@@ -71,8 +75,45 @@ export function useBuilder() {
     return () => clearTimeout(t);
   }, [settings, id, ready]);
 
+  // The font files belong to a theme: load them whenever another theme opens.
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    setFontFilesState(null);
+    setFontSaveFailed(false);
+    loadFontFiles(id).then((f) => live && setFontFilesState(f));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
   const update = useCallback((patch: Partial<UiSettings>) => setSettings((s) => cleanSettings({ ...s, ...patch })), []);
+
+  /** Use uploaded font files for this theme (or, with null, stop using them). */
+  const setFontFiles = useCallback(
+    async (font: StoredFont | null) => {
+      setFontFilesState(font);
+      setSettings((s) => cleanSettings(font ? { ...s, font: "custom", customFont: toCustomFont(font) } : { ...s, font: s.font === "custom" ? "inherit" : s.font, customFont: null }));
+      setFontSaveFailed(!(await saveFontFiles(id, font)));
+    },
+    [id],
+  );
+  /** Rename the uploaded font (its files stay the same). */
+  const renameFont = useCallback((family: string) => {
+    setFontFilesState((f) => (f ? { ...f, family } : f));
+    setSettings((s) => (s.customFont ? cleanSettings({ ...s, customFont: { ...s.customFont, family } }) : s));
+  }, []);
+  // Keep the stored copy's name in step with the theme's.
+  useEffect(() => {
+    if (!id || !fontFiles || !settings.customFont || fontFiles.family === settings.customFont.family) return;
+    void saveFontFiles(id, { ...fontFiles, family: settings.customFont.family });
+  }, [id, fontFiles, settings.customFont]);
   const replace = useCallback((s: UiSettings, keepName = true) => setSettings((cur) => cleanSettings({ ...s, name: keepName ? cur.name : s.name })), []);
+
+  // Stored files only count when they are the files this theme's font names (opening another
+  // ui.css into this theme can change the font).
+  const cf = settings.customFont;
+  const matchedFiles = fontFiles && cf && cf.faces.every((f) => fontFiles.faces.some((x) => x.file === f.file)) ? fontFiles : null;
 
   return {
     ready,
@@ -93,7 +134,12 @@ export function useBuilder() {
       const t = studio.find((x) => x.id === studioId);
       if (t) start(themes, fromStudioTheme(t));
     },
+    fontFiles: matchedFiles,
+    fontSaveFailed,
+    setFontFiles,
+    renameFont,
     remove: () => {
+      void saveFontFiles(id, null);
       const rest = themes.filter((x) => x.id !== id);
       if (!rest.length) return start([], { ...DEFAULT_UI, name: "My theme" });
       persist(rest);
