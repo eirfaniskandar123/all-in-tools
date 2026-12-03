@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Seg } from "@/components/theme-builder/controls";
+import { ColourField, type Swatch } from "@/components/ui/colour-picker";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { useCopy } from "@/components/ui-library/Code";
 import type { Library } from "@/components/ui-library/useLibrary";
 import { downloadBlob } from "@/lib/image/process";
 import { searchIcons, type Icon } from "@/lib/icons/library";
 import { EXPORT_SIZES, PRESETS, applyPreset, makerSvg, presetOf, svgToPng, type MakerFill, type MakerSettings, type MakerShape, type PresetId } from "@/lib/icons/maker";
 import { buildScale } from "@/lib/ui-theme/scale";
+import { colorHex, colorNames } from "@/lib/ui-theme/settings";
 import { setHandoff } from "@/lib/store/handoff";
 import { cn } from "@/lib/utils";
 import { IconSvg } from "./shared";
@@ -36,17 +39,8 @@ function Range({ label, value, min, max, step, unit = "", onChange }: { label: s
   );
 }
 
-function ColorInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <input
-      type="color"
-      aria-label={label}
-      title={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-8 w-10 cursor-pointer rounded-md border border-border bg-surface p-0.5 [&::-moz-color-swatch]:rounded [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
-    />
-  );
+function ColorInput({ label, value, onChange, swatches }: { label: string; value: string; onChange: (v: string) => void; swatches?: Swatch[] }) {
+  return <ColourField size="sm" hexInput={false} label={label} value={value} onChange={onChange} swatches={swatches} swatchesTitle="Theme colours" />;
 }
 
 export function IconMaker({
@@ -65,6 +59,7 @@ export function IconMaker({
   lib: Library;
 }) {
   const router = useRouter();
+  const themeSwatches: Swatch[] = colorNames(lib.theme.settings).map((c) => ({ name: c, hex: colorHex(lib.theme.settings, c) }));
   const [dark, setDark] = useState(false);
   const [find, setFind] = useState("");
   const [problem, setProblem] = useState("");
@@ -192,7 +187,7 @@ export function IconMaker({
           <Range label="Line" value={m.stroke} min={1} max={3} step={0.25} onChange={(stroke) => setM({ stroke })} />
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span className="w-16 shrink-0">Colour</span>
-            <ColorInput label="Icon colour" value={m.fg ?? m.bg1} onChange={(fg) => setM({ fg })} />
+            <ColorInput swatches={themeSwatches} label="Icon colour" value={m.fg ?? m.bg1} onChange={(fg) => setM({ fg })} />
             {m.fg && (
               <button type="button" className="text-primary underline underline-offset-2" onClick={() => setM({ fg: null })}>
                 Same as background
@@ -231,26 +226,24 @@ export function IconMaker({
           )}
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="w-16 shrink-0">Colours</span>
-            <ColorInput label="Background colour" value={m.bg1} onChange={(bg1) => setM({ bg1 })} />
-            {m.fill === "gradient" && m.shape !== "none" && <ColorInput label="Second gradient colour" value={m.bg2} onChange={(bg2) => setM({ bg2 })} />}
-            <select
-              aria-label="Take colours from a theme"
+            <ColorInput swatches={themeSwatches} label="Background colour" value={m.bg1} onChange={(bg1) => setM({ bg1 })} />
+            {m.fill === "gradient" && m.shape !== "none" && <ColorInput swatches={themeSwatches} label="Second gradient colour" value={m.bg2} onChange={(bg2) => setM({ bg2 })} />}
+            <SelectMenu
+              label="Take colours from a theme"
+              placeholder="Take colours from a theme…"
+              search="Find a theme"
+              emptyText="No theme with that name"
+              size="sm"
+              className="min-w-0 flex-1"
               value=""
-              onChange={(e) => {
-                const t = lib.themes.find((x) => x.id === e.target.value) ?? (e.target.value === "default" ? lib.theme : null);
+              onChange={(id) => {
+                const t = lib.themes.find((x) => x.id === id);
                 if (!t) return;
                 const primary = t.settings.colors.primary;
                 setM({ bg1: primary, bg2: buildScale(primary).shades[800] });
               }}
-              className="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-[13px] text-foreground"
-            >
-              <option value="">Take colours from a theme…</option>
-              {lib.themes.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
+              items={lib.themes.map((t) => ({ value: t.id, label: t.label, dot: t.settings.colors.primary, tag: t.tag }))}
+            />
           </div>
         </div>
 

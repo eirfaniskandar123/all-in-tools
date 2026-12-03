@@ -5,6 +5,7 @@ import { __unstable__loadDesignSystem, compile } from "tailwindcss";
 import { describe, expect, it } from "vitest";
 import { fontImport, readFlavour, readSettings, uiCss } from "./css";
 import { DEFAULT_UI, cleanSettings, type UiSettings } from "./settings";
+import { toTailwind } from "./tailwind";
 
 /** Load Tailwind's own CSS from node_modules, as a bundler would. */
 const loadStylesheet = async (id: string, base: string) => {
@@ -115,5 +116,22 @@ describe("ui.css for Tailwind v4", () => {
     const out = (await compile(twEntry(DEFAULT_UI), { base: process.cwd(), loadStylesheet })).build(["rounded-none"]);
     expect(out).toMatch(/@layer components\s*\{[\s\S]*\.ui-btn \{/);
     expect(out).toMatch(/@layer utilities\s*\{[\s\S]*\.rounded-none/);
+  });
+});
+
+describe("your own colours in Tailwind", () => {
+  it("become working utilities, and library code with them converts", async () => {
+    const s = cleanSettings({ ...DEFAULT_UI, extraColors: [{ name: "accent", hex: "#db2777" }, { name: "brand-2", hex: "#0d9488" }] });
+    const ds = await twDesign(s);
+    const classes = ["bg-ui-accent", "bg-ui-accent-700", "text-ui-on-accent", "hover:bg-ui-accent-hover", "bg-ui-brand-2-soft", "text-ui-brand-2-text"];
+    const css = ds.candidatesToCss(classes);
+    classes.forEach((c, i) => expect(css[i], c).toBeTruthy());
+    const html = toTailwind('<button class="ui-btn ui-btn-accent">Go</button> <span class="ui-badge ui-badge-brand-2-700">New</span> <p class="ui-text-accent">Hi</p>');
+    expect(html).toContain("bg-ui-accent ");
+    expect(html).toContain("text-ui-on-accent");
+    expect(html).toContain("text-ui-brand-2-text");
+    expect(html).toContain("text-ui-accent-text");
+    // No ui- class is left over (ui- inside a Tailwind class like bg-ui-accent is fine).
+    expect(html).not.toMatch(/class="(?:[^"]*\s)?ui-(btn|badge|text)-/);
   });
 });

@@ -178,7 +178,7 @@ export const BUTTON: UiComponent = {
   ],
   options: [
     ["variant", "solid", "solid, soft, outline, ghost or link."],
-    ["color", "primary", "primary, secondary, success, danger, warning, info, or a shade like primary-700."],
+    ["color", "primary", "primary, secondary, success, danger, warning, info, one of your own colours from Theme Builder, or a shade like primary-700."],
     ["size", "normal", "sm or lg."],
     ["size-sm, size-md, size-lg, size-xl", "none", "The size from that screen width up, e.g. size-md=\"lg\"."],
     ["icon", "none", "An icon name, like plus. Needs x-pt.icon and the icon's file."],

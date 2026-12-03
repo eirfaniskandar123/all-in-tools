@@ -5,7 +5,7 @@
 ## Steps
 
 1. **Start**: Bootstrap, a Bootstrap template (its CSS is read with `kit/template.ts`), Tailwind (sets the file to the Tailwind v4 version), your own CSS (`importTheme` finds a brand colour and corners), nothing yet, or open a `ui.css` (`readSettings`) or a Theme Studio `purpletab-theme.json` (`fromStudioTheme`). Five ready-made themes.
-2. **Colours**: brand colour, a 50–950 scale per colour with contrast numbers (the exact colour is ringed at its nearest shade), other colours, greys (gray, cool, warm, tinted), dark mode (follows `data-bs-theme`, also the device, or light only), readability checks with "Use a darker shade".
+2. **Colours**: brand colour, a 50–950 scale per colour with contrast numbers (the exact colour is ringed at its nearest shade), other colours plus **your own colours** (see below), greys (gray, cool, warm, tinted), dark mode (follows `data-bs-theme`, also the device, or light only), readability checks with "Use a darker shade".
 3. **Text**: font (every font is hosted in `public/vendor/fonts`, so the preview shows it, or **your own font**, see below), base size, heading weight.
 4. **Shape**: look (Classic, Modern, Soft, Bold), corners, borders, shadows, spacing, and screen sizes for `sm:`–`xxl:` (match Bootstrap, match Tailwind, or custom).
 5. **States and motion**: hover strength, focus ring (width, colour, gap), pressed, disabled, motion.
@@ -15,7 +15,7 @@ The preview is one sandboxed `BootstrapFrame` showing a sample app page (`SAMPLE
 
 ## Saving
 
-Themes are saved in `localStorage` under `purpletab:ui-themes` as `{ id, settings, updatedAt }`, the same list the component library reads, so a theme shows in the library straight away. Theme Studio's old themes (`purpletab:themes`) are never changed: the builder lists them under "From Theme Studio" and opening one makes a copy. The library also shows them as "(Theme Studio)".
+Themes are saved in `localStorage` under `purpletab:ui-themes` as `{ id, settings, updatedAt }`, the same list the component library reads, so a theme shows in the library straight away. Theme Studio's old themes (`purpletab:themes`) are never changed: the builder lists them under "From Theme Studio" and opening one makes a copy. The library shows them with a "Theme Studio" tag. Theme pickers show when each theme last changed, so themes with the same name can be told apart.
 
 Every setting is also saved in the downloaded file's header (`@settings {…}`), so opening the file later brings the theme back. Opening a Tailwind `ui.css` (`readFlavour`) also switches the format back to Tailwind.
 
@@ -23,7 +23,15 @@ Every setting is also saved in the downloaded file's header (`@settings {…}`),
 
 - `src/lib/ui-theme/builder.ts`: reading start files, readability, `darkerShade`, `toThemeInput`, the preview pages. Tested in `builder.test.ts`.
 - `src/components/theme-builder/`: `useBuilder` (state, saving, Theme Studio import, the Color palette tool's colour handoff), `steps.tsx`, `ThemeBuilder.tsx`.
-- Browser tests: `e2e/theme-builder.spec.ts`.
+- Browser tests: `e2e/theme-builder.spec.ts`, `e2e/pickers.spec.ts`.
+- The site's dropdown and colour picker (used here, in the library, Icon maker and the image tools): `src/components/ui/select-menu.tsx` (`SelectMenu`: search, groups, colour dots, notes, tags, actions; `role=combobox` with a listbox, portalled to `<body>`) and `src/components/ui/colour-picker.tsx` (`ColourField`, `ColourButton`: shade square, hue bar, HEX/RGB/HSL, pick from screen where the browser has `EyeDropper`, theme / recently used (`purpletab:recent-colours`) / Tailwind swatches). Colour maths: `src/lib/colour-convert.ts`.
+
+## Your own colours
+
+"Add a colour" in the Colours step adds up to 6 named colours (`extraColors: [{ name, hex }]` in the settings). Each gets everything a built-in colour gets: the 50–950 scale, `-on` and `-text`, `ui-btn-{name}`, `ui-badge-…`, `ui-alert-…`, `ui-text-…` and every shade class, the Tailwind tokens (`bg-ui-{name}`, `text-ui-on-{name}` …), `color="{name}"` in Blade, a readability check, and a place in the Playground's colour list while that theme is showing.
+
+- Names are lower-case letters, numbers and dashes (`accent`, `brand-2`). `colorNameProblem` refuses names that would clash: the built-in colours and every word ui.css already uses after `--ui-`, `--color-ui-` or a colour class (`RESERVED_COLOR_WORDS`; a test keeps the list complete), and endings every colour already gets (`-on`, `-text`, `-soft` …, or a shade number).
+- `colorNames(s)` and `colorHex(s, name)` list and read every colour; the generator, readability checks and the Tailwind converter use them.
 
 ## Your own font
 

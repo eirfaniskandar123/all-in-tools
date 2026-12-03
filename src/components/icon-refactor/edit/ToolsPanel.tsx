@@ -1,6 +1,7 @@
 "use client";
 
 import { Crop, Droplet, PaintBucket, Scaling } from "lucide-react";
+import { ColourButton, ColourField } from "@/components/ui/colour-picker";
 import { effectiveSettings } from "@/lib/icon-refactor/render";
 import type { EditSettings, Preset } from "@/lib/icon-refactor/types";
 import { Swatch } from "../preset-ui";
@@ -78,21 +79,16 @@ export function ToolsPanel({
               style={s.color ? { background: s.color } : undefined}
             />
           ))}
-          <label
-            title="Custom colour"
+          <ColourButton
+            label="Custom background colour"
+            value={customBg}
+            onChange={(hex) => onEdit({ background: hex.toUpperCase() })}
             className={cx(
               "relative h-8 w-8 cursor-pointer overflow-hidden rounded-lg border border-border",
               !named && "ring-2 ring-primary ring-offset-2 ring-offset-background",
             )}
             style={{ background: "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)" }}
-          >
-            <input
-              type="color"
-              value={customBg}
-              onChange={(e) => onEdit({ background: e.target.value.toUpperCase() })}
-              className="absolute inset-0 cursor-pointer opacity-0"
-            />
-          </label>
+          />
         </div>
         <p className="text-xs text-muted-foreground">
           Selected: <span className="font-medium text-foreground">{bgLabel}</span>
@@ -103,13 +99,7 @@ export function ToolsPanel({
         <div className="flex items-center justify-between">
           <Toggle checked={!!edit.tint} onChange={(on) => onEdit({ tint: on ? "#111827" : null })} label="Monochrome" />
           {edit.tint && (
-            <input
-              type="color"
-              value={edit.tint}
-              onChange={(e) => onEdit({ tint: e.target.value.toUpperCase() })}
-              className="h-8 w-10 cursor-pointer rounded border border-border"
-              aria-label="Tint colour"
-            />
+            <ColourField size="sm" hexInput={false} label="Tint colour" value={edit.tint} onChange={(hex) => onEdit({ tint: hex.toUpperCase() })} />
           )}
         </div>
         {presets.length > 0 && (

@@ -3,6 +3,7 @@
 import { ArrowRight, Download, LoaderCircle, RotateCcw, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ColourField } from "@/components/ui/colour-picker";
 import { Segmented } from "@/components/ui/segmented";
 import { canvasToBlob, fileToCanvas } from "@/lib/image/decode";
 import { downloadBlob, zipFiles } from "@/lib/image/process";
@@ -282,8 +283,7 @@ export function SocialSizesTool() {
               />
               {backdrop === "colour" && (
                 <div className="flex items-center gap-3">
-                  <input type="color" aria-label="Background colour" value={colour} onChange={(e) => setColour(e.target.value)} className="size-10 cursor-pointer rounded-md border border-border bg-transparent" />
-                  <span className="font-mono text-sm">{colour.toUpperCase()}</span>
+                  <ColourField label="Background colour" value={colour} onChange={setColour} />
                 </div>
               )}
             </Section>

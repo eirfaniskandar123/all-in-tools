@@ -3,7 +3,7 @@ import postcss, { type Rule } from "postcss";
 import { describe, expect, it } from "vitest";
 import { defaultUiCss, fontImport, readSettings, settingsLine, uiCss } from "./css";
 import { buildScale, contrast, inkOn } from "./scale";
-import { DEFAULT_UI, LOOKS, SHADES, UI_COLORS, cleanSettings, withLook, type UiSettings } from "./settings";
+import { DEFAULT_UI, LOOKS, RESERVED_COLOR_WORDS, SHADES, UI_COLORS, cleanSettings, colorHex, colorNameProblem, colorNames, withColor, withLook, type UiSettings } from "./settings";
 
 /** An uploaded font: two files and a variable italic. */
 const SATOSHI = {
@@ -20,6 +20,7 @@ const BUSY: UiSettings = {
   ...withLook(DEFAULT_UI, "bold"),
   name: "Order desk",
   colors: { ...DEFAULT_UI.colors, primary: "#7c3aed", warning: "#facc15" },
+  extraColors: [{ name: "accent", hex: "#db2777" }],
   neutral: "brand",
   dark: "device",
   font: "ibm-plex-sans",
@@ -286,5 +287,70 @@ describe("an uploaded font", () => {
     expect(ok.customFont!.faces).toHaveLength(8);
     // "Your own font" without its names falls back to the default.
     expect(cleanSettings({ ...DEFAULT_UI, font: "custom", customFont: null }).font).toBe("inherit");
+  });
+});
+
+describe("your own colours", () => {
+  const ACCENT = cleanSettings({ ...DEFAULT_UI, extraColors: [{ name: "accent", hex: "#DB2777" }, { name: "brand-2", hex: "#0d9488" }] });
+
+  it("get everything a built-in colour gets, in both files", () => {
+    const css = uiCss(ACCENT);
+    expect(css).toContain("--ui-accent: #db2777;");
+    expect(css).toContain("--ui-accent-on: ");
+    expect(css).toContain("--ui-accent-950: ");
+    expect(css).toContain("--ui-accent-text: ");
+    expect(css).toMatch(/\.ui-btn-accent,\n\.ui-badge-accent,\n\.ui-alert-accent/);
+    expect(css).toContain(".ui-btn-brand-2-700,");
+    expect(css).toContain(".ui-text-brand-2 {");
+    const tw = uiCss(ACCENT, "tailwind");
+    expect(tw).toContain("--color-ui-accent: var(--ui-accent);");
+    expect(tw).toContain("--color-ui-on-brand-2-700: ");
+    expect(tw).toContain("--color-ui-accent-soft: ");
+    expect(readSettings(css)!.extraColors).toEqual([{ name: "accent", hex: "#db2777" }, { name: "brand-2", hex: "#0d9488" }]);
+  });
+
+  it("names that would clash, bad colours and too many are left out", () => {
+    const s = cleanSettings({
+      ...DEFAULT_UI,
+      extraColors: [
+        { name: "primary", hex: "#111111" },
+        { name: "muted", hex: "#111111" },
+        { name: "accent-700", hex: "#111111" },
+        { name: "accent-on", hex: "#111111" },
+        { name: "Accent", hex: "#db2777" },
+        { name: "accent", hex: "#000000" },
+        { name: "x;}body{", hex: "#111111" },
+        { name: "teal", hex: "red" },
+        ...["c1", "c2", "c3", "c4", "c5", "c6", "c7"].map((name) => ({ name, hex: "#123456" })),
+      ],
+    });
+    expect(s.extraColors.map((c) => c.name)).toEqual(["accent", "c1", "c2", "c3", "c4", "c5"]);
+    expect(colorNameProblem("primary-2")).toMatch(/already used/);
+    expect(colorNameProblem("text")).toMatch(/already used/);
+    expect(colorNameProblem("brand-50")).toMatch(/Don't end/);
+    expect(colorNameProblem("Brand")).toMatch(/lower-case/);
+    expect(colorNameProblem("accent", ["accent"])).toMatch(/already have/);
+    expect(colorNameProblem("brand-2")).toBeNull();
+  });
+
+  it("the list of words ui.css uses is complete, so no colour name can clash", () => {
+    const used = new Set<string>();
+    for (const look of Object.keys(LOOKS) as (keyof typeof LOOKS)[]) {
+      for (const flavour of ["bootstrap", "tailwind"] as const) {
+        const css = uiCss({ ...withLook(DEFAULT_UI, look), dark: "device" }, flavour);
+        for (const m of css.matchAll(/--(?:color-)?ui-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
+        for (const m of css.matchAll(/\.ui-(?:btn|badge|alert|progress|avatar|toast|timeline-dot|text)-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
+        for (const m of css.matchAll(/@utility [a-z]+-ui-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
+      }
+    }
+    const allowed = new Set<string>([...UI_COLORS, ...RESERVED_COLOR_WORDS]);
+    expect([...used].filter((w) => !allowed.has(w))).toEqual([]);
+  });
+
+  it("show in the readability checks and the colour helpers", () => {
+    expect(colorNames(ACCENT)).toEqual([...UI_COLORS, "accent", "brand-2"]);
+    expect(colorHex(ACCENT, "brand-2")).toBe("#0d9488");
+    expect(withColor(ACCENT, "accent", "#be185d").extraColors[0]).toEqual({ name: "accent", hex: "#be185d" });
+    expect(withColor(ACCENT, "danger", "#b91c1c").colors.danger).toBe("#b91c1c");
   });
 });

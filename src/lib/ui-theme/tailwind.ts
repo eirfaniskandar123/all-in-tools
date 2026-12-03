@@ -4,10 +4,12 @@
  * class list is mapped together, because a button's look depends on its style and colour at once.
  * Components that need Bootstrap's JavaScript get hand-written native versions (see NATIVE).
  */
-import { UI_COLORS } from "./settings";
+import { UI_COLORS, colorNameProblem } from "./settings";
 
 const COLORS = UI_COLORS as readonly string[];
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+/** A built-in colour, or a name someone could give their own colour (ui-btn-accent). */
+const isColor = (name: string) => COLORS.includes(name) || colorNameProblem(name) === null;
 
 /** Bootstrap utilities used in the examples, and their Tailwind equivalents. */
 const BS: Record<string, string> = {
@@ -163,8 +165,11 @@ const STATIC: Record<string, string> = {
 /** The colour a component asks for: "danger", or "primary" with a shade like 700. */
 function colorIn(list: string[], prefix: string, fallback = "primary"): { c: string; shade?: number; explicit: boolean } {
   for (const cls of list) {
-    const m = cls.match(new RegExp(`^${prefix}-([a-z]+)(?:-(\\d+))?$`));
-    if (m && COLORS.includes(m[1]) && (!m[2] || SHADES.includes(Number(m[2])))) return { c: m[1], shade: m[2] ? Number(m[2]) : undefined, explicit: true };
+    const m = cls.match(new RegExp(`^${prefix}-([a-z][a-z0-9-]*)$`));
+    if (!m) continue;
+    const shaded = m[1].match(/^(.+)-(\d+)$/);
+    if (shaded && SHADES.includes(Number(shaded[2])) && isColor(shaded[1])) return { c: shaded[1], shade: Number(shaded[2]), explicit: true };
+    if (isColor(m[1])) return { c: m[1], explicit: true };
   }
   return { c: fallback, explicit: false };
 }
@@ -365,8 +370,8 @@ export function convertClasses(list: string[], tag = "div", attrs = ""): string[
 
   for (const cls of list) {
     if (done.has(cls)) continue;
-    const m = cls.match(/^ui-text-([a-z]+)$/);
-    if (m && COLORS.includes(m[1])) out.push(`text-ui-${m[1]}-text`);
+    const m = cls.match(/^ui-text-([a-z][a-z0-9-]*)$/);
+    if (m && isColor(m[1])) out.push(`text-ui-${m[1]}-text`);
     else if (STATIC[cls]) out.push(STATIC[cls]);
     else if (HELPERS[cls]) out.push(HELPERS[cls]);
     else if (cls in BS) out.push(BS[cls]);

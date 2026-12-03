@@ -4,6 +4,7 @@ import { Copy, Download, Eraser, FlipHorizontal2, Grid3x3, PaintBucket, Pencil, 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { ColourButton } from "@/components/ui/colour-picker";
 import { Segmented } from "@/components/ui/segmented";
 import { canvasToBlob } from "@/lib/image/decode";
 import { downloadBlob } from "@/lib/image/process";
@@ -461,16 +462,9 @@ export function PixelMaker() {
                 <span className="font-mono text-sm font-semibold tabular-nums">{colour.toUpperCase()}</span>
                 <span className="text-xs text-muted-foreground">Current colour</span>
               </span>
-              <label className="relative ml-auto inline-flex h-9 cursor-pointer items-center rounded-lg border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted">
+              <ColourButton label="Custom colour" value={colour} onChange={pickColour} className="ml-auto inline-flex h-9 cursor-pointer items-center rounded-lg border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted">
                 Custom
-                <input
-                  type="color"
-                  aria-label="Custom colour"
-                  value={colour}
-                  onChange={(e) => pickColour(e.target.value)}
-                  className="absolute inset-0 cursor-pointer opacity-0"
-                />
-              </label>
+              </ColourButton>
             </div>
             <div className="flex flex-col gap-1.5">
               <span className="text-xs text-muted-foreground">Recently used</span>

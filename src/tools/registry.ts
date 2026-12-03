@@ -633,6 +633,7 @@ const ALL_TOOLS: ToolDef[] = [
       { q: "I made a theme in Theme Studio. Can I keep it?", a: "Yes. Your saved Theme Studio themes are listed under Your themes, and you can open your purpletab-theme.json file on the first step." },
       { q: "How do I change the theme later?", a: "Open your ui.css on the first step, change what you need, and download it again." },
       { q: "Can I use my own font?", a: "Yes. Upload its .woff2, .woff, .ttf or .otf files in the Text step. They stay on your computer: ui.css loads them from a fonts folder next to it, and you can download both as one ZIP." },
+      { q: "Can I add more colours than the built-in ones?", a: "Yes. In the Colours step, choose Add a colour and give it a name like accent. Up to 6 of your own colours each get a full 50 to 950 scale, buttons, badges, alerts, text colours, Tailwind classes and color=\"accent\" in Blade." },
       { q: "Where are my themes saved?", a: "In this browser only. They are never uploaded." },
     ],
     next: ["components", "icons"],
