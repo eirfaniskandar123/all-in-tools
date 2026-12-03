@@ -4,7 +4,8 @@
  */
 import { radii, withKit, type StudioTheme } from "@/lib/theme-studio/kit/model";
 import type { SavedTheme } from "@/lib/theme-studio/storage";
-import { uiCss } from "./css";
+import { uiCss, type Flavour } from "./css";
+import { UI_VERSION } from "./versions";
 import { DEFAULT_UI, cleanSettings, withLook, type UiSettings } from "./settings";
 
 /** Themes made in Theme Builder: [{ id, settings, updatedAt }]. Only Theme Builder lists and saves them. */
@@ -23,22 +24,35 @@ export interface ShownTheme {
   themeId?: string;
   /** false: the file is kept, but the default look is showing. */
   on: boolean;
+  /** The ui.css version the file was made with (see versions.ts). */
+  version: number;
+  /** Bootstrap or Tailwind: the updated file comes in the same one. */
+  flavour: Flavour;
 }
+
+/** Tell the page (sidebar, What's new) that the shown ui.css changed. */
+export const SHOWN_THEME_EVENT = "purpletab:shown-theme";
 
 export function readShownTheme(raw: string | null): ShownTheme | null {
   try {
     const t = raw ? (JSON.parse(raw) as Partial<ShownTheme>) : null;
     if (!t || typeof t !== "object" || !t.settings) return null;
-    return { settings: cleanSettings(t.settings), themeId: typeof t.themeId === "string" && /^[w-]{1,40}$/.test(t.themeId) ? t.themeId : undefined, on: t.on !== false };
+    return {
+      settings: cleanSettings(t.settings),
+      themeId: typeof t.themeId === "string" && /^[w-]{1,40}$/.test(t.themeId) ? t.themeId : undefined,
+      on: t.on !== false,
+      version: typeof t.version === "number" && t.version >= 1 && t.version <= UI_VERSION ? Math.round(t.version) : UI_VERSION,
+      flavour: t.flavour === "tailwind" ? "tailwind" : "bootstrap",
+    };
   } catch {
     return null;
   }
 }
 
 /** Show this theme in the component library and the icon maker, in this tab (Theme Builder's hand-off). */
-export function showInLibrary(settings: UiSettings, themeId?: string) {
+export function showInLibrary(settings: UiSettings, themeId?: string, flavour: Flavour = "bootstrap") {
   try {
-    sessionStorage.setItem(SHOWN_THEME_KEY, JSON.stringify({ settings, themeId, on: true } satisfies ShownTheme));
+    sessionStorage.setItem(SHOWN_THEME_KEY, JSON.stringify({ settings, themeId, on: true, version: UI_VERSION, flavour } satisfies ShownTheme));
   } catch {
     /* storage blocked: the library opens in its default look */
   }

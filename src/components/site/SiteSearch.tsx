@@ -27,12 +27,21 @@ type ComponentIndex = { label: string; sub: string; href: string; example: boole
 let componentIndex: Promise<ComponentIndex> | null = null;
 /** The component list is big, so it loads the first time someone searches. */
 function loadComponents(): Promise<ComponentIndex> {
-  componentIndex ??= import("@/lib/ui-theme/components").then(({ UI_COMPONENTS, GROUPS }) =>
-    UI_COMPONENTS.flatMap((c) => [
+  componentIndex ??= import("@/lib/ui-theme/components").then(({ UI_COMPONENTS, GROUPS }) => [
+    ...UI_COMPONENTS.flatMap((c) => [
       { label: c.name, sub: GROUPS.find((g) => g.id === c.group)?.label ?? "Component", href: `/components/${c.id}`, example: false },
       ...c.examples.map((e) => ({ label: `${c.name}: ${e.title}`, sub: "Example", href: `/components/${c.id}#${e.id}`, example: true })),
     ]),
-  );
+    { label: "Utilities", sub: "Colour shades, text sizes, corners, shadows, md:", href: "/components/utilities", example: false },
+    ...[
+      ["Colour utilities", "colours"],
+      ["Text sizes", "text"],
+      ["Corners and shadows", "shape"],
+      ["Screen sizes (sm: md: lg:)", "screens"],
+      ["Hover and focus", "states"],
+    ].map(([label, id]) => ({ label: `Utilities: ${label}`, sub: "Utilities", href: `/components/utilities#${id}`, example: true })),
+    { label: "What's new", sub: "ui.css versions", href: "/components/whats-new", example: false },
+  ]);
   return componentIndex;
 }
 

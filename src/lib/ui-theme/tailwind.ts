@@ -97,6 +97,11 @@ const STATIC: Record<string, string> = {
   "ui-alert-title": "m-0 mb-[.15em] font-semibold",
   "ui-field": "flex flex-col gap-1.5 min-w-0",
   "ui-label": `${fs(0.875)} font-semibold leading-[1.4] text-ui-text`,
+  "ui-colour": "flex flex-wrap items-center gap-2 [&>input[type=text]]:flex-1 [&>input[type=text]]:min-w-28 [&>input[type=text]]:max-w-40 [&>input[type=text]]:font-mono",
+  "ui-colour-swatch":
+    "flex-none size-(--ui-h-md) p-[3px] bg-ui-field border-ui-min border-ui-border-strong rounded-ui cursor-pointer appearance-none [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-[calc(var(--ui-radius)-3px)] [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-[calc(var(--ui-radius)-3px)] focus-visible:outline-none focus-visible:ring-ui",
+  "ui-colour-swatches": "flex basis-full flex-wrap gap-1.5",
+  "ui-colour-option": "size-6 p-0 border-0 rounded-full cursor-pointer shadow-[inset_0_0_0_1px_rgb(0_0_0/.12)] aria-pressed:shadow-[0_0_0_2px_var(--ui-bg),0_0_0_4px_var(--ui-text)] focus-visible:outline-none focus-visible:ring-ui",
   "ui-input-group": "flex items-stretch w-full [&>input]:flex-1 [&>input]:min-w-0 [&>input:not(:first-child)]:rounded-l-none [&>input:not(:last-child)]:rounded-r-none",
   "ui-input-addon": `flex items-center px-[.75em] ${fs(0.9375)} whitespace-nowrap text-ui-muted bg-ui-surface border-ui-min border-ui-border first:border-r-0 first:rounded-l-ui last:border-l-0 last:rounded-r-ui`,
   "ui-help": `m-0 ${fs(0.8125)} leading-[1.45] text-ui-muted`,

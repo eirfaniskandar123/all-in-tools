@@ -11,6 +11,7 @@
  * - Dark mode follows Bootstrap's switch (data-bs-theme) by default, not the device.
  */
 import { SITE_URL } from "@/lib/site";
+import { UI_VERSION } from "./versions";
 import { buildScale, inkOn, mixHex, contrast, type Scale } from "./scale";
 import {
   BREAKPOINT_NAMES,
@@ -196,6 +197,7 @@ function settingVars(s: UiSettings): string[] {
   const M = MOTION[s.motion];
   const stack = fontStack(s);
   return [
+    `--ui-version: ${UI_VERSION};  /* which ui.css this is: ${SITE_URL}/components/whats-new */`,
     "/* Pictures for checkboxes and dropdowns (Tailwind: bg-(image:--ui-check-image)) */",
     `--ui-check-image: ${images(s).check};`,
     `--ui-dash-image: ${images(s).dash};`,
@@ -421,6 +423,59 @@ function others(s: UiSettings): string[] {
     rule("textarea.ui-input", ["height: auto;", "min-height: calc(var(--ui-h-md) * 2.4);", "padding: .55em .75em;", "resize: vertical;"]),
     rule("select.ui-input", ["padding-right: 2.25em;", `background-image: ${chevron};`, "background-repeat: no-repeat;", "background-position: right .75em center;", "background-size: 1em;"]),
     rule("select.ui-input[multiple],\nselect.ui-input[size]", ["height: auto;", "padding: .5em .75em;", "background-image: none;"]),
+
+    heading("Select menu", '<select data-ui-select class="ui-input"> and the ui.css script: a list with search, colour dots and groups.', "The <select> stays (hidden) for the form; the script draws the rest."),
+    rule(".ui-select", ["position: relative;", "display: block;", "width: 100%;"]),
+    rule(".ui-select [hidden]", ["display: none !important;"]),
+    rule(".ui-select-native", ["position: absolute;", "inset: 0;", "width: 100%;", "height: 100%;", "opacity: 0;", "pointer-events: none;"]),
+    rule(".ui-select-button", ["display: flex;", "align-items: center;", "gap: .5em;", "text-align: left;", "cursor: pointer;", "padding-right: 2.25em;", `background-image: ${chevron};`, "background-repeat: no-repeat;", "background-position: right .75em center;", "background-size: 1em;"]),
+    rule(".ui-select-value", ["flex: 1;", "min-width: 0;", "overflow: hidden;", "text-overflow: ellipsis;", "white-space: nowrap;"]),
+    rule(".ui-select-value.is-placeholder", ["color: var(--ui-muted);"]),
+    rule(".ui-select-dot", ["width: .625em;", "height: .625em;", "border-radius: 50%;", "flex: none;"]),
+    rule(".ui-select-pop", [
+      "position: absolute;",
+      "z-index: 1050;",
+      "top: calc(100% + .375rem);",
+      "left: 0;",
+      "right: 0;",
+      "min-width: 12rem;",
+      "padding: .25rem;",
+      "font-family: var(--ui-font, inherit);",
+      "color: var(--ui-text);",
+      "background-color: var(--ui-bg);",
+      "border: max(1px, var(--ui-bw)) solid var(--ui-border);",
+      "border-radius: var(--ui-radius-card);",
+      "box-shadow: var(--ui-shadow-raised);",
+      "animation: ui-pop var(--ui-base) var(--ui-ease);",
+    ]),
+    rule(".ui-select-up .ui-select-pop", ["top: auto;", "bottom: calc(100% + .375rem);"]),
+    rule(".ui-select-search", ["margin: -.25rem -.25rem .25rem;", "padding: .25rem;", "border-bottom: 1px solid var(--ui-border);"]),
+    rule(".ui-select-search input", ["width: 100%;", "padding: .4em .5em;", "font: inherit;", "color: inherit;", "background: transparent;", "border: 0;", "outline: none;"]),
+    rule(".ui-select-list", ["max-height: 16rem;", "overflow-y: auto;", "overscroll-behavior: contain;"]),
+    rule(".ui-select-group", ["padding: .5rem .625rem .25rem;", "font-size: .75em;", "font-weight: 600;", "color: var(--ui-muted);"]),
+    rule(".ui-select-option", ["display: flex;", "align-items: center;", "gap: .5em;", "padding: .45em .625em;", "border-radius: calc(var(--ui-radius) * .75);", "cursor: pointer;", "user-select: none;"]),
+    rule(".ui-select-option.is-active", ["background-color: color-mix(in srgb, var(--ui-primary) 10%, transparent);"]),
+    rule('.ui-select-option[aria-selected="true"]', ["font-weight: 500;"]),
+    rule('.ui-select-option[aria-disabled="true"]', ["opacity: var(--ui-disabled);", "cursor: not-allowed;"]),
+    rule(".ui-select-text", ["min-width: 0;", "overflow: hidden;", "text-overflow: ellipsis;", "white-space: nowrap;"]),
+    rule(".ui-select-note", ["margin-left: auto;", "padding-left: .75em;", "font-size: .875em;", "color: var(--ui-muted);", "white-space: nowrap;"]),
+    rule(".ui-select-check", ["width: 1em;", "height: 1em;", "margin-left: auto;", "flex: none;", "fill: none;", "stroke: var(--ui-primary-text);", "stroke-width: 2.5;", "stroke-linecap: round;", "stroke-linejoin: round;", "visibility: hidden;"]),
+    rule(".ui-select-note + .ui-select-check", ["margin-left: .5em;"]),
+    rule('.ui-select-option[aria-selected="true"] .ui-select-check', ["visibility: visible;"]),
+    rule(".ui-select-empty", ["padding: .5rem .625rem;", "font-size: .875em;", "color: var(--ui-muted);"]),
+
+    heading("Colour field", '<div class="ui-colour" data-ui-colour>: a swatch (<input type="color">), the code, and optional theme colours.'),
+    rule(".ui-colour", ["display: flex;", "flex-wrap: wrap;", "align-items: center;", "gap: .5rem;"]),
+    rule(".ui-colour > .ui-input", ["flex: 1;", "min-width: 7rem;", "max-width: 10rem;", "font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;"]),
+    rule(".ui-colour-swatch", [RING, "flex: none;", "width: var(--ui-h-md);", "height: var(--ui-h-md);", "padding: 3px;", "background-color: var(--ui-field);", "border: max(1px, var(--ui-bw)) solid var(--ui-border-strong);", "border-radius: var(--ui-radius);", "cursor: pointer;", "appearance: none;"]),
+    rule(".ui-colour-swatch::-webkit-color-swatch-wrapper", ["padding: 0;"]),
+    rule(".ui-colour-swatch::-webkit-color-swatch", ["border: 0;", "border-radius: calc(var(--ui-radius) - 3px);"]),
+    rule(".ui-colour-swatch::-moz-color-swatch", ["border: 0;", "border-radius: calc(var(--ui-radius) - 3px);"]),
+    rule(".ui-colour-swatch:focus-visible", ["outline: none;", "box-shadow: var(--ui-ring);"]),
+    rule(".ui-colour-swatches", ["display: flex;", "flex-basis: 100%;", "flex-wrap: wrap;", "gap: .375rem;"]),
+    rule(".ui-colour-option", [RING, "width: 1.5rem;", "height: 1.5rem;", "padding: 0;", "border: 0;", "border-radius: 50%;", "cursor: pointer;", "box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12);"]),
+    rule('.ui-colour-option[aria-pressed="true"]', ["box-shadow: 0 0 0 2px var(--ui-bg), 0 0 0 4px var(--ui-text);"]),
+    rule(".ui-colour-option:focus-visible", ["outline: none;", "box-shadow: var(--ui-ring);"]),
     rule(".ui-input-group", ["display: flex;", "align-items: stretch;", "width: 100%;"]),
     rule(".ui-input-group > .ui-input", ["flex: 1;", "min-width: 0;"]),
     rule(".ui-input-group > .ui-input:not(:first-child)", ["border-top-left-radius: 0;", "border-bottom-left-radius: 0;"]),
@@ -959,6 +1014,133 @@ function responsive(s: UiSettings): string[] {
   return out;
 }
 
+/* ---------- Utilities (the Bootstrap file; Tailwind projects use Tailwind's own) ---------- */
+
+/** Tailwind's text scale, measured from the theme's base size. [name, size × base, line height] */
+export const TEXT_SCALE: [string, number, string][] = [
+  ["xs", 0.75, "1.333"],
+  ["sm", 0.875, "1.43"],
+  ["base", 1, "1.5"],
+  ["lg", 1.125, "1.556"],
+  ["xl", 1.25, "1.4"],
+  ["2xl", 1.5, "1.333"],
+  ["3xl", 1.875, "1.2"],
+  ["4xl", 2.25, "1.111"],
+  ["5xl", 3, "1"],
+];
+export const WEIGHTS: [string, string][] = [
+  ["normal", "400"],
+  ["medium", "500"],
+  ["semibold", "600"],
+  ["bold", "700"],
+  ["head", "var(--ui-head-weight)"],
+];
+/** "" is the theme's own corner; card is the theme's card corner. */
+export const RADII: [string, string][] = [
+  ["none", "0"],
+  ["sm", ".25rem"],
+  ["", "var(--ui-radius)"],
+  ["md", ".375rem"],
+  ["lg", ".5rem"],
+  ["xl", ".75rem"],
+  ["2xl", "1rem"],
+  ["3xl", "1.5rem"],
+  ["full", "9999px"],
+  ["card", "var(--ui-radius-card)"],
+];
+/** "" is the theme's card shadow; sm and raised are the theme's too. */
+export const SHADOWS: [string, string][] = [
+  ["none", "none"],
+  ["sm", "var(--ui-shadow-sm)"],
+  ["", "var(--ui-shadow)"],
+  ["md", "0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1)"],
+  ["lg", "0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1)"],
+  ["xl", "0 20px 25px -5px rgb(0 0 0 / .1), 0 8px 10px -6px rgb(0 0 0 / .1)"],
+  ["raised", "var(--ui-shadow-raised)"],
+];
+const SIDES: [string, string[]][] = [
+  ["t", ["border-top-left-radius", "border-top-right-radius"]],
+  ["b", ["border-bottom-left-radius", "border-bottom-right-radius"]],
+  ["s", ["border-start-start-radius", "border-end-start-radius"]],
+  ["e", ["border-start-end-radius", "border-end-end-radius"]],
+];
+const dash = (n: string) => (n ? `-${n}` : "");
+
+/** Every colour utility as [class, property, value]. */
+function colourUtilities(s: UiSettings): [string, string, string][] {
+  const out: [string, string, string][] = [
+    ["ui-bg-page", "background-color", "var(--ui-bg)"],
+    ["ui-bg-surface", "background-color", "var(--ui-surface)"],
+    ["ui-bg-field", "background-color", "var(--ui-field)"],
+    ["ui-bg-white", "background-color", "#fff"],
+    ["ui-bg-black", "background-color", "#000"],
+    ["ui-bg-transparent", "background-color", "transparent"],
+    ["ui-text-body", "color", "var(--ui-text)"],
+    ["ui-text-white", "color", "#fff"],
+    ["ui-text-black", "color", "#000"],
+    ["ui-border-subtle", "border-color", "var(--ui-border)"],
+    ["ui-border-strong", "border-color", "var(--ui-border-strong)"],
+    ["ui-border-transparent", "border-color", "transparent"],
+  ];
+  for (const c of colorNames(s)) {
+    out.push([`ui-bg-${c}`, "background-color", `var(--ui-${c})`]);
+    for (const sh of SHADES) out.push([`ui-bg-${c}-${sh}`, "background-color", `var(--ui-${c}-${sh})`]);
+    out.push([`ui-bg-${c}-soft`, "background-color", `color-mix(in srgb, var(--ui-${c}) var(--ui-soft), transparent)`]);
+    for (const sh of SHADES) out.push([`ui-text-${c}-${sh}`, "color", `var(--ui-${c}-${sh})`]);
+    out.push([`ui-text-on-${c}`, "color", `var(--ui-${c}-on)`]);
+    out.push([`ui-border-${c}`, "border-color", `var(--ui-${c})`]);
+    for (const sh of SHADES) out.push([`ui-border-${c}-${sh}`, "border-color", `var(--ui-${c}-${sh})`]);
+  }
+  return out;
+}
+
+/** The size-like utilities, which also get sm: to xxl: versions (except single sides): [class, declarations]. */
+function sizeUtilities(s: UiSettings, forScreens = false): [string, string[]][] {
+  const out: [string, string[]][] = [];
+  if (s.utilities.text) {
+    for (const [n, k, lh] of TEXT_SCALE) out.push([`ui-text-${n}`, [`font-size: calc(var(--ui-text-base) * ${k});`, `line-height: ${lh};`]]);
+    for (const [n, w] of WEIGHTS) out.push([`ui-font-${n}`, [`font-weight: ${w};`]]);
+  }
+  if (s.utilities.shape) {
+    for (const [n, v] of RADII) out.push([`ui-rounded${dash(n)}`, [`border-radius: ${v};`]]);
+    if (!forScreens) for (const [side, props] of SIDES) for (const [n, v] of RADII) out.push([`ui-rounded-${side}${dash(n)}`, props.map((p) => `${p}: ${v};`)]);
+    for (const [n, v] of SHADOWS) out.push([`ui-shadow${dash(n)}`, [`box-shadow: ${v};`]]);
+    out.push(
+      ["ui-border", ["border: max(1px, var(--ui-bw)) solid var(--ui-border);"]],
+      ["ui-border-0", ["border-width: 0;"]],
+      ["ui-border-2", ["border-width: 2px;", "border-style: solid;"]],
+      ["ui-border-4", ["border-width: 4px;", "border-style: solid;"]],
+    );
+  }
+  return out;
+}
+
+function utilities(s: UiSettings): string[] {
+  const U = s.utilities;
+  const out: string[] = [];
+  const colours = U.colors ? colourUtilities(s) : [];
+  if (colours.length) {
+    out.push(heading("Utilities: colours", "ui-bg-indigo-500, ui-text-rose-700, ui-border-primary-300, ui-bg-danger-soft, ui-text-on-primary …"));
+    for (const [cls, prop, val] of colours) out.push(rule(`.${cls}`, [`${prop}: ${val};`]));
+  }
+  const sizes = sizeUtilities(s);
+  if (sizes.length) {
+    out.push(heading("Utilities: text, corners and shadows", "ui-text-xl, ui-font-semibold, ui-rounded-2xl, ui-rounded-t-none, ui-shadow-lg, ui-border …"));
+    for (const [cls, decls] of sizes) out.push(rule(`.${cls}`, decls));
+    if (U.screens) {
+      out.push(heading("Utilities by screen size", "md:ui-text-2xl applies from the md width up, like Tailwind. Widths: the theme's screen sizes."));
+      for (const bp of BREAKPOINT_NAMES) {
+        out.push(`@media (min-width: ${s.breakpoints[bp]}px) {\n${indent(sizeUtilities(s, true).map(([cls, decls]) => rule(`.${bp}\\:${cls}`, decls)).join("\n"))}\n}`);
+      }
+    }
+  }
+  if (colours.length && U.states) {
+    out.push(heading("Utilities on hover and focus", "hover:ui-bg-primary-600, focus:ui-border-primary-500 …"));
+    for (const [cls, prop, val] of colours) out.push(rule(`.hover\\:${cls}:hover,\n.focus\\:${cls}:focus`, [`${prop}: ${val};`]));
+  }
+  return out;
+}
+
 const KEYFRAMES = [
   "@keyframes ui-spin {\n  to {\n    transform: rotate(360deg);\n  }\n}",
   "@keyframes ui-enter {\n  from {\n    opacity: 0;\n    transform: translateY(var(--ui-enter));\n  }\n}",
@@ -966,7 +1148,7 @@ const KEYFRAMES = [
   "@keyframes ui-pulse {\n  50% {\n    opacity: .45;\n  }\n}",
   heading("Less motion", "People who ask their device for less motion get no movement; spinners turn slowly."),
   `@media (prefers-reduced-motion: reduce) {\n${indent(
-    [rule(":root", ["--ui-fast: 0ms;", "--ui-base: 0ms;", "--ui-slow: 0ms;", "--ui-press: 1;", "--ui-lift: 0px;", "--ui-enter: 0px;"]), rule(".ui-spinner", ["animation-duration: 1.6s;"]), rule(".ui-skeleton,\n.ui-menu", ["animation: none;"])].join("\n"),
+    [rule(":root", ["--ui-fast: 0ms;", "--ui-base: 0ms;", "--ui-slow: 0ms;", "--ui-press: 1;", "--ui-lift: 0px;", "--ui-enter: 0px;"]), rule(".ui-spinner", ["animation-duration: 1.6s;"]), rule(".ui-skeleton,\n.ui-menu,\n.ui-select-pop", ["animation: none;"])].join("\n"),
   )}\n}`,
 ];
 
@@ -1090,7 +1272,7 @@ export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string
           : 'Dark inside data-bs-theme="dark" or data-theme="dark", the same switch Bootstrap uses.';
   const parts: string[] = [
     [
-      `/*! ui.css${tw ? " (Tailwind v4)" : ""} · ${s.name} · made with PurpleTab Theme Builder`,
+      `/*! ui.css${tw ? " (Tailwind v4)" : ""} · ${s.name} · version ${UI_VERSION} · made with PurpleTab Theme Builder`,
       ` *  Only --ui-* variables and ui- ${tw ? "tokens and classes" : "classes"}, so it never changes your existing styles.`,
       tw ? ' *  Add it after Tailwind in resources/css/app.css: @import "tailwindcss"; @import "./ui.css";' : "",
       tw && font ? ` *  Your font: put @import url("${font}"); before @import "tailwindcss".` : "",
@@ -1117,6 +1299,8 @@ export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string
   }
   parts.push(heading("Text, shape, states and motion"), rule(":root", settingVars(s)));
   const components = [...buttons(s), ...others(s), ...more(), ...helpers(), ...tones(s), ...lookRules(s), ...responsive(s)];
+  // Utilities come last, so they win over a component's own look. Tailwind has its own.
+  if (!tw) components.push(...utilities(s));
   if (tw) {
     parts.push(...tailwindTheme(s));
     // In a layer, so Tailwind utilities on the same element still win (rounded-none on a ui-btn works).

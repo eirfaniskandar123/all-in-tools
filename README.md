@@ -33,7 +33,7 @@ Every image tool handles up to 50 files at once, shows a before/after comparison
 
 The logo is a round table with seven chairs around it, which also reads as a paw. Motion follows a small set of rules (quick, eased, staggered, and off when the system asks for reduced motion); see [docs/MOTION.md](docs/MOTION.md).
 
-**Components and Theme Builder**: `/components` has 46 components for Laravel with Bootstrap or Tailwind v4 (Blade `<x-pt.*>`, plain HTML and Tailwind HTML) that only use `ui-` classes and `ui-` tokens from one file, `ui.css`, so existing pages don't change. **Theme Builder** makes your own `ui.css` (Bootstrap or Tailwind v4) in six steps, and also exports the colours for Tailwind, shadcn/ui, Flutter, SwiftUI and more. **Icons** (`/icons`): every Lucide icon to copy as HTML, Blade or Tailwind, and an icon maker for app and feature icons. See [docs/UI_CSS.md](docs/UI_CSS.md), [docs/THEME_BUILDER.md](docs/THEME_BUILDER.md) and [docs/ICONS.md](docs/ICONS.md).
+**Components and Theme Builder**: `/components` has 48 components and utility classes for Laravel with Bootstrap or Tailwind v4 (Blade `<x-pt.*>`, plain HTML and Tailwind HTML) that only use `ui-` classes and `ui-` tokens from one file, `ui.css`, so existing pages don't change. **Theme Builder** makes your own `ui.css` (Bootstrap or Tailwind v4) in six steps, and also exports the colours for Tailwind, shadcn/ui, Flutter, SwiftUI and more. **Icons** (`/icons`): every Lucide icon to copy as HTML, Blade or Tailwind, and an icon maker for app and feature icons. See [docs/UI_CSS.md](docs/UI_CSS.md), [docs/THEME_BUILDER.md](docs/THEME_BUILDER.md) and [docs/ICONS.md](docs/ICONS.md).
 
 ## Quick start
 

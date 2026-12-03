@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { readSettings } from "@/lib/ui-theme/css";
-import { DEFAULT_THEME, LIBRARY_PREFS_KEY, SHOWN_THEME_KEY, previewCss, readShownTheme, type LibraryTheme, type ShownTheme } from "@/lib/ui-theme/library";
+import { useRouter } from "next/navigation";
+import { readFlavour, readSettings, uiCss } from "@/lib/ui-theme/css";
+import { DEFAULT_THEME, LIBRARY_PREFS_KEY, SHOWN_THEME_EVENT, SHOWN_THEME_KEY, previewCss, readShownTheme, type LibraryTheme, type ShownTheme } from "@/lib/ui-theme/library";
+import { UI_VERSION, readVersion } from "@/lib/ui-theme/versions";
+import { downloadBlob } from "@/lib/image/process";
+import { setThemeToOpen } from "@/lib/store/handoff";
 import type { Framework } from "@/lib/ui-theme/tailwind-native";
 import { loadFontFiles, type StoredFont } from "@/lib/ui-theme/font-files";
 import { customFamily, type UiSettings } from "@/lib/ui-theme/settings";
@@ -40,6 +44,25 @@ function saveShown(t: ShownTheme | null) {
   } catch {
     /* storage blocked: the choice lasts for this page */
   }
+  window.dispatchEvent(new Event(SHOWN_THEME_EVENT));
+}
+
+/** The shown ui.css's version, for parts of the page that don't hold the library (the sidebar). */
+export function useShownVersion(): number | null {
+  const [version, setVersion] = useState<number | null>(null);
+  useEffect(() => {
+    const read = () => {
+      try {
+        setVersion(readShownTheme(sessionStorage.getItem(SHOWN_THEME_KEY))?.version ?? null);
+      } catch {
+        setVersion(null);
+      }
+    };
+    read();
+    window.addEventListener(SHOWN_THEME_EVENT, read);
+    return () => window.removeEventListener(SHOWN_THEME_EVENT, read);
+  }, []);
+  return version;
 }
 
 /**
@@ -49,6 +72,7 @@ function saveShown(t: ShownTheme | null) {
 export function useLibrary() {
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [shown, setShown] = useState<ShownTheme | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     try {
@@ -80,9 +104,10 @@ export function useLibrary() {
   const openFile = useCallback(
     async (file: File): Promise<{ problem: string } | { settings: UiSettings }> => {
       if (file.size > 2_000_000) return { problem: "That file is too big to be a ui.css." };
-      const settings = readSettings(await file.text());
+      const text = await file.text();
+      const settings = readSettings(text);
       if (!settings) return { problem: "That file has no Theme Builder settings. Choose a ui.css made with Theme Builder." };
-      changeShown({ settings, on: true });
+      changeShown({ settings, on: true, version: readVersion(text), flavour: readFlavour(text) });
       return { settings };
     },
     [changeShown],
@@ -128,6 +153,20 @@ export function useLibrary() {
     clearFile: () => changeShown(null),
     setMode: (mode: Mode) => update({ mode }),
     setLang: (lang: Lang) => update({ lang }),
+    /** The version of the ui.css kept for this tab, or null with none. */
+    fileVersion: shown ? shown.version : null,
+    /** The kept ui.css, made again with this version: same settings, so the same look. */
+    downloadUpdated: () => {
+      if (!shown) return;
+      downloadBlob(new Blob([uiCss(shown.settings, shown.flavour)], { type: "text/css" }), "ui.css");
+      changeShown({ ...shown, version: UI_VERSION });
+    },
+    /** Open the kept ui.css in Theme Builder, to change it before downloading. */
+    openInBuilder: () => {
+      if (!shown) return;
+      setThemeToOpen(shown.settings, shown.flavour);
+      router.push("/theme-builder");
+    },
     openFile,
   };
 }

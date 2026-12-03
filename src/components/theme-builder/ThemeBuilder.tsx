@@ -55,6 +55,12 @@ export function ThemeBuilder() {
   useEffect(() => {
     if (b.fromPalette) setStep(1);
   }, [b.fromPalette]);
+  // A ui.css sent from Components: open on its colours, in its own format.
+  useEffect(() => {
+    if (!b.openedFrom) return;
+    setFormat(b.openedFrom);
+    setStep(1);
+  }, [b.openedFrom]);
 
   // The file is rebuilt on every change; let typing and dragging stay smooth while it catches up.
   const deferred = useDeferredValue(s);

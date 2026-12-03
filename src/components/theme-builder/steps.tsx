@@ -14,6 +14,7 @@ import { fontImport, readFlavour, uiCss, type Flavour } from "@/lib/ui-theme/css
 import { DEFAULT_THEME, LIBRARY_PREFS_KEY, STARTER_THEMES, showInLibrary } from "@/lib/ui-theme/library";
 import { buildScale, contrast } from "@/lib/ui-theme/scale";
 import {
+  ALL_UTILITIES,
   BREAKPOINTS,
   BREAKPOINT_NAMES,
   LOOKS,
@@ -32,6 +33,8 @@ import {
   type ExtraColor,
   type LookId,
   type UiFontId,
+  type UtilityGroup,
+  UTILITY_GROUPS,
 } from "@/lib/ui-theme/settings";
 import { freeName, hueName, isHueName } from "@/lib/ui-theme/from-palette";
 import { cn } from "@/lib/utils";
@@ -647,6 +650,64 @@ function switchFormat(b: Builder, setFormat: (f: Flavour) => void, f: Flavour) {
   if (b.settings.breakpointPreset !== "custom") b.update({ breakpointPreset: f });
 }
 
+const UTILITY_INFO: Record<UtilityGroup, [string, string, UtilityGroup | null]> = {
+  colors: ["Colour utilities", "ui-bg-indigo-500, ui-text-rose-700, ui-border-primary-300 …", null],
+  text: ["Text sizes and weights", "ui-text-xs to ui-text-5xl, ui-font-semibold", null],
+  shape: ["Corners, shadows and borders", "ui-rounded-2xl, ui-shadow-lg, ui-border", null],
+  screens: ["Screen-size versions", "md:ui-text-2xl, lg:ui-shadow-lg … for text, corners and shadows", null],
+  states: ["Hover and focus versions", "hover:ui-bg-primary-600, focus:ui-border-success-500", "colors"],
+};
+
+/** Which utility groups go in the Bootstrap file, with what each one adds. */
+function UtilityChoices({ b, tw }: { b: Builder; tw: boolean }) {
+  const s = b.settings;
+  const U = s.utilities;
+  // What each group adds to this theme's file: the file with it, minus the file without it.
+  const sizes = useMemo(() => {
+    if (tw) return null;
+    const full = uiCss({ ...s, utilities: { ...ALL_UTILITIES } }).length;
+    return Object.fromEntries(UTILITY_GROUPS.map((g) => [g, full - uiCss({ ...s, utilities: { ...ALL_UTILITIES, [g]: false, ...(g === "colors" ? { states: false } : {}) } }).length])) as Record<UtilityGroup, number>;
+  }, [s, tw]);
+  const kb = (n: number) => `${Math.max(0.1, n / 1024).toFixed(1)} KB`;
+  return (
+    <Group title="Utilities" note={tw ? "Tailwind has its own" : undefined}>
+      {tw ? (
+        <Hint>
+          The Tailwind file leaves these out: Tailwind&apos;s own <code>text-xl</code>, <code>rounded-2xl</code> and <code>md:</code> work with the theme&apos;s colours as <code>bg-ui-indigo-500</code>.
+        </Hint>
+      ) : (
+        <>
+          <Hint>
+            Classes for the styling Bootstrap doesn&apos;t have, named like Tailwind&apos;s.{" "}
+            <Link href="/components/utilities" className="text-primary underline underline-offset-2">
+              See them all
+            </Link>
+            . Leave out what you won&apos;t use to keep the file small.
+          </Hint>
+          <ul className="flex flex-col gap-1">
+            {UTILITY_GROUPS.map((g) => {
+              const [label, example, needs] = UTILITY_INFO[g];
+              const blocked = (needs && !U[needs]) || (g === "screens" && !U.text && !U.shape);
+              return (
+                <li key={g}>
+                  <label className={cn("flex cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted", blocked && "cursor-not-allowed opacity-60")}>
+                    <input type="checkbox" className="mt-1 accent-primary" checked={U[g] && !blocked} disabled={!!blocked} onChange={(e) => b.update({ utilities: { ...U, [g]: e.target.checked } })} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] font-medium">{label}</span>
+                      <span className="block font-mono text-[11.5px] text-muted-foreground">{blocked ? (g === "states" ? "Needs the colour utilities" : "Needs text or corners") : example}</span>
+                    </span>
+                    {sizes && <span className="pt-0.5 font-mono text-xs text-muted-foreground">+{kb(sizes[g])}</span>}
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </Group>
+  );
+}
+
 export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goStep: (n: number) => void; format: Flavour; setFormat: (f: Flavour) => void }) {
   const s = b.settings;
   const tw = format === "tailwind";
@@ -740,7 +801,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
             <Link
               href="/components"
               onClick={() => {
-                showInLibrary(b.settings, b.id);
+                showInLibrary(b.settings, b.id, format);
                 try {
                   const prefs = JSON.parse(localStorage.getItem(LIBRARY_PREFS_KEY) ?? "{}");
                   localStorage.setItem(LIBRARY_PREFS_KEY, JSON.stringify({ ...prefs, fw: format }));
@@ -758,6 +819,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
           <b>To change it later:</b> on the first step choose <b>Open my ui.css</b> and pick the file. Your settings are saved inside it. Then replace the file.
         </Hint>
       </Group>
+      <UtilityChoices b={b} tw={tw} />
       <Group title="Inside the file" note={`${(css.length / 1024).toFixed(0)} KB`}>
         <div className={cn("relative", !unfold && "max-h-64 overflow-hidden")}>
           <CodeBox title="ui.css" code={css} copyLabel="Copy ui.css" />

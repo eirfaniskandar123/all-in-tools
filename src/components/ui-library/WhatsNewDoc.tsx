@@ -1,0 +1,87 @@
+"use client";
+
+import Link from "next/link";
+import { RELEASES, UI_VERSION } from "@/lib/ui-theme/versions";
+import { CodeBox } from "./Code";
+import { SearchButton, Sidebar, Toc } from "./Nav";
+import { ThemeChoice } from "./ThemeBar";
+import { useLibrary } from "./useLibrary";
+import { UpdateBanner, WhatsNewCard } from "./WhatsNew";
+
+const HEADER = `/*! ui.css · My shop · version ${UI_VERSION} · made with PurpleTab Theme Builder
+ *  @settings {"v":1,"name":"My shop", … } */
+:root {
+  --ui-version: ${UI_VERSION};
+  …
+}`;
+
+const prose = "max-w-[68ch] text-muted-foreground [&_code]:rounded [&_code]:border [&_code]:border-border [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-foreground";
+
+export function WhatsNewDoc() {
+  const lib = useLibrary();
+  return (
+    <div className="mx-auto grid max-w-360 grid-cols-[minmax(0,1fr)] gap-x-10 px-4 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_12rem]">
+      <Sidebar current="whats-new" />
+      <main className="min-w-0 pb-20 pt-6">
+        <div className="mb-4 flex justify-end">
+          <SearchButton />
+        </div>
+        <p className="text-sm font-medium text-primary">Getting started</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">What&apos;s new</h1>
+        <p className={`mt-2 text-lg ${prose}`}>
+          Each ui.css says its version in its first line. When a new version adds components, get your ui.css again and replace the old file. Pages you already made keep working: nothing is removed or renamed between versions.
+        </p>
+
+        <div className="mt-6 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-4 text-sm">
+          <span className="text-muted-foreground">Check your ui.css:</span>
+          <ThemeChoice lib={lib} />
+          {lib.fileVersion !== null && lib.fileVersion >= UI_VERSION && <span className="text-success">{lib.file?.label} is version {lib.fileVersion}: up to date.</span>}
+        </div>
+        <UpdateBanner lib={lib} />
+
+        {RELEASES.map((r) => (
+          <section key={r.v} id={`v${r.v}`} aria-labelledby={`v${r.v}-h`} className="scroll-mt-20 pt-10">
+            <p className="font-mono text-xs text-muted-foreground">
+              Version {r.v} · {r.date}
+            </p>
+            <h2 id={`v${r.v}-h`} className="mt-1 text-xl font-semibold tracking-tight">
+              {r.title}
+            </h2>
+            <ul className={`mt-3 flex list-disc flex-col gap-1.5 pl-5 ${prose}`}>
+              {r.items.map((it) => (
+                <li key={it.text}>
+                  {it.href ? (
+                    <Link href={it.href} className="font-medium text-foreground hover:text-primary hover:underline">
+                      {it.text}
+                    </Link>
+                  ) : (
+                    it.text
+                  )}
+                  {it.isNew && <span className="ml-1.5 rounded-full bg-primary/20 px-1.5 text-[10.5px] font-semibold text-accent-foreground">New</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        <section id="version" aria-labelledby="version-h" className="scroll-mt-20 pt-10">
+          <h2 id="version-h" className="text-xl font-semibold tracking-tight">
+            How a ui.css says its version
+          </h2>
+          <p className={`mt-2 ${prose}`}>
+            In its first line, and in <code>--ui-version</code>, so your own code can check it too. A ui.css made before versions has neither: that&apos;s version 1. To update, choose <b className="text-foreground">Use my ui.css</b> above and download the
+            updated file, or open it in Theme Builder&apos;s first step. Your settings are inside the file, so the new one looks the same.
+          </p>
+          <CodeBox title="public/css/ui.css" code={HEADER} copyLabel="Copy the example header" className="mt-3" />
+        </section>
+      </main>
+      <Toc
+        items={[
+          ...RELEASES.map((r): [string, string] => [`v${r.v}`, `Version ${r.v}`]),
+          ["version", "How a ui.css says its version"],
+        ]}
+        top={<WhatsNewCard lib={lib} />}
+      />
+    </div>
+  );
+}
