@@ -51,7 +51,7 @@ describe("tool registry", () => {
     }
   });
 
-  it("ships the current set of 20 tools", () => {
+  it("ships the current set of 21 tools", () => {
     expect(LIVE_TOOLS.map((t) => t.slug).sort()).toEqual(
       [
         "compress-image",
@@ -74,6 +74,7 @@ describe("tool registry", () => {
         "pixel-profile-maker",
         "social-media-sizes",
         "color-palette",
+        "icons",
       ].sort(),
     );
   });

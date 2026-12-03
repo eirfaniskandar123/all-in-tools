@@ -1,3 +1,4 @@
+import { ICON_COMPONENT_SOURCE } from "./icon-source";
 import { svg } from "./icons";
 import { esc, type UiComponent, type UiExample } from "./types";
 
@@ -94,7 +95,7 @@ export const ICON: UiComponent = {
   ],
   options: [
     ["name", "required", "The icon's name, like check or trash-2. Its file must be in resources/views/icons."],
-    ["size", "1.25em", "A size in px, like 16 or 24. Without it the icon follows the text size."],
+    ["size", "1.25em", "A size in px, like 16 or 24 (or any CSS size, like 2em). Without it the icon follows the text size."],
     ["stroke", "2", "Line thickness, like 1.5 or 2.5."],
     ["label", "none", "Say what the icon means, when there's no text next to it that says so. Without a label the icon is hidden from screen readers."],
   ],
@@ -102,18 +103,7 @@ export const ICON: UiComponent = {
     "Icons next to text are decorative, so they're hidden from screen readers (aria-hidden).",
     "An icon that means something on its own needs a <code>label</code>: it gets role=\"img\" and an aria-label.",
   ],
-  source: `{{-- Icon: <x-pt.icon name="check" />. Save each icon you use as resources/views/icons/{name}.blade.php
-     (copy it from the Icons page). Docs: /components/icon --}}
-@props(['name', 'size' => null, 'stroke' => 2, 'label' => null])
-
-<svg {{ $attributes->merge(['class' => 'ui-icon']) }}
-    @if ($size) width="{{ $size }}" height="{{ $size }}" @endif
-    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ $stroke }}"
-    stroke-linecap="round" stroke-linejoin="round"
-    @if ($label) role="img" aria-label="{{ $label }}" @else aria-hidden="true" @endif>
-    @include('icons.' . $name)
-</svg>
-`,
+  source: ICON_COMPONENT_SOURCE,
 };
 
 export const BUTTON: UiComponent = {
