@@ -43,10 +43,12 @@ test("gradients on a real page: the theme gradient, the building blocks, gradien
 
 test("the Utilities page shows the gradients, and Theme Builder sets the theme gradient", async ({ page }) => {
   const errors = watchErrors(page);
+  // A link from when the utilities were one page opens the page the section moved to.
   await page.goto("/components/utilities#gradients");
-  await expect(page.getByRole("heading", { name: "Gradients", level: 2 })).toBeVisible();
+  await expect(page).toHaveURL(/\/components\/utilities\/gradients$/);
+  await expect(page.getByRole("heading", { name: "Gradients", level: 1 })).toBeVisible();
   const frame = page.frameLocator('iframe[title="Theme gradient"]');
-  await page.locator("#gradients").scrollIntoViewIfNeeded();
+  await page.locator("#theme-gradient").scrollIntoViewIfNeeded();
   await slow.poll(() => frame.locator(".ui-bg-gradient").evaluate((el) => getComputedStyle(el).backgroundImage, null, { timeout: 5000 })).toContain("linear-gradient");
   await expect(page.getByRole("navigation", { name: "Components" }).getByRole("link", { name: "Gradients" })).toBeVisible();
 
@@ -105,4 +107,26 @@ test("the components page explains class suggestions in VS Code, with settings t
   expect(settings["css.enabledLanguages"]).toEqual(["html", "blade"]);
   expect(settings["css.styleSheets"]).toEqual(["public/css/ui.css", "resources/css/ui.css"]);
   await expect(page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Class suggestions in VS Code" })).toBeVisible();
+});
+
+test("each utility has its own page: the overview lists them, the sidebar marks the one you're on, and Next goes on", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/components/utilities");
+  const cards = page.locator("#pages li a");
+  await expect(cards).toHaveCount(6);
+  await cards.filter({ hasText: "Corners and shadows" }).click();
+  await expect(page).toHaveURL(/\/components\/utilities\/corners-and-shadows$/);
+  await expect(page.getByRole("heading", { name: "Corners and shadows", level: 1 })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Components" });
+  await expect(nav.getByRole("link", { name: "Corners and shadows" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "On this page" }).getByRole("link")).toHaveText(["Corners", "Shadows", "Classes"]);
+  // Only this page's examples are here.
+  await expect(page.locator('iframe[title="Text sizes"]')).toHaveCount(0);
+  await page.getByRole("navigation", { name: "More utilities" }).getByRole("link", { name: /Next/ }).click();
+  await expect(page).toHaveURL(/\/components\/utilities\/screen-sizes$/);
+  // Old one-page links still land on the right page.
+  await page.goto("/components/utilities#shape");
+  await expect(page).toHaveURL(/\/components\/utilities\/corners-and-shadows$/);
+  expect(errors).toEqual([]);
 });

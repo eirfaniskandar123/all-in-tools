@@ -36,8 +36,15 @@ test("a line chart from a table: drawn, hover, keyboard, Show as table, and it r
   await expect(fig.locator(".ui-chart-legend li")).toHaveText(["Online", "In store", "Marketplace"]);
   // The table is out of sight but still there for screen readers.
   const table = fig.locator("table");
-  await expect(table).toHaveClass(/ui-chart-sr/);
+  const hidden = fig.locator(".ui-chart-table");
+  await expect(hidden).toHaveClass(/ui-chart-sr/);
   await expect(page.getByRole("table")).toHaveCount(1);
+  // Out of sight means no height either: nothing to scroll past under the chart.
+  // (Measured in a short window: a page is never shorter than its window.)
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: 300 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - Math.max(innerHeight, document.querySelector("figure")!.getBoundingClientRect().bottom + scrollY))).toBeLessThan(40);
+  await page.setViewportSize(size);
   // Each line is labelled at its end.
   await expect(svg.locator("text").filter({ hasText: "8.2K" })).toHaveText("8.2KOnline");
 
@@ -66,12 +73,12 @@ test("a line chart from a table: drawn, hover, keyboard, Show as table, and it r
 
   // Show as table, and back.
   await fig.getByRole("button", { name: "Show as table" }).click();
-  await expect(table).not.toHaveClass(/ui-chart-sr/);
+  await expect(hidden).not.toHaveClass(/ui-chart-sr/);
   await expect(table).toBeVisible();
   await expect(fig.locator(".ui-chart-plot")).toBeHidden();
   await fig.getByRole("button", { name: "Show as chart" }).click();
   await expect(fig.locator(".ui-chart-plot svg")).toBeVisible();
-  await expect(table).toHaveClass(/ui-chart-sr/);
+  await expect(hidden).toHaveClass(/ui-chart-sr/);
 
   // New numbers in the table: the chart follows.
   await page.evaluate(() => (document.querySelector("tbody tr:last-child td")!.textContent = "9900"));

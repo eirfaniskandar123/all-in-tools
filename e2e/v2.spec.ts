@@ -124,7 +124,7 @@ test("What's new: the card on every page, hidden until the next version, and the
   await expect(card).toContainText(`Version ${UI_VERSION}`);
   await expect(card).toContainText("Default look is always up to date");
   await card.getByRole("link", { name: /^Gradients/ }).click();
-  await expect(page).toHaveURL(/\/components\/utilities#gradients$/);
+  await expect(page).toHaveURL(/\/components\/utilities\/gradients$/);
   await page.getByRole("complementary", { name: "What's new" }).getByRole("button", { name: "Hide until the next version" }).click();
   await expect(page.getByRole("complementary", { name: "What's new" })).toHaveCount(0);
   await page.reload();
@@ -136,16 +136,17 @@ test("What's new: the card on every page, hidden until the next version, and the
 
 test("Utilities: drawn by the real ui.css, and screen sizes switch with the width", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto("/components/utilities");
-  await expect(page.getByRole("heading", { name: /Utilities/, level: 1 })).toBeVisible();
-  const shades = page.locator("#colours iframe").first();
+  await page.goto("/components/utilities/colours");
+  await expect(page.getByRole("heading", { name: "Colours", level: 1 })).toBeVisible();
+  const shades = page.locator("#shades iframe").first();
   await shades.scrollIntoViewIfNeeded();
-  const swatch = page.frameLocator("#colours iframe >> nth=0").locator(".ui-bg-success-500");
+  const swatch = page.frameLocator("#shades iframe >> nth=0").locator(".ui-bg-success-500");
   await slow.poll(() => swatch.evaluate((el) => getComputedStyle(el).backgroundColor, null, { timeout: 5000 })).not.toBe("rgba(0, 0, 0, 0)");
 
+  await page.goto("/components/utilities/screen-sizes");
   const frame = page.frameLocator('iframe[title="Screen sizes preview"]');
   const title = frame.locator("h3");
-  await page.locator("#screens").scrollIntoViewIfNeeded();
+  await page.locator("#try").scrollIntoViewIfNeeded();
   const group = page.getByRole("group", { name: "Screen width" });
   await group.getByRole("button", { name: "phone" }).click();
   await slow.poll(() => title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(20);

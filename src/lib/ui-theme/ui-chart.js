@@ -102,11 +102,19 @@ export function uiCharts(root) {
     const live = el("span", "ui-chart-sr", view);
     live.setAttribute("aria-live", "polite");
     table.parentNode.insertBefore(view, table);
-    table.classList.add("ui-chart-sr");
+    // The table goes out of sight in a box around it: a table itself never gets smaller than its
+    // rows, so hiding the table directly would still leave its full height to scroll past.
+    let box = table.parentNode;
+    if (!box.classList || !box.classList.contains("ui-chart-table")) {
+      box = el("div", "ui-chart-table");
+      table.parentNode.insertBefore(box, table);
+      box.appendChild(table);
+    }
+    box.classList.add("ui-chart-sr");
 
     toggle.addEventListener("click", () => {
-      const showTable = table.classList.contains("ui-chart-sr");
-      table.classList.toggle("ui-chart-sr", !showTable);
+      const showTable = box.classList.contains("ui-chart-sr");
+      box.classList.toggle("ui-chart-sr", !showTable);
       plot.hidden = showTable;
       legend.hidden = showTable || legend.children.length < 2;
       toggle.textContent = showTable ? "Show as chart" : "Show as table";
