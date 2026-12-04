@@ -201,9 +201,9 @@ export const PAGINATION: UiComponent = {
     {
       id: "basic",
       title: "Under a list",
-      text: 'Give it what <code>->paginate()</code> returned. "Previous" and "Next" shrink to arrows on phones.',
+      text: 'Give it what <code>->paginate()</code> returned. On phones "Previous" and "Next" shrink to arrows, and the page numbers become "Page 2 of 10" (ui.css version 5; with an older file the count stays hidden).',
       blade: `<x-pt.pagination :paginator="$orders" />`,
-      html: `<nav aria-label="Pages" class="d-flex flex-wrap align-items-center justify-content-between gap-2">\n  <p class="ui-help mb-0">Showing 11 to 20 of 95</p>\n  <ul class="ui-pagination">\n    <li><a class="ui-page" href="?page=1" rel="prev" aria-label="Previous page">${svg("chevron-left")}<span class="d-none d-sm-inline">Previous</span></a></li>\n    <li><a class="ui-page" href="?page=1">1</a></li>\n    <li><span class="ui-page" aria-current="page">2</span></li>\n    <li><a class="ui-page" href="?page=3">3</a></li>\n    <li><span class="ui-page ui-page-gap">…</span></li>\n    <li><a class="ui-page" href="?page=10">10</a></li>\n    <li><a class="ui-page" href="?page=3" rel="next" aria-label="Next page"><span class="d-none d-sm-inline">Next</span>${svg("chevron-right")}</a></li>\n  </ul>\n</nav>`,
+      html: `<nav aria-label="Pages" class="d-flex flex-wrap align-items-center justify-content-between gap-2">\n  <p class="ui-help mb-0">Showing 11 to 20 of 95</p>\n  <ul class="ui-pagination">\n    <li><a class="ui-page" href="?page=1" rel="prev" aria-label="Previous page">${svg("chevron-left")}<span class="d-none d-sm-inline">Previous</span></a></li>\n    <li class="ui-page-n"><a class="ui-page" href="?page=1">1</a></li>\n    <li class="ui-page-n"><span class="ui-page" aria-current="page">2</span></li>\n    <li class="ui-page-n"><a class="ui-page" href="?page=3">3</a></li>\n    <li class="ui-page-n"><span class="ui-page ui-page-gap">…</span></li>\n    <li class="ui-page-n"><a class="ui-page" href="?page=10">10</a></li>\n    <li class="ui-page-count" style="display: none">Page 2 of 10</li>\n    <li><a class="ui-page" href="?page=3" rel="next" aria-label="Next page"><span class="d-none d-sm-inline">Next</span>${svg("chevron-right")}</a></li>\n  </ul>\n</nav>`,
     },
   ],
   options: [["paginator", "required", "What ->paginate() or ->simplePaginate() returned. Nothing shows when there's only one page."]],
@@ -228,7 +228,7 @@ export const PAGINATION: UiComponent = {
             </li>
             @if ($full)
                 @foreach ($paginator->onEachSide(1)->linkCollection()->slice(1, -1) as $link)
-                    <li>
+                    <li class="ui-page-n">
                         @if ($link['url'] === null)
                             <span class="ui-page ui-page-gap">…</span>
                         @elseif ($link['active'])
@@ -238,6 +238,7 @@ export const PAGINATION: UiComponent = {
                         @endif
                     </li>
                 @endforeach
+                <li class="ui-page-count" style="display: none">Page {{ $paginator->currentPage() }} of {{ $paginator->lastPage() }}</li>
             @endif
             <li>
                 @if ($paginator->hasMorePages())

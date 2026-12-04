@@ -1,5 +1,6 @@
 import { btnHtml } from "./button";
 import { svg } from "./icons";
+import { TABLE_MOBILE } from "./table-mobile";
 import type { UiComponent } from "./types";
 
 const ORDERS: [string, string, string, string, string][] = [
@@ -13,7 +14,7 @@ export const TABLE: UiComponent = {
   name: "Table",
   group: "display",
   tag: "x-pt.table",
-  lede: "A table that scrolls sideways on phones instead of breaking the page. Give it the column names, then loop over your rows. Columns with a key become sort links, and an empty table shows a message.",
+  lede: "A table that stays readable on phones: it scrolls sideways, or turns into cards, or folds its less important columns away. Give it the column names, then loop over your rows. Columns with a key become sort links, and an empty table shows a message.",
   uses: ["icon"],
   icons: ["arrow-up", "arrow-down", "chevrons-up-down"],
   examples: [
@@ -34,19 +35,32 @@ export const TABLE: UiComponent = {
       blade: `<x-pt.table :headers="['Order', 'Customer', 'Total']" empty="No orders yet. They'll show here when customers buy." />`,
       html: `<div class="ui-table-wrap">\n  <table class="ui-table">\n    <thead>\n      <tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Total</th></tr>\n    </thead>\n    <tbody>\n      <tr><td colspan="3" class="ui-table-empty">No orders yet. They'll show here when customers buy.</td></tr>\n    </tbody>\n  </table>\n</div>`,
     },
+    ...TABLE_MOBILE,
   ],
   options: [
     ["headers", "[]", "Column names. A column with a key is a sort link: ['Order', 'total' => 'Total']."],
     ["empty", "none", "Message when there are no rows."],
     ["hover", "false", "Highlights the row under the pointer."],
     ["striped", "false", "Shades every other row."],
+    ["mobile", "none", "What it does on phones: cards, scroll (the first column stays) or columns (folds columns by priority). None scrolls sideways."],
+    ["priority", "[]", "With mobile=\"columns\": which columns fold away, by name: ['Date' => 2, 'Payment' => 3]. 3 folds first."],
+    ["compact", "false", "Shorter rows."],
+    ["height", "none", "A height like 20rem: the table scrolls inside it and the header stays in view."],
   ],
-  a11y: ['Headings use <code>&lt;th scope="col"&gt;</code>, and the sorted column has <code>aria-sort</code>.', "Give action columns a hidden heading, like Actions."],
-  source: `{{-- Table that scrolls sideways on phones. Columns with a key are sort links. Docs: /components/table --}}
-@props(['headers' => [], 'empty' => null, 'hover' => false, 'striped' => false])
+  a11y: [
+    'Headings use <code>&lt;th scope="col"&gt;</code>, and the sorted column has <code>aria-sort</code>.',
+    "Give action columns a hidden heading, like Actions.",
+    "As cards, ui.js keeps the table's roles, so screen readers still read it as a table.",
+    "The fewer-columns button says what it shows (Show more: #1042) and whether it's open.",
+  ],
+  source: `{{-- Table that stays readable on phones (mobile="cards|scroll|columns"). Columns with a key are sort links. Docs: /components/table --}}
+@props(['headers' => [], 'empty' => null, 'hover' => false, 'striped' => false, 'compact' => false, 'mobile' => null, 'height' => null, 'priority' => []])
 
-<div class="ui-table-wrap">
-    <table {{ $attributes->class(['ui-table', 'ui-table-hover' => $hover, 'ui-table-striped' => $striped]) }}>
+@if ($mobile)
+<div data-ui-mobile="{{ $mobile }}">
+@endif
+<div class="ui-table-wrap" @if ($height) style="max-height: {{ $height }}" @endif>
+    <table {{ $attributes->class(['ui-table', 'ui-table-hover' => $hover, 'ui-table-striped' => $striped, 'ui-table-compact' => $compact, 'ui-table-sticky' => $height]) }}>
         @if ($headers)
             <thead>
                 <tr>
@@ -56,7 +70,7 @@ export const TABLE: UiComponent = {
                                 $sorted = request('sort') === $key;
                                 $asc = request('direction') === 'asc';
                             @endphp
-                            <th scope="col" @if ($sorted) aria-sort="{{ $asc ? 'ascending' : 'descending' }}" @endif>
+                            <th scope="col" @if ($sorted) aria-sort="{{ $asc ? 'ascending' : 'descending' }}" @endif @isset($priority[$header]) data-priority="{{ $priority[$header] }}" @endisset>
                                 <a href="{{ request()->fullUrlWithQuery(['sort' => $key, 'direction' => $sorted && $asc ? 'desc' : 'asc', 'page' => null]) }}" class="ui-table-sort">
                                     {{ $header }}
                                     <x-pt.icon :name="$sorted ? ($asc ? 'arrow-up' : 'arrow-down') : 'chevrons-up-down'" />
@@ -65,7 +79,7 @@ export const TABLE: UiComponent = {
                         @elseif ($header === '')
                             <th scope="col"><span class="ui-sr-only">Actions</span></th>
                         @else
-                            <th scope="col">{{ $header }}</th>
+                            <th scope="col" @isset($priority[$header]) data-priority="{{ $priority[$header] }}" @endisset>{{ $header }}</th>
                         @endif
                     @endforeach
                 </tr>
@@ -80,6 +94,9 @@ export const TABLE: UiComponent = {
         </tbody>
     </table>
 </div>
+@if ($mobile)
+</div>
+@endif
 `,
 };
 

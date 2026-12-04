@@ -12,6 +12,7 @@ import { EXPORTERS, getExporter } from "@/lib/theme-studio/exporters";
 import { buildTheme } from "@/lib/theme-studio/palette";
 import { MAX_FILE_BYTES, colorLabel, darkerShade, readStartFile, readability, toThemeInput } from "@/lib/ui-theme/builder";
 import { chartsSize, fontImport, readFlavour, uiCss, type Flavour } from "@/lib/ui-theme/css";
+import { dataTablesSize } from "@/lib/ui-theme/tables";
 import { DEFAULT_THEME, LIBRARY_PREFS_KEY, STARTER_THEMES, showInLibrary } from "@/lib/ui-theme/library";
 import { buildScale, contrast } from "@/lib/ui-theme/scale";
 import {
@@ -777,6 +778,28 @@ function ChartChoice({ b }: { b: Builder }) {
   );
 }
 
+/** The DataTables look (both files): on by default, and only inside .ui-datatables, so it costs nothing but size. */
+function DataTablesChoice({ b }: { b: Builder }) {
+  const s = b.settings;
+  return (
+    <Group title="DataTables">
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted">
+        <input type="checkbox" className="mt-1 accent-primary" checked={s.datatables} onChange={(e) => b.update({ datatables: e.target.checked })} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13.5px] font-medium">DataTables look</span>
+          <span className="block text-[11.5px] text-muted-foreground">
+            For pages that use the DataTables jQuery plugin, inside .ui-datatables.{" "}
+            <Link href="/components/datatables" className="text-primary underline underline-offset-2">
+              See it
+            </Link>
+          </span>
+        </span>
+        <span className="pt-0.5 font-mono text-xs text-muted-foreground">+{(dataTablesSize() / 1024).toFixed(1)} KB</span>
+      </label>
+    </Group>
+  );
+}
+
 export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goStep: (n: number) => void; format: Flavour; setFormat: (f: Flavour) => void }) {
   const s = b.settings;
   const tw = format === "tailwind";
@@ -894,6 +917,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
       </Group>
       <UtilityChoices b={b} tw={tw} />
       <ChartChoice b={b} />
+      <DataTablesChoice b={b} />
       <Group title="Inside the file" note={`${(css.length / 1024).toFixed(0)} KB`}>
         <div className={cn("relative", !unfold && "max-h-64 overflow-hidden")}>
           <CodeBox title="ui.css" code={css} copyLabel="Copy ui.css" />

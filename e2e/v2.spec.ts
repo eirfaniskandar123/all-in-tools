@@ -123,8 +123,8 @@ test("What's new: the card on every page, hidden until the next version, and the
   const card = page.getByRole("complementary", { name: "What's new" });
   await expect(card).toContainText(`Version ${UI_VERSION}`);
   await expect(card).toContainText("Default look is always up to date");
-  await card.getByRole("link", { name: /^Gradients/ }).click();
-  await expect(page).toHaveURL(/\/components\/utilities\/gradients$/);
+  await card.getByRole("link", { name: /^Tables on phones/ }).click();
+  await expect(page).toHaveURL(/\/components\/table#cards$/);
   await page.getByRole("complementary", { name: "What's new" }).getByRole("button", { name: "Hide until the next version" }).click();
   await expect(page.getByRole("complementary", { name: "What's new" })).toHaveCount(0);
   await page.reload();

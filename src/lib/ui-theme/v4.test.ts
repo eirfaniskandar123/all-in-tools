@@ -19,10 +19,9 @@ const loadStylesheet = async (id: string, base: string) => {
 const ACCENT = cleanSettings({ ...DEFAULT_UI, extraColors: [{ name: "accent", hex: "#db2777" }] });
 
 describe("gradients (version 4)", () => {
-  it("is version 4", () => {
-    expect(UI_VERSION).toBe(4);
-    expect(RELEASES[0]).toMatchObject({ v: 4, title: "Gradients" });
-    expect(uiCss(DEFAULT_UI).split("\n")[0]).toContain("· version 4 ·");
+  it("came with version 4", () => {
+    expect(UI_VERSION).toBeGreaterThanOrEqual(4);
+    expect(RELEASES.find((r) => r.v === 4)).toMatchObject({ title: "Gradients" });
   });
 
   it("the theme gradient is one class in both files, from the settings", () => {

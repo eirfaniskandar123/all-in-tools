@@ -1,0 +1,263 @@
+/**
+ * Tables in ui.css (version 5).
+ *
+ * - tableClasses: more for .ui-table: compact rows, a header that stays put (ui-table-sticky), the
+ *   ticked-row look (tr[aria-selected="true"]) and the short phone pagination ("2 of 10").
+ * - tableModes: what a table does on a narrow screen, chosen on a box around .ui-table-wrap:
+ *   <div data-ui-mobile="cards|scroll|columns">. It goes by the box's own width (a container
+ *   query), so a table in a narrow card or side panel changes too. In the Tailwind file these rules
+ *   sit outside the layers, so they win over the utilities on the table.
+ * - dataTablesSkin: DataTables (the jQuery plugin, 1.x and 2.x, plain or with Bootstrap 5, and its
+ *   Responsive extension) in the theme's look, inside <div class="ui-datatables"> (or on <body>).
+ *   Only inside that class, so adding ui.css never changes a DataTables page by itself.
+ */
+import type { UiSettings } from "./settings";
+
+const rule = (selector: string, lines: string[]) => `${selector} {\n${lines.map((l) => `  ${l}`).join("\n")}\n}`;
+const indent = (block: string) => block.replace(/^(?=.)/gm, "  ");
+const heading = (title: string, ...notes: string[]) => {
+  const top = `/* ${title} `.padEnd(76, "-");
+  return notes.length ? `${top}\n${notes.map((n) => `   ${n}`).join("\n")} */` : `${top} */`;
+};
+const media = (query: string, rules: string[]) => `${query} {\n${indent(rules.join("\n"))}\n}`;
+const SR = ["position: absolute;", "width: 1px;", "height: 1px;", "margin: -1px;", "padding: 0;", "overflow: hidden;", "clip: rect(0, 0, 0, 0);", "white-space: nowrap;", "border: 0;"];
+
+/** Below this width a cards table turns into cards, and a columns table folds its priority 2 columns. */
+export const TABLE_NARROW = "40rem";
+/** Below this width a columns table folds its priority 3 columns. */
+export const TABLE_MEDIUM = "48rem";
+
+/** Classes for .ui-table and the pagination: in the component layer like the rest. */
+export function tableClasses(s: UiSettings): string[] {
+  const below = `@media (max-width: ${s.breakpoints.sm - 0.02}px)`;
+  return [
+    heading("Table: more", "ui-table-compact for tighter rows, ui-table-sticky for a header that stays (give .ui-table-wrap a max-height), tr[aria-selected=\"true\"] for a ticked row."),
+    rule(".ui-table-compact th", ["padding-top: .4375rem;", "padding-bottom: .4375rem;"]),
+    rule(".ui-table-compact td", ["padding-top: calc(.4375rem * var(--ui-space));", "padding-bottom: calc(.4375rem * var(--ui-space));"]),
+    rule(".ui-table-sticky", ["border-collapse: separate;", "border-spacing: 0;"]),
+    rule(".ui-table-sticky > thead > tr > th", ["position: sticky;", "top: 0;", "z-index: 2;"]),
+    rule('.ui-table tbody tr[aria-selected="true"]', ["background-color: color-mix(in srgb, var(--ui-primary) 7%, transparent);"]),
+    heading("Pagination on phones", 'li.ui-page-n on each number and <li class="ui-page-count" style="display: none">Page 2 of 10</li>: phones show the count instead of the numbers.', "The count is hidden by its own style, so an older ui.css never shows it; this one overrides that on phones."),
+    rule(".ui-page-count", ["display: none;", "align-items: center;", "padding: 0 .5rem;", "font-size: var(--ui-fs-sm);", "white-space: nowrap;", "color: var(--ui-muted);", "font-variant-numeric: tabular-nums;"]),
+    media(below, [rule(".ui-page-n", ["display: none;"]), rule(".ui-page-count", ["display: inline-flex !important;"])]),
+  ];
+}
+
+/** The three phone layouts. */
+export function tableModes(): string[] {
+  const box = (mode: string) => `[data-ui-mobile="${mode}"] > * > table`;
+  const C = box("cards");
+  const row = `${C} > tbody > tr`;
+  const cell = `${row} > :is(td, th)`;
+  const S = box("scroll");
+  const first = `${S} > * > tr > :first-child`;
+  const K = box("columns");
+  return [
+    heading(
+      "Tables on phones",
+      '<div data-ui-mobile="cards|scroll|columns"><div class="ui-table-wrap"><table class="ui-table">…',
+      "cards: each row becomes a card, each cell with its column name (data-label; ui.js fills it in).",
+      "scroll: swipe sideways, with the first column staying put.",
+      'columns: cells with data-priority="3" fold away below 48rem, data-priority="2" below 40rem; ui.js adds a button to show them.',
+    ),
+    rule("[data-ui-mobile]", ["container: ui-table / inline-size;", "width: 100%;", "min-width: 0;"]),
+
+    "/* cards */",
+    media(`@container ui-table (max-width: ${TABLE_NARROW})`, [
+      rule('[data-ui-mobile="cards"] > *', ["overflow: visible;", "background: none;", "border: 0;", "border-radius: 0;"]),
+      rule(C, ["display: block;"]),
+      rule(`${C} > thead`, SR),
+      rule(`${C} > tbody`, ["display: grid;", "gap: .75rem;"]),
+      rule(row, ["display: grid;", "grid-template-columns: minmax(0, 1fr) auto;", "align-items: center;", "gap: .375rem 1rem;", "padding: .875rem 1rem;", "background-color: var(--ui-bg);", "border: var(--ui-bw) solid var(--ui-border);", "border-radius: var(--ui-radius-card);"]),
+      rule(`${row}[aria-selected="true"]`, ["background-color: color-mix(in srgb, var(--ui-primary) 6%, var(--ui-bg));", "border-color: color-mix(in srgb, var(--ui-primary) 45%, var(--ui-border));"]),
+      rule(cell, ["display: block;", "grid-column: 1 / -1;", "min-width: 0;", "padding: 0;", "text-align: right;", "background: none;", "border: 0;"]),
+      rule(`${cell}[data-label]::before`, ["content: attr(data-label);", "float: left;", "margin-right: 1rem;", "font-size: .875em;", "font-weight: 500;", "color: var(--ui-muted);"]),
+      "/* The first cell is the card's title (no label); a last cell without a label (actions) sits beside it. */",
+      rule(`${cell}:first-child`, ["grid-column: 1;", "font-weight: 600;", "text-align: left;"]),
+      rule(`${cell}:first-child::before`, ["content: none;"]),
+      rule(`${cell}:last-child:not([data-label]):not(:first-child)`, ["grid-column: 2;", "grid-row: 1;", "text-align: right;", "white-space: nowrap;"]),
+      rule(`${cell}[colspan]`, ["grid-column: 1 / -1;", "font-weight: 400;", "text-align: center;"]),
+    ]),
+
+    "/* scroll */",
+    rule(S, ["border-collapse: separate;", "border-spacing: 0;"]),
+    rule(first, ["position: sticky;", "left: 0;", "z-index: 1;", "background-color: var(--ui-bg);"]),
+    rule(`${S} > thead > tr > :first-child`, ["z-index: 3;", "background-color: var(--ui-surface);"]),
+    "/* ui.js marks a table that's been scrolled, for a line along the column that stays. */",
+    rule(`[data-ui-mobile="scroll"] > [data-ui-scrolled] > table > * > tr > :first-child`, ["box-shadow: inset -1px 0 0 var(--ui-border), 8px 0 10px -8px color-mix(in srgb, var(--ui-text) 30%, transparent);"]),
+
+    "/* columns */",
+    rule(`${K} > tbody > tr > :first-child`, ["white-space: nowrap;"]),
+    media(`@container ui-table (max-width: ${TABLE_MEDIUM})`, [rule(`${K} > * > tr > [data-priority="3"]`, ["display: none;"])]),
+    media(`@container ui-table (max-width: ${TABLE_NARROW})`, [rule(`${K} > * > tr > [data-priority="2"]`, ["display: none;"])]),
+    rule(".ui-table-more", [
+      "display: inline-grid;",
+      "place-items: center;",
+      "width: 1.5rem;",
+      "height: 1.5rem;",
+      "margin: -.125rem .5rem -.125rem 0;",
+      "padding: 0;",
+      "vertical-align: middle;",
+      "color: var(--ui-muted);",
+      "background: none;",
+      "border: 0;",
+      "border-radius: var(--ui-radius);",
+      "cursor: pointer;",
+    ]),
+    rule(".ui-table-more:hover", ["color: var(--ui-text);", "background-color: var(--ui-surface);"]),
+    rule(".ui-table-more:focus-visible", ["outline: none;", "box-shadow: 0 0 0 var(--ui-ring-width) color-mix(in srgb, var(--ui-ring-color) 60%, transparent);"]),
+    rule(".ui-table-more[hidden]", ["display: none;"]),
+    rule(".ui-table-more > svg", ["width: 1rem;", "height: 1rem;", "transition: transform var(--ui-fast) var(--ui-ease);"]),
+    rule('.ui-table-more[aria-expanded="true"] > svg', ["transform: rotate(90deg);"]),
+    rule(".ui-table-details > td", ["padding: .25rem 1rem .875rem 2.75rem !important;", "background-color: var(--ui-bg);", "border-top: 0 !important;"]),
+    rule(".ui-table-details dl", ["display: grid;", "grid-template-columns: minmax(0, auto) minmax(0, 1fr);", "gap: .375rem 1rem;", "margin: 0;", "font-size: .9375em;"]),
+    rule(".ui-table-details dt", ["font-weight: 500;", "color: var(--ui-muted);"]),
+    rule(".ui-table-details dd", ["margin: 0;", "min-width: 0;"]),
+  ];
+}
+
+/** DataTables (the jQuery plugin) in the theme's look, inside .ui-datatables. */
+export function dataTablesSkin(): string[] {
+  const W = ".ui-datatables :is(.dataTables_wrapper, .dt-container)";
+  const TB = ".ui-datatables table.dataTable.dataTable";
+  const head = `${TB} > thead > tr > :is(th, td)`;
+  const body = `${TB} > tbody > tr > :is(td, th)`;
+  const field = [
+    "box-sizing: border-box;",
+    "height: var(--ui-h-sm);",
+    "margin: 0 .25rem;",
+    "padding: 0 .625rem;",
+    "font: inherit;",
+    "font-size: var(--ui-fs-sm);",
+    "color: var(--ui-text);",
+    "background-color: var(--ui-field);",
+    "border: max(1px, var(--ui-bw)) solid var(--ui-border);",
+    "border-radius: var(--ui-radius);",
+    "box-shadow: none;",
+    "outline: none;",
+  ];
+  // Sort arrows: 1.x draws them on the th, 2.x on span.dt-column-order.
+  const arrowsV1 = `${TB} > thead > tr > :is(th, td):is(.sorting, .sorting_asc, .sorting_desc)`;
+  const arrowsV2 = `${TB} > thead > tr > :is(th, td) > span.dt-column-order`;
+  const sortable = `${TB} > thead > tr > :is(th, td):is(.sorting, .sorting_asc, .sorting_desc, .dt-orderable-asc, .dt-orderable-desc, .dt-ordering-asc, .dt-ordering-desc)`;
+  const control = `${TB}.dtr-inline.collapsed > tbody > tr > :is(td, th).dtr-control`;
+  const open = `${TB}.dtr-inline.collapsed > tbody > tr:is(.parent, .dtr-expanded) > :is(td, th).dtr-control`;
+  const plus = (minus: boolean) =>
+    `background: linear-gradient(currentColor, currentColor) center / .5rem 1.5px no-repeat${minus ? "" : ", linear-gradient(currentColor, currentColor) center / 1.5px .5rem no-repeat"}, color-mix(in srgb, var(--ui-primary) 12%, transparent);`;
+  const P = ".ui-datatables .pagination .page-item .page-link";
+  // With the wrapper in front, so it beats DataTables' own "div.dt-container .dt-paging .dt-paging-button.current" whichever loads first.
+  const plain = `${W} :is(.dataTables_paginate .paginate_button, .dt-paging .dt-paging-button)`;
+  return [
+    heading("DataTables", '<div class="ui-datatables"> around the table (or on <body> for every page). DataTables 1.x and 2.x, plain or Bootstrap 5, with Responsive.'),
+    rule(W, ["color: var(--ui-text);"]),
+    rule(`${W} :is(.dataTables_length, .dataTables_filter, .dataTables_info, .dt-length, .dt-search, .dt-info)`, ["font-size: var(--ui-fs-sm);", "color: var(--ui-muted);"]),
+    rule(`${W} :is(.dataTables_length select, .dt-length select)`, [...field, "width: auto;", "display: inline-block;", "padding-right: 2rem;", "appearance: none;", "background-image: var(--ui-chevron-image);", "background-repeat: no-repeat;", "background-position: right .5rem center;", "background-size: 1em;"]),
+    rule(`${W} :is(.dataTables_filter input, .dt-search input)`, [...field, "display: inline-block;", "width: 12rem;", "max-width: 100%;"]),
+    rule(`${W} :is(.dataTables_length select, .dt-length select, .dataTables_filter input, .dt-search input):focus`, ["border-color: var(--ui-primary);", "background-color: var(--ui-bg);", "box-shadow: 0 0 0 calc(var(--ui-ring-width) + 1px) color-mix(in srgb, var(--ui-primary) 22%, transparent);"]),
+
+    rule(TB, [
+      "width: 100%;",
+      "margin: .75rem 0 !important;",
+      `font-size: calc(var(--ui-text-base) * .9375);`,
+      "color: var(--ui-text);",
+      "background-color: var(--ui-bg);",
+      "border: var(--ui-bw) solid var(--ui-border) !important;",
+      "border-collapse: separate !important;",
+      "border-spacing: 0;",
+      "border-radius: var(--ui-radius-card);",
+    ]),
+    rule(head, [
+      "padding: .625rem 1rem;",
+      "font-size: .875em;",
+      "font-weight: 500;",
+      "white-space: nowrap;",
+      "color: var(--ui-muted);",
+      "background-color: var(--ui-surface);",
+      "border: 0;",
+      "border-bottom: max(1px, var(--ui-bw)) solid var(--ui-border);",
+      "box-shadow: none;",
+    ]),
+    rule(sortable, ["padding-right: 1.75rem;", "cursor: pointer;"]),
+    rule(`${sortable}:hover`, ["color: var(--ui-text);"]),
+    rule(`${head}:focus`, ["outline: none;"]),
+    rule(`${head}:focus-visible`, ["box-shadow: inset 0 0 0 var(--ui-ring-width) color-mix(in srgb, var(--ui-ring-color) 60%, transparent);"]),
+    rule(`${head}:first-child`, ["border-top-left-radius: calc(var(--ui-radius-card) - var(--ui-bw));"]),
+    rule(`${head}:last-child`, ["border-top-right-radius: calc(var(--ui-radius-card) - var(--ui-bw));"]),
+    rule(`${arrowsV1}::before,\n${arrowsV1}::after,\n${arrowsV2}::before,\n${arrowsV2}::after`, ["color: var(--ui-muted);", "opacity: .35;"]),
+    rule(
+      `${TB} > thead > tr > .sorting_asc::before,\n${TB} > thead > tr > .sorting_desc::after,\n${TB} > thead > tr > .dt-ordering-asc > span.dt-column-order::before,\n${TB} > thead > tr > .dt-ordering-desc > span.dt-column-order::after`,
+      ["color: var(--ui-primary);", "opacity: 1;"],
+    ),
+    rule(body, [
+      "padding: calc(.75rem * var(--ui-space)) 1rem;",
+      "vertical-align: middle;",
+      "color: inherit;",
+      "background-color: transparent;",
+      "border: 0;",
+      "border-top: 1px solid var(--ui-border);",
+      "box-shadow: none !important;",
+    ]),
+    rule(`${TB} > tbody > tr:first-child > :is(td, th)`, ["border-top: 0;"]),
+    rule(`${TB} > tbody > tr:last-child > :is(td, th):first-child`, ["border-bottom-left-radius: calc(var(--ui-radius-card) - var(--ui-bw));"]),
+    rule(`${TB} > tbody > tr:last-child > :is(td, th):last-child`, ["border-bottom-right-radius: calc(var(--ui-radius-card) - var(--ui-bw));"]),
+    "/* Striped, hover and the Select extension's ticked rows, in the theme's colours. */",
+    rule(`${TB}:is(.table-striped, .stripe, .display) > tbody > tr:is(.odd, :nth-child(odd of :not(.child)))`, ["background-color: color-mix(in srgb, var(--ui-text) 2.5%, transparent);"]),
+    rule(`${TB}:is(.table-hover, .hover, .display) > tbody > tr:hover`, ["background-color: color-mix(in srgb, var(--ui-text) 4%, transparent);"]),
+    rule(`${TB} > tbody > tr.selected`, ["background-color: color-mix(in srgb, var(--ui-primary) 10%, transparent);"]),
+    rule(`${TB} > tbody > tr.selected > *`, ["color: var(--ui-text) !important;"]),
+    rule(`${TB} > tfoot > tr > :is(th, td)`, ["padding: .625rem 1rem;", "border-top: max(1px, var(--ui-bw)) solid var(--ui-border);", "border-bottom: 0;", "box-shadow: none;"]),
+    rule(`${TB} .dt-empty, ${TB} .dataTables_empty`, ["padding: 2.5rem 1rem;", "text-align: center;", "color: var(--ui-muted);"]),
+
+    "/* Responsive: the open button, and the row with the folded columns. */",
+    rule(control, ["position: relative;"]),
+    rule(`${control}::before`, [
+      "content: \"\" !important;",
+      "display: inline-block;",
+      "width: 1.125rem;",
+      "height: 1.125rem;",
+      "margin: 0 .5rem 0 0;",
+      "vertical-align: -.2em;",
+      "color: var(--ui-primary);",
+      plus(false),
+      "border: 0 !important;",
+      "border-radius: 50%;",
+      "box-shadow: none;",
+    ]),
+    rule(`${open}::before`, [plus(true)]),
+    rule(`${TB} > tbody > tr.child > td.child`, ["padding: .375rem 1rem .875rem 2.625rem;", "background-color: var(--ui-bg);", "border-top: 0;"]),
+    rule(`${TB} > tbody > tr.child ul.dtr-details`, ["display: grid;", "gap: .375rem;", "width: 100%;", "margin: 0;", "padding: 0;", "list-style: none;"]),
+    rule(`${TB} > tbody > tr.child ul.dtr-details > li`, ["display: flex;", "flex-wrap: wrap;", "gap: .25rem 1rem;", "padding: 0;", "border: 0;"]),
+    rule(`${TB} > tbody > tr.child span.dtr-title`, ["min-width: 6rem;", "font-weight: 500;", "color: var(--ui-muted);"]),
+
+    "/* Pages: plain DataTables, and with Bootstrap 5. */",
+    rule(":is(.ui-datatables .dataTables_paginate, .ui-datatables .dt-paging) :is(nav, span, .pagination)", ["display: inline-flex;", "flex-wrap: wrap;", "gap: .25rem;", "margin: 0;"]),
+    rule(`${plain},\n${P}`, [
+      "box-sizing: border-box;",
+      "display: inline-flex;",
+      "align-items: center;",
+      "justify-content: center;",
+      "min-width: var(--ui-h-sm);",
+      "height: var(--ui-h-sm);",
+      "margin: 0;",
+      "padding: 0 .55rem;",
+      "font-size: var(--ui-fs-sm);",
+      "font-weight: 500;",
+      "line-height: 1;",
+      "color: var(--ui-text) !important;",
+      "text-decoration: none;",
+      "background: none;",
+      "border: 0;",
+      "border-radius: var(--ui-radius) !important;",
+      "box-shadow: none;",
+      "cursor: pointer;",
+      "transition: background-color var(--ui-fast) var(--ui-ease);",
+    ]),
+    rule(`${plain}:hover,\n${P}:hover`, ["color: var(--ui-text) !important;", "background: var(--ui-surface);", "border: 0;"]),
+    rule(`${plain}:focus-visible,\n${P}:focus-visible`, ["outline: none;", "box-shadow: 0 0 0 var(--ui-ring-width) color-mix(in srgb, var(--ui-ring-color) 60%, transparent);"]),
+    rule(`${plain}.current,\n${plain}.current:hover,\n.ui-datatables .pagination .page-item.active .page-link`, ["color: var(--ui-primary-on) !important;", "background: var(--ui-primary);", "border: 0;"]),
+    rule(`${plain}.disabled,\n${plain}.disabled:hover,\n.ui-datatables .pagination .page-item.disabled .page-link`, ["color: var(--ui-text) !important;", "background: none;", "opacity: var(--ui-disabled);", "cursor: default;"]),
+  ];
+}
+
+/** About how much the DataTables part adds to a ui.css. */
+export const dataTablesSize = () => dataTablesSkin().join("\n\n").length;

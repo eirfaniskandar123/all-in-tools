@@ -1,11 +1,11 @@
 /**
- * ui.js from src/lib/ui-theme/ui-script.js and ui-chart.js: one function, run once the page has
+ * ui.js from src/lib/ui-theme/ui-script.js and its modules (ui-chart.js, ui-table.js): one function, run once the page has
  * loaded, and kept as window.uiEnhance for content added later. Loading it twice is fine, and a
  * newer version takes over from an older one already on the page (a script pasted by an older Blade
  * file): it only adds what isn't set up yet.
  * buildUiJs is the file (served at /ui.js); buildUiScript is the same inside <script> tags, to paste.
  */
-export function buildUiJs(main, charts) {
+export function buildUiJs(main, ...modules) {
   const norm = (s) => s.replace(/\r\n/g, "\n").trim();
   const [header, ...rest] = norm(main).split("\n");
   const version = Number(header.match(/· version (\d+) ·/)?.[1]);
@@ -13,7 +13,7 @@ export function buildUiJs(main, charts) {
   const body = rest.join("\n").replace(/^import .*\n+/gm, "").replace(/^export function /gm, "function ");
   const inner = [
     `if (window.uiEnhance && window.uiEnhance.version >= ${version}) return;`,
-    norm(charts).replace(/^export function /gm, "function "),
+    ...modules.map((m) => `${norm(m).replace(/^export function /gm, "function ")}\n`),
     "",
     body,
     "window.uiEnhance = uiEnhance;",
@@ -24,4 +24,4 @@ export function buildUiJs(main, charts) {
   return `${header}\n(() => {\n${inner.replace(/^(?=.)/gm, "  ")}\n})();\n`;
 }
 
-export const buildUiScript = (main, charts) => `<script>\n${buildUiJs(main, charts).trim()}\n</script>`;
+export const buildUiScript = (main, ...modules) => `<script>\n${buildUiJs(main, ...modules).trim()}\n</script>`;

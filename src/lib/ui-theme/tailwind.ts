@@ -141,6 +141,8 @@ const STATIC: Record<string, string> = {
   "ui-table-sort": "inline-flex items-center gap-1 no-underline hover:text-ui-text [&>svg]:size-[1em]",
   "ui-table-empty": "px-4 py-10 text-center text-ui-muted",
   "ui-pagination": "flex flex-wrap items-center gap-1 m-0 p-0 list-none",
+  "ui-page-n": "max-sm:hidden",
+  "ui-page-count": "hidden max-sm:inline-flex! items-center px-2 text-ui-sm whitespace-nowrap text-ui-muted tabular-nums",
   "ui-breadcrumb": `flex flex-wrap items-center gap-1.5 m-0 p-0 list-none ${fs(0.875)} text-ui-muted [&_li+li]:before:mr-1.5 [&_li+li]:before:text-ui-border-strong [&_li+li]:before:content-['/'] [&_a]:text-ui-muted [&_a]:no-underline [&_a:hover]:text-ui-text [&_a:hover]:underline [&_[aria-current=page]]:font-medium [&_[aria-current=page]]:text-ui-text`,
   "ui-tab": `block px-3.5 py-[.55rem] ${fs(0.9375)} font-medium whitespace-nowrap text-ui-muted no-underline border-b-2 border-transparent -mb-[max(1px,var(--ui-bw))] transition-ui hover:text-ui-text focus-visible:outline-none focus-visible:ring-ui focus-visible:rounded-ui aria-[current=page]:text-ui-primary-text aria-[current=page]:border-ui-primary`,
   "ui-nav-link": `flex items-center gap-[.55rem] px-3 py-[.45rem] ${fs(0.9375)} font-medium text-ui-muted no-underline rounded-ui transition-ui hover:text-ui-text hover:bg-ui-surface focus-visible:outline-none focus-visible:ring-ui aria-[current=page]:text-ui-primary-text aria-[current=page]:bg-ui-primary/10 [&>svg]:size-[1.1em] [&>svg]:shrink-0`,
@@ -325,12 +327,15 @@ export function convertClasses(list: string[], tag = "div", attrs = ""): string[
     take("ui-card-link");
   }
   if (has("ui-table")) {
+    // Compact rows and the sticky header change the base padding and border model, so they're chosen here, not added on top.
+    const compact = has("ui-table-compact");
+    const sticky = has("ui-table-sticky");
     out.push(
-      `w-full m-0 border-collapse ${fs(0.9375)} text-ui-text [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-[.875em] [&_th]:font-medium [&_th]:text-left [&_th]:whitespace-nowrap [&_th]:text-ui-muted [&_th]:bg-ui-surface [&_th]:border-b-ui-min [&_th]:border-ui-border [&_td]:px-4 [&_td]:py-[calc(.75rem*var(--ui-space))] [&_td]:align-middle [&_td]:border-t [&_td]:border-ui-border [&_tbody_tr:first-child_td]:border-t-0`,
+      `w-full m-0 ${sticky ? "border-separate border-spacing-0 [&>thead>tr>th]:sticky [&>thead>tr>th]:top-0 [&>thead>tr>th]:z-2" : "border-collapse"} ${fs(0.9375)} text-ui-text [&_th]:px-4 ${compact ? "[&_th]:py-[.4375rem]" : "[&_th]:py-2.5"} [&_th]:text-[.875em] [&_th]:font-medium [&_th]:text-left [&_th]:whitespace-nowrap [&_th]:text-ui-muted [&_th]:bg-ui-surface [&_th]:border-b-ui-min [&_th]:border-ui-border [&_td]:px-4 ${compact ? "[&_td]:py-[calc(.4375rem*var(--ui-space))]" : "[&_td]:py-[calc(.75rem*var(--ui-space))]"} [&_td]:align-middle [&_td]:border-t [&_td]:border-ui-border [&_tbody_tr:first-child_td]:border-t-0 [&_tbody_tr[aria-selected=true]]:bg-ui-primary/[.07]`,
     );
     if (has("ui-table-hover")) out.push("[&_tbody_tr:hover]:bg-ui-text/[.03]");
     if (has("ui-table-striped")) out.push("[&_tbody_tr:nth-child(even)]:bg-ui-text/[.025]");
-    take("ui-table", "ui-table-hover", "ui-table-striped");
+    take("ui-table", "ui-table-hover", "ui-table-striped", "ui-table-compact", "ui-table-sticky");
   }
   if (has("ui-page")) {
     out.push(

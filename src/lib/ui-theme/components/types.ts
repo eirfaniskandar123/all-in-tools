@@ -30,6 +30,8 @@ export interface UiExample {
   column?: boolean;
   /** Preview height to start with, before it fits its content. */
   minHeight?: number;
+  /** The ui.css version that added it, when that's later than the component's. */
+  since?: number;
 }
 
 export interface UiComponent {

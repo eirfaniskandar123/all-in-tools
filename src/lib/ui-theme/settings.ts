@@ -173,6 +173,8 @@ export interface UiSettings {
   utilities: UtilityGroups;
   /** The chart styles and the chart colours (both files). Off leaves them out to keep the file small. */
   charts: boolean;
+  /** DataTables (the jQuery plugin) in the theme's look, inside .ui-datatables (both files). */
+  datatables: boolean;
   /** The theme gradient (ui-bg-gradient, ui-text-gradient): colours by name, like "primary" or "primary-800". */
   gradient: GradientSetting;
 }
@@ -246,6 +248,7 @@ export const DEFAULT_UI: UiSettings = {
   motion: "subtle",
   utilities: { ...ALL_UTILITIES },
   charts: true,
+  datatables: true,
   gradient: { ...DEFAULT_GRADIENT },
 };
 
@@ -357,6 +360,7 @@ export function cleanSettings(input: unknown): UiSettings {
     utilities: cleanUtilities(o.utilities),
     // Files from before charts get them, like the utilities.
     charts: o.charts !== false,
+    datatables: o.datatables !== false,
     gradient: cleanGradient(o.gradient, { extraColors: cleanExtraColors(o.extraColors) }),
   };
 }
