@@ -4,7 +4,7 @@ import { Link2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { UiComponent, UiExample } from "@/lib/ui-theme/components";
 import { UI_VERSION, versionName } from "@/lib/ui-theme/versions";
-import { NEEDS_BOOTSTRAP_JS, exampleCode } from "@/lib/ui-theme/tailwind-native";
+import { exampleCode } from "@/lib/ui-theme/example-code";
 import { LazyFrame } from "./LazyFrame";
 import { cn } from "@/lib/utils";
 import { CopyButton, highlight } from "./Code";
@@ -13,9 +13,8 @@ import type { Library } from "./useLibrary";
 /** One section of a component page: a heading, a sentence, and a live preview with its code. */
 export function DocExample({ c, e, lib }: { c: UiComponent; e: UiExample; lib: Library }) {
   const [view, setView] = useState<"preview" | "code">("preview");
-  const code = useMemo(() => exampleCode(c.id, e, lib.fw, lib.lang), [c.id, e, lib.fw, lib.lang]);
-  const lang = lib.lang === "blade" ? "Blade" : lib.fw === "tailwind" ? "Tailwind HTML" : "HTML";
-  const bootstrapOnly = lib.fw === "tailwind" && lib.lang === "blade" && NEEDS_BOOTSTRAP_JS.includes(c.id);
+  const code = useMemo(() => exampleCode(e, lib.lang), [e, lib.lang]);
+  const lang = lib.lang === "blade" ? "Blade" : "HTML";
   return (
     <section id={e.id} aria-labelledby={`${e.id}-h`} className="scroll-mt-20 pt-8">
       <h2 id={`${e.id}-h`} className="group flex items-center gap-2 text-xl font-semibold tracking-tight">
@@ -49,17 +48,9 @@ export function DocExample({ c, e, lib }: { c: UiComponent; e: UiExample; lib: L
         {view === "preview" ? (
           <LazyFrame title={`Preview of ${c.name}: ${e.title}`} html={e.preview ?? e.html} theme={{ css: lib.css, mode: lib.mode, font: lib.font }} minHeight={e.minHeight ?? 96} />
         ) : (
-          <>
-            {bootstrapOnly && (
-              <p className="border-b border-border bg-accent/60 px-4 py-2 text-xs text-accent-foreground">
-                This Blade component uses Bootstrap&apos;s JavaScript. In a Tailwind project, copy the HTML instead: it uses the browser&apos;s own <code className="font-mono">&lt;details&gt;</code> and{" "}
-                <code className="font-mono">&lt;dialog&gt;</code>, with no JavaScript library.
-              </p>
-            )}
-            <pre className="max-h-[440px] overflow-auto whitespace-pre-wrap wrap-anywhere bg-surface p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300">
-              <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
-            </pre>
-          </>
+          <pre className="max-h-[440px] overflow-auto whitespace-pre-wrap wrap-anywhere bg-surface p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300">
+            <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
+          </pre>
         )}
       </article>
     </section>

@@ -1,20 +1,12 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import postcss from "postcss";
-import { __unstable__loadDesignSystem } from "tailwindcss";
 import { describe, expect, it } from "vitest";
 import { PAGINATION } from "./components/navigation";
 import { TABLE } from "./components/display-more";
 import { readSettings, uiCss } from "./css";
 import { DEFAULT_UI, cleanSettings } from "./settings";
 import { dataTablesSize } from "./tables";
-import { toTailwind } from "./tailwind";
 import { RELEASES, UI_VERSION } from "./versions";
 
-const loadStylesheet = async (id: string, base: string) => {
-  const path = id === "tailwindcss" ? join(process.cwd(), "node_modules", "tailwindcss", "index.css") : join(base, id);
-  return { path, base, content: readFileSync(path, "utf8") };
-};
 /** Every rule, with the at-rules it sits in. */
 const rules = (css: string) => {
   const out: { selector: string; selectors: string[]; parents: string[]; decls: string[] }[] = [];
@@ -34,20 +26,15 @@ describe("tables and DataTables (version 5)", () => {
     expect(RELEASES.find((r) => r.level === 5)).toMatchObject({ title: "Tables on phones, and DataTables" });
   });
 
-  it("both files have the phone layouts and DataTables; in Tailwind they're outside the layers, so utilities on the table can't undo them", () => {
-    for (const flavour of ["bootstrap", "tailwind"] as const) {
-      const all = rules(uiCss(DEFAULT_UI, flavour));
-      const modes = all.filter((r) => r.selector.includes("[data-ui-mobile"));
-      const dt = all.filter((r) => r.selector.includes(".ui-datatables"));
-      expect(modes.length, flavour).toBeGreaterThan(15);
-      expect(dt.length, flavour).toBeGreaterThan(25);
-      for (const r of [...modes, ...dt]) expect(r.parents.some((p) => p.startsWith("@layer")), `${flavour} ${r.selector}`).toBe(false);
-      // The cards go by the table's own width.
-      expect(modes.some((r) => r.parents.includes("@container ui-table (max-width: 40rem)"))).toBe(true);
-    }
-    // The rest of the table classes stay in the component layer with the other ui- classes.
-    const compact = rules(uiCss(DEFAULT_UI, "tailwind")).find((r) => r.selector === ".ui-table-compact td")!;
-    expect(compact.parents).toEqual(["@layer components"]);
+  it("ui.css has the phone layouts and DataTables, outside any layer", () => {
+    const all = rules(uiCss(DEFAULT_UI));
+    const modes = all.filter((r) => r.selector.includes("[data-ui-mobile"));
+    const dt = all.filter((r) => r.selector.includes(".ui-datatables"));
+    expect(modes.length).toBeGreaterThan(15);
+    expect(dt.length).toBeGreaterThan(25);
+    for (const r of [...modes, ...dt]) expect(r.parents.some((p) => p.startsWith("@layer")), r.selector).toBe(false);
+    // The cards go by the table's own width.
+    expect(modes.some((r) => r.parents.includes("@container ui-table (max-width: 40rem)"))).toBe(true);
   });
 
   it("DataTables is only styled inside .ui-datatables, so adding ui.css never changes a DataTables page by itself", () => {
@@ -58,11 +45,9 @@ describe("tables and DataTables (version 5)", () => {
 
   it("the DataTables look can be left out, files from before it get it, and its size estimate is right", () => {
     const off = cleanSettings({ ...DEFAULT_UI, datatables: false });
-    for (const flavour of ["bootstrap", "tailwind"] as const) {
-      expect(uiCss(off, flavour)).not.toContain(".ui-datatables");
-      // The phone layouts stay: they aren't DataTables.
-      expect(uiCss(off, flavour)).toContain("[data-ui-mobile");
-    }
+    expect(uiCss(off)).not.toContain(".ui-datatables");
+    // The phone layouts stay: they aren't DataTables.
+    expect(uiCss(off)).toContain("[data-ui-mobile");
     expect(readSettings(uiCss(off))?.datatables).toBe(false);
     expect(cleanSettings({ ...DEFAULT_UI, datatables: undefined }).datatables).toBe(true);
     const real = uiCss(DEFAULT_UI).length - uiCss(off).length;
@@ -92,16 +77,4 @@ describe("tables and DataTables (version 5)", () => {
     expect(TABLE.examples.find((e) => e.id === "columns")!.html).toContain('<th scope="col" data-priority="2">Date</th>');
   });
 
-  it("in Tailwind the new table classes become utilities that compile, and data-ui-mobile stays as it is", async () => {
-    const tw = toTailwind(TABLE.examples.find((e) => e.id === "compact")!.html);
-    expect(tw).toContain("border-separate");
-    expect(tw).toContain("[&>thead>tr>th]:sticky");
-    expect(tw).toContain("[&_td]:py-[calc(.4375rem*var(--ui-space))]");
-    expect(tw).not.toMatch(/class="[^"]*\bui-table/);
-    expect(toTailwind(TABLE.examples.find((e) => e.id === "cards")!.html)).toContain('<div data-ui-mobile="cards">');
-    const css = uiCss(DEFAULT_UI, "tailwind");
-    const ds = await __unstable__loadDesignSystem(`@import "tailwindcss";\n${css}`, { base: process.cwd(), loadStylesheet });
-    const candidates = ["border-separate", "[&>thead>tr>th]:sticky", "[&>thead>tr>th]:z-2", "[&_td]:py-[calc(.4375rem*var(--ui-space))]", "[&_tbody_tr[aria-selected=true]]:bg-ui-primary/[.07]", "max-sm:hidden", "max-sm:inline-flex!"];
-    ds.candidatesToCss(candidates).forEach((c, i) => expect(c, candidates[i]).toBeTruthy());
-  });
 });

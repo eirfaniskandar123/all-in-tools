@@ -20,7 +20,7 @@ const cleanPrefs = (p: Partial<LibraryPrefs>): LibraryPrefs => ({
   size: oneOf(p.size, SIZES, DEFAULT_STYLE.size),
   stroke: oneOf(p.stroke, STROKES, DEFAULT_STYLE.stroke),
   color: oneOf(p.color, ["text", "primary", "muted"] as const, DEFAULT_STYLE.color),
-  format: oneOf<IconFormat>(p.format, ["html", "blade", "tailwind", "svg"], "blade"),
+  format: oneOf<IconFormat>(p.format, ["html", "blade", "svg"], "blade"),
 });
 interface MakerPrefs extends MakerSettings {
   size: number;

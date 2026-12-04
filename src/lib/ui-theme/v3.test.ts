@@ -19,16 +19,13 @@ describe("charts in ui.css (version 3)", () => {
     for (const c of CHARTS) expect(c.since, c.id).toBe(3);
   });
 
-  it("both files have the chart styles and eight chart colours, light and dark", () => {
-    for (const flavour of ["bootstrap", "tailwind"] as const) {
-      const css = uiCss(DEFAULT_UI, flavour);
-      const sel = selectors(css);
-      for (const s of [".ui-chart", ".ui-chart-tip", ".ui-chart-sr", ".ui-seg", ".ui-meter", ".ui-sparkline"]) expect(sel.has(s), `${flavour} ${s}`).toBe(true);
-      for (const hex of [...CHART_COLOURS.light, ...CHART_COLOURS.dark]) expect(css, hex).toContain(hex);
-      expect(css).toContain("--ui-chart-8:");
-      expect(css).toContain("--ui-chart-grid:");
-    }
-    expect(uiCss(DEFAULT_UI, "tailwind")).toContain("--color-ui-chart-1: var(--ui-chart-1);");
+  it("ui.css has the chart styles and eight chart colours, light and dark", () => {
+    const css = uiCss(DEFAULT_UI);
+    const sel = selectors(css);
+    for (const s of [".ui-chart", ".ui-chart-tip", ".ui-chart-sr", ".ui-seg", ".ui-meter", ".ui-sparkline"]) expect(sel.has(s), s).toBe(true);
+    for (const hex of [...CHART_COLOURS.light, ...CHART_COLOURS.dark]) expect(css, hex).toContain(hex);
+    expect(css).toContain("--ui-chart-8:");
+    expect(css).toContain("--ui-chart-grid:");
   });
 
   it("the chart colours are never the theme's status colours", () => {
@@ -40,11 +37,9 @@ describe("charts in ui.css (version 3)", () => {
 
   it("can be left out, and files from before charts get them", () => {
     const off = cleanSettings({ ...DEFAULT_UI, charts: false });
-    for (const flavour of ["bootstrap", "tailwind"] as const) {
-      const css = uiCss(off, flavour);
-      expect(css).not.toContain(".ui-chart");
-      expect(css).not.toContain("--ui-chart-1");
-    }
+    const css = uiCss(off);
+    expect(css).not.toContain(".ui-chart");
+    expect(css).not.toContain("--ui-chart-1");
     expect(readSettings(uiCss(off))?.charts).toBe(false);
     expect(cleanSettings({ ...DEFAULT_UI, charts: undefined }).charts).toBe(true);
     expect(uiCss(off).length).toBeLessThan(uiCss(DEFAULT_UI).length);

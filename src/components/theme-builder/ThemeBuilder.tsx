@@ -8,7 +8,6 @@ import { BootstrapFrame } from "@/components/ui-library/BootstrapFrame";
 import { changedAgo } from "@/lib/time-ago";
 import { DEVICE_WIDTHS, DeviceFrame, type Device } from "@/components/ui-library/DeviceFrame";
 import { SAMPLE_SCREEN, STATES_SCREEN } from "@/lib/ui-theme/builder";
-import type { Flavour } from "@/lib/ui-theme/css";
 import { forcedStatesCss, previewCss } from "@/lib/ui-theme/library";
 import { fontLabel } from "@/lib/ui-theme/settings";
 import { cn } from "@/lib/utils";
@@ -45,7 +44,6 @@ export function ThemeBuilder() {
   const s = b.settings;
   const [step, setStep] = useState(0);
   const [choice, setChoice] = useState<StartChoice>("bootstrap");
-  const [format, setFormat] = useState<Flavour>("bootstrap");
   const [view, setView] = useState<"screen" | "states">("screen");
   const [mode, setMode] = useState<"light" | "dark">("light");
   const [device, setDevice] = useState<Device>("desktop");
@@ -55,12 +53,10 @@ export function ThemeBuilder() {
   useEffect(() => {
     if (b.fromPalette) setStep(1);
   }, [b.fromPalette]);
-  // A ui.css sent from Components: open on its colours, in its own format.
+  // A ui.css sent from Components: open on its colours.
   useEffect(() => {
-    if (!b.openedFrom) return;
-    setFormat(b.openedFrom);
-    setStep(1);
-  }, [b.openedFrom]);
+    if (b.openedFile) setStep(1);
+  }, [b.openedFile]);
 
   // The file is rebuilt on every change; let typing and dragging stay smooth while it catches up.
   const deferred = useDeferredValue(s);
@@ -169,12 +165,12 @@ export function ThemeBuilder() {
             ))}
           </nav>
           <div className="p-4">
-            {step === 0 && <StartStep b={b} choice={choice} setChoice={setChoice} setFormat={setFormat} />}
+            {step === 0 && <StartStep b={b} choice={choice} setChoice={setChoice} />}
             {step === 1 && <ColoursStep b={b} />}
             {step === 2 && <TextStep b={b} />}
             {step === 3 && <ShapeStep b={b} />}
             {step === 4 && <StatesStep b={b} />}
-            {step === 5 && <GetFileStep b={b} goStep={goStep} format={format} setFormat={setFormat} />}
+            {step === 5 && <GetFileStep b={b} goStep={goStep} />}
           </div>
           <div className="flex justify-between gap-2 border-t border-border p-4">
             <button type="button" onClick={() => goStep(step - 1)} className={cn("inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm", step === 0 && "invisible")}>

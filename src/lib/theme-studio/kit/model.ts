@@ -1,4 +1,4 @@
-import { FONTS, NEUTRALS, buildTheme, contrast, mix, toHex, type FontId, type NeutralId, type Theme, type ThemeInput } from "../palette";
+import { FONTS, NEUTRALS, contrast, mix, toHex, type FontId, type NeutralId, type ThemeInput } from "../palette";
 import type { TemplateInfo } from "./template";
 
 /** Bootstrap 5.3's own colours. Index 0 (primary) is replaced by the theme's brand colour. */
@@ -367,11 +367,4 @@ export function plainSurfaces(t: StudioTheme) {
     s.dark.border = s.dark.text;
   }
   return s;
-}
-
-/** The theme in the shape the older exporters (Tailwind, shadcn, Flutter, …) use. */
-export function legacyTheme(t: StudioTheme): Theme {
-  const R = radii(t.kit);
-  const f = fontInfo(t);
-  return buildTheme({ name: t.name, brand: t.brand, neutral: t.neutral, radius: +(R.input / 16).toFixed(3), font: t.font, fontStack: t.kit.fontSource === "builtin" ? undefined : f.css });
 }

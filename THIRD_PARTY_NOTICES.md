@@ -29,4 +29,4 @@ Build and test only (not shipped to users): TypeScript (Apache-2.0), Tailwind CS
 
 The PurpleTab round-table logo, the sample logo (`public/samples/sample-logo.svg`) and the ten Pixel Profile Maker characters (`src/lib/pixel/templates.ts`) are original artwork for this project, covered by the project's MIT License.
 
-Names such as Apple, iPhone, iOS, Xcode, Android, Instagram, Facebook, X, YouTube, LinkedIn, TikTok, Pinterest, WhatsApp, Discord, Google Play, Tailwind CSS, Bootstrap, shadcn/ui, Flutter, SwiftUI and Jetpack Compose are trademarks of their respective owners. They are used only to describe compatibility. PurpleTab is not affiliated with or endorsed by them.
+Names such as Apple, iPhone, iOS, Xcode, Android, Instagram, Facebook, X, YouTube, LinkedIn, TikTok, Pinterest, WhatsApp, Discord, Google Play, Tailwind CSS and Bootstrap are trademarks of their respective owners. They are used only to describe compatibility. PurpleTab is not affiliated with or endorsed by them.

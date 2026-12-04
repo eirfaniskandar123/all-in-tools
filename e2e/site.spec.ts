@@ -32,8 +32,9 @@ test("home: the design kit demo uses the real ui.css", async ({ page }) => {
   await expect.poll(() => send.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(13, 148, 136)");
   // Bootstrap's own button doesn't change.
   await expect.poll(() => frame.getByRole("button", { name: "Old button" }).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(13, 110, 253)");
-  await page.getByRole("group", { name: "Code for" }).getByRole("button", { name: "Tailwind" }).click();
-  await expect(page.locator("#kit pre code")).toContainText("bg-ui-primary");
+  await page.getByRole("group", { name: "Code for" }).getByRole("button", { name: "HTML" }).click();
+  await expect(page.locator("#kit pre code")).toContainText('class="ui-btn');
+  await expect(page.getByRole("group", { name: "Code for" }).getByRole("button", { name: "Tailwind" })).toHaveCount(0);
 });
 
 test("navbar: the Tools menu has every group, and the design kit has its own links", async ({ page }) => {

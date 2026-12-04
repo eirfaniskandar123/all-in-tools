@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXPORTERS } from "./exporters";
 import { STEPS, buildScale, buildTheme, contrast, importTheme, toHex } from "./palette";
-
-const theme = buildTheme({ name: "Test", brand: "#7c3aed", neutral: "zinc", radius: 0.5, font: "geist" });
 
 describe("palette", () => {
   it("keeps the brand colour as step 500", () => {
@@ -44,48 +41,3 @@ describe("importTheme", () => {
   });
 });
 
-describe("exporters", () => {
-  it("has 12 targets across web, data and mobile", () => {
-    expect(EXPORTERS).toHaveLength(12);
-    expect(new Set(EXPORTERS.map((e) => e.group))).toEqual(new Set(["Web", "Data", "Mobile"]));
-  });
-
-  for (const e of EXPORTERS) {
-    it(`${e.label} includes the brand colour`, () => {
-      const code = e.build(theme);
-      expect(code.length).toBeGreaterThan(100);
-      expect(code.toLowerCase()).toMatch(/7c3aed|oklch\(/);
-    });
-  }
-
-  it("design tokens are valid JSON", () => {
-    const json = JSON.parse(EXPORTERS.find((e) => e.id === "json")!.build(theme));
-    expect(json.brand["500"].$value).toBe("#7c3aed");
-    expect(json.dark.primary.$type).toBe("color");
-  });
-
-  it("Bootstrap SCSS sets $primary and imports Bootstrap", () => {
-    const code = EXPORTERS.find((e) => e.id === "bootstrap-scss")!.build(theme);
-    expect(code).toContain("$primary: #7c3aed;");
-    expect(code).toContain('@import "bootstrap/scss/bootstrap";');
-  });
-
-  it("Bootstrap CSS sets light and dark variables and button colours", () => {
-    const code = EXPORTERS.find((e) => e.id === "bootstrap-css")!.build(theme);
-    expect(code).toContain("--bs-primary-rgb: 124, 58, 237;");
-    expect(code).toContain('[data-bs-theme="dark"]');
-    expect(code).toContain(".btn-primary {");
-  });
-
-  it("Tailwind v4 defines the brand scale and semantic colours", () => {
-    const code = EXPORTERS.find((e) => e.id === "tailwind4")!.build(theme);
-    expect(code).toContain("--color-brand-500: #7c3aed;");
-    expect(code).toContain("--color-primary: var(--primary);");
-  });
-
-  it("Tailwind v3 exports a config object", () => {
-    const code = EXPORTERS.find((e) => e.id === "tailwind3")!.build(theme);
-    expect(code).toContain("module.exports");
-    expect(code).toContain('500: "#7c3aed"');
-  });
-});

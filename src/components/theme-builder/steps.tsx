@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Download, FileCode, FileUp, FolderOpen, LayoutTemplate, MonitorSmartphone, Plus, Sparkles, Star, Trash2, Wind } from "lucide-react";
+import { ChevronRight, Download, FileCode, FileUp, FolderOpen, LayoutTemplate, MonitorSmartphone, Plus, Sparkles, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ColourField, type Swatch } from "@/components/ui/colour-picker";
@@ -8,12 +8,10 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { CodeBox, CopyButton } from "@/components/ui-library/Code";
 import { ScriptSetup } from "@/components/ui-library/ScriptSetup";
 import { downloadBlob } from "@/lib/image/process";
-import { EXPORTERS, getExporter } from "@/lib/theme-studio/exporters";
-import { buildTheme } from "@/lib/theme-studio/palette";
-import { MAX_FILE_BYTES, colorLabel, darkerShade, readStartFile, readability, toThemeInput } from "@/lib/ui-theme/builder";
-import { chartsSize, fontImport, readFlavour, uiCss, type Flavour } from "@/lib/ui-theme/css";
+import { MAX_FILE_BYTES, colorLabel, darkerShade, readStartFile, readability } from "@/lib/ui-theme/builder";
+import { chartsSize, uiCss } from "@/lib/ui-theme/css";
 import { dataTablesSize } from "@/lib/ui-theme/tables";
-import { DEFAULT_THEME, LIBRARY_PREFS_KEY, STARTER_THEMES, showInLibrary } from "@/lib/ui-theme/library";
+import { DEFAULT_THEME, STARTER_THEMES, showInLibrary } from "@/lib/ui-theme/library";
 import { buildScale, contrast } from "@/lib/ui-theme/scale";
 import {
   ALL_UTILITIES,
@@ -45,28 +43,25 @@ import { Group, Hint, Seg, StepHead, Sub } from "./controls";
 import { FontUpload, usePageFont } from "./FontUpload";
 import type { Builder } from "./useBuilder";
 
-export type StartChoice = "bootstrap" | "template" | "tailwind" | "own" | "none" | "open";
+export type StartChoice = "bootstrap" | "template" | "own" | "none" | "open";
 
 /* ---------- 1. Start ---------- */
 
-const CHOICES: [StartChoice, string, string, typeof Wind][] = [
+const CHOICES: [StartChoice, string, string, typeof FileUp][] = [
   ["bootstrap", "Bootstrap", "Laravel Blade or plain HTML.", LayoutTemplate],
   ["template", "A Bootstrap template", "Upload its CSS. We read its colours, font and corners.", FileUp],
-  ["tailwind", "Tailwind CSS", "Version 4. Your theme becomes utilities like bg-ui-primary-700.", Wind],
   ["own", "My own CSS", "Upload it. We find your brand colour and corners.", FileCode],
   ["none", "Nothing yet", "Start from the default look.", Sparkles],
   ["open", "Open my ui.css", "Or a purpletab-theme.json from Theme Studio.", FolderOpen],
 ];
 
-export function StartStep({ b, choice, setChoice, setFormat }: { b: Builder; choice: StartChoice; setChoice: (c: StartChoice) => void; setFormat: (f: Flavour) => void }) {
+export function StartStep({ b, choice, setChoice }: { b: Builder; choice: StartChoice; setChoice: (c: StartChoice) => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const wantsFile = choice === "template" || choice === "own" || choice === "open";
   const pick = (c: StartChoice) => {
     setChoice(c);
     setMsg(null);
-    if (c === "tailwind") switchFormat(b, setFormat, "tailwind");
-    if (c === "bootstrap" || c === "template") switchFormat(b, setFormat, "bootstrap");
   };
   const read = async (file: File) => {
     if (file.size > MAX_FILE_BYTES) return setMsg({ ok: false, text: "That file is too big to be a theme file." });
@@ -74,12 +69,11 @@ export function StartStep({ b, choice, setChoice, setFormat }: { b: Builder; cho
     const r = readStartFile(choice as "template" | "own" | "open", file.name, text, b.settings);
     if ("error" in r) return setMsg({ ok: false, text: r.error });
     b.replace(r.settings, choice !== "open");
-    if (choice === "open" && /\.css$/i.test(file.name)) setFormat(readFlavour(text));
     setMsg({ ok: true, text: r.summary });
   };
   return (
     <>
-      <StepHead title="What do you have?" text="Your answer sets the screen sizes and reads your existing colours. You can change everything later." />
+      <StepHead title="What do you have?" text="Start from Bootstrap, or read the colours and corners from files you already have. You can change everything later." />
       <Group title="Start from">
         <div role="group" aria-label="What do you have" className="grid gap-2 sm:grid-cols-2">
           {CHOICES.map(([id, title, text, Icon]) => (
@@ -101,11 +95,6 @@ export function StartStep({ b, choice, setChoice, setFormat }: { b: Builder; cho
             </button>
           ))}
         </div>
-        {choice === "tailwind" && (
-          <Hint className="rounded-lg border border-primary/30 bg-accent/60 p-3">
-            You get the Tailwind v4 version of ui.css: your colours, corners, shadows and sizes as utilities (<code>bg-ui-primary</code>, <code>rounded-ui</code>, <code>h-ui-md</code>), all starting with <code>ui-</code> so your own classes don&apos;t change.
-          </Hint>
-        )}
         {wantsFile && (
           <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-primary/50 bg-accent/40 p-4 text-center text-sm">
             <FileUp className="size-5 text-primary" aria-hidden="true" />
@@ -373,7 +362,7 @@ export function ColoursStep({ b }: { b: Builder }) {
           <ExtraColours b={b} />
         </div>
         <Hint>
-          Your own colours work like the built-in ones: <code>ui-btn-{s.extraColors[0]?.name ?? "accent"}</code>, <code>bg-ui-{s.extraColors[0]?.name ?? "accent"}-100</code> in Tailwind, <code>color=&quot;{s.extraColors[0]?.name ?? "accent"}&quot;</code> in Blade, and every shade from 50 to 950.
+          Your own colours work like the built-in ones: <code>ui-btn-{s.extraColors[0]?.name ?? "accent"}</code>, <code>ui-bg-{s.extraColors[0]?.name ?? "accent"}-100</code>, <code>color=&quot;{s.extraColors[0]?.name ?? "accent"}&quot;</code> in Blade, and every shade from 50 to 950.
         </Hint>
       </Group>
       <GradientChoice b={b} />
@@ -516,13 +505,13 @@ function BreakpointsBox({ b }: { b: Builder }) {
       </summary>
       <div className="flex flex-col gap-3 px-3 pb-3">
         <Hint>
-          A class like <code>md:ui-btn-lg</code> switches on at the <b>md</b> width and wider. Match the framework you use, so components change at the same widths as your grid.
+          A class like <code>md:ui-btn-lg</code> switches on at the <b>md</b> width and wider. Keep Bootstrap&apos;s widths so components change at the same widths as your grid, unless your template changed them.
         </Hint>
         <Seg
           label="Screen sizes"
           full
           value={s.breakpointPreset}
-          options={[["bootstrap", "Match Bootstrap"], ["tailwind", "Match Tailwind"], ["custom", "Custom"]]}
+          options={[["bootstrap", "Match Bootstrap"], ["custom", "Custom"]]}
           onChange={(p) => {
             setDraft({});
             setProblem("");
@@ -651,10 +640,10 @@ export function StatesStep({ b }: { b: Builder }) {
 const LINK = `<link rel="stylesheet" href="{{ asset('css/ui.css') }}">`;
 
 /** Where the font files go, and ui.css with them as one ZIP. */
-function FontFilesStep({ b, css, tw }: { b: Builder; css: string; tw: boolean }) {
+function FontFilesStep({ b, css }: { b: Builder; css: string }) {
   const cf = b.settings.customFont!;
   const files = b.fontFiles;
-  const dir = tw ? "resources/css/fonts" : "public/css/fonts";
+  const dir = "public/css/fonts";
   const [busy, setBusy] = useState(false);
   const zip = async () => {
     if (!files) return;
@@ -681,19 +670,10 @@ function FontFilesStep({ b, css, tw }: { b: Builder; css: string; tw: boolean })
         <Hint>The font files aren&apos;t in this browser, so they can&apos;t go in a ZIP. Use the copies you have, or add them again in the Text step.</Hint>
       )}
       <Hint>
-        ui.css finds them at <code>fonts/…</code>, next to itself{tw ? "; Vite copies them into your build" : ""}. Keep the file names as they are.
+        ui.css finds them at <code>fonts/…</code>, next to itself. Keep the file names as they are.
       </Hint>
     </li>
   );
-}
-
-/**
- * Bootstrap or Tailwind. Screen sizes follow the framework unless they are custom, so the Tailwind
- * file never moves a project's own sm: md: lg: widths by accident.
- */
-function switchFormat(b: Builder, setFormat: (f: Flavour) => void, f: Flavour) {
-  setFormat(f);
-  if (b.settings.breakpointPreset !== "custom") b.update({ breakpointPreset: f });
 }
 
 const UTILITY_INFO: Record<UtilityGroup, [string, string, UtilityGroup | null]> = {
@@ -705,25 +685,19 @@ const UTILITY_INFO: Record<UtilityGroup, [string, string, UtilityGroup | null]> 
   gradients: ["Gradient building blocks", "ui-bg-linear-to-r ui-from-primary ui-to-rose-500, ui-bg-radial, ui-from-10%", null],
 };
 
-/** Which utility groups go in the Bootstrap file, with what each one adds. */
-function UtilityChoices({ b, tw }: { b: Builder; tw: boolean }) {
+/** Which utility groups go in the file, with what each one adds. */
+function UtilityChoices({ b }: { b: Builder }) {
   const s = b.settings;
   const U = s.utilities;
   // What each group adds to this theme's file: the file with it, minus the file without it.
   const sizes = useMemo(() => {
-    if (tw) return null;
     const full = uiCss({ ...s, utilities: { ...ALL_UTILITIES } }).length;
     return Object.fromEntries(UTILITY_GROUPS.map((g) => [g, full - uiCss({ ...s, utilities: { ...ALL_UTILITIES, [g]: false, ...(g === "colors" ? { states: false } : {}) } }).length])) as Record<UtilityGroup, number>;
-  }, [s, tw]);
+  }, [s]);
   const kb = (n: number) => `${Math.max(0.1, n / 1024).toFixed(1)} KB`;
   return (
-    <Group title="Utilities" note={tw ? "Tailwind has its own" : undefined}>
-      {tw ? (
-        <Hint>
-          The Tailwind file leaves these out: Tailwind&apos;s own <code>text-xl</code>, <code>rounded-2xl</code> and <code>md:</code> work with the theme&apos;s colours as <code>bg-ui-indigo-500</code>.
-        </Hint>
-      ) : (
-        <>
+    <Group title="Utilities">
+      <>
           <Hint>
             Classes for the styling Bootstrap doesn&apos;t have, named like Tailwind&apos;s.{" "}
             <Link href="/components/utilities" className="text-primary underline underline-offset-2">
@@ -743,19 +717,18 @@ function UtilityChoices({ b, tw }: { b: Builder; tw: boolean }) {
                       <span className="block text-[13.5px] font-medium">{label}</span>
                       <span className="block font-mono text-[11.5px] text-muted-foreground">{blocked ? (g === "states" ? "Needs the colour utilities" : "Needs text or corners") : example}</span>
                     </span>
-                    {sizes && <span className="pt-0.5 font-mono text-xs text-muted-foreground">+{kb(sizes[g])}</span>}
+                    <span className="pt-0.5 font-mono text-xs text-muted-foreground">+{kb(sizes[g])}</span>
                   </label>
                 </li>
               );
             })}
           </ul>
-        </>
-      )}
+      </>
     </Group>
   );
 }
 
-/** Charts in ui.css (both files): on by default, with what they add. */
+/** Charts in ui.css: on by default, with what they add. */
 function ChartChoice({ b }: { b: Builder }) {
   const s = b.settings;
   const size = useMemo(() => chartsSize(s), [s]);
@@ -778,7 +751,7 @@ function ChartChoice({ b }: { b: Builder }) {
   );
 }
 
-/** The DataTables look (both files): on by default, and only inside .ui-datatables, so it costs nothing but size. */
+/** The DataTables look: on by default, and only inside .ui-datatables, so it costs nothing but size. */
 function DataTablesChoice({ b }: { b: Builder }) {
   const s = b.settings;
   return (
@@ -800,18 +773,12 @@ function DataTablesChoice({ b }: { b: Builder }) {
   );
 }
 
-export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goStep: (n: number) => void; format: Flavour; setFormat: (f: Flavour) => void }) {
+export function GetFileStep({ b, goStep }: { b: Builder; goStep: (n: number) => void }) {
   const s = b.settings;
-  const tw = format === "tailwind";
-  const css = useMemo(() => uiCss(s, format), [s, format]);
+  const css = useMemo(() => uiCss(s), [s]);
   // With an uploaded font, saving its files is one more step.
   const n = (k: number) => (s.font === "custom" && s.customFont ? k + 1 : k);
-  const font = fontImport(s);
-  const twImport = `${font ? `@import url("${font}");\n` : ""}@import "tailwindcss";\n@import "./ui.css";`;
   const [unfold, setUnfold] = useState(false);
-  const [exporterId, setExporterId] = useState("tailwind4");
-  const exporter = getExporter(exporterId);
-  const otherCode = useMemo(() => exporter.build(buildTheme(toThemeInput(s))), [exporter, s]);
   const rows: [string, React.ReactNode, number][] = [
     [
       "Colours",
@@ -845,19 +812,9 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
         </dl>
       </Group>
       <Group title="Add it to your project">
-        <Seg
-          label="Your project uses"
-          full
-          value={format}
-          options={[
-            ["bootstrap", "Bootstrap"],
-            ["tailwind", "Tailwind v4"],
-          ]}
-          onChange={(f) => switchFormat(b, setFormat, f)}
-        />
         <ol className="flex flex-col gap-4">
           <li className="flex flex-col gap-2">
-            <span className="text-sm font-medium">{tw ? "1. Save ui.css next to app.css, in resources/css." : "1. Save ui.css in public/css (Laravel), or next to your other CSS."}</span>
+            <span className="text-sm font-medium">1. Save ui.css in public/css (Laravel), or next to your other CSS.</span>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -869,25 +826,14 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
               <CopyButton text={css} label="Copy the whole ui.css" className="h-9 px-3" />
             </div>
           </li>
-          {s.font === "custom" && s.customFont && <FontFilesStep b={b} css={css} tw={tw} />}
-          {tw ? (
-            <li className="flex flex-col gap-2">
-              <span className="text-sm font-medium">{n(2)}. Import it after Tailwind, in resources/css/app.css.</span>
-              <CodeBox title="resources/css/app.css" code={twImport} copyLabel="Copy the app.css lines" />
-              <Hint>
-                Then use <code>bg-ui-primary</code>, <code>text-ui-muted</code>, <code>rounded-ui</code>, <code>h-ui-md</code> and the rest in your markup. Components turn dark inside <code>class=&quot;dark&quot;</code>. To make Tailwind&apos;s own <code>dark:</code> follow the same class, add{" "}
-                <code>@custom-variant dark (&amp;:where(.dark, .dark *));</code> to app.css.
-              </Hint>
-            </li>
-          ) : (
-            <li className="flex flex-col gap-2">
-              <span className="text-sm font-medium">{n(2)}. Add one line after Bootstrap, in your layout.</span>
-              <div className="flex items-center gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1.5">
-                <code className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere font-mono text-[12.5px] text-zinc-300">{LINK}</code>
-                <CopyButton text={LINK} label="Copy the ui.css line" />
-              </div>
-            </li>
-          )}
+          {s.font === "custom" && s.customFont && <FontFilesStep b={b} css={css} />}
+          <li className="flex flex-col gap-2">
+            <span className="text-sm font-medium">{n(2)}. Add one line after Bootstrap, in your layout.</span>
+            <div className="flex items-center gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-1.5">
+              <code className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere font-mono text-[12.5px] text-zinc-300">{LINK}</code>
+              <CopyButton text={LINK} label="Copy the ui.css line" />
+            </div>
+          </li>
           <li className="flex flex-col gap-2">
             <span className="text-sm font-medium">{n(3)}. For select menus, colour fields and charts, add ui.js once too. It&apos;s the same for every theme.</span>
             <ScriptSetup compact />
@@ -896,15 +842,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
             <span className="text-sm font-medium">{n(4)}. Copy components. The library shows every one in this theme.</span>
             <Link
               href="/components"
-              onClick={() => {
-                showInLibrary(b.settings, b.id, format);
-                try {
-                  const prefs = JSON.parse(localStorage.getItem(LIBRARY_PREFS_KEY) ?? "{}");
-                  localStorage.setItem(LIBRARY_PREFS_KEY, JSON.stringify({ ...prefs, fw: format }));
-                } catch {
-                  /* storage blocked: the library shows Bootstrap code */
-                }
-              }}
+              onClick={() => showInLibrary(b.settings, b.id)}
               className="inline-flex h-9 w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-sm font-medium hover:border-primary/60"
             >
               Open the component library in this theme
@@ -915,7 +853,7 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
           <b>To change it later:</b> on the first step choose <b>Open my ui.css</b> and pick the file. Your settings are saved inside it. Then replace the file.
         </Hint>
       </Group>
-      <UtilityChoices b={b} tw={tw} />
+      <UtilityChoices b={b} />
       <ChartChoice b={b} />
       <DataTablesChoice b={b} />
       <Group title="Inside the file" note={`${(css.length / 1024).toFixed(0)} KB`}>
@@ -926,21 +864,6 @@ export function GetFileStep({ b, goStep, format, setFormat }: { b: Builder; goSt
         <button type="button" onClick={() => setUnfold((u) => !u)} className="text-xs text-primary underline underline-offset-2">
           {unfold ? "Show less" : "Show the whole file"}
         </button>
-      </Group>
-      <Group title="Other frameworks">
-        <details className="group rounded-xl border border-border bg-surface">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-[13.5px] font-medium">
-            <ChevronRight className="size-4 text-muted-foreground transition group-open:rotate-90" aria-hidden="true" />
-            Your colours, greys, corners and font for Tailwind, shadcn/ui, Flutter, SwiftUI…
-          </summary>
-          <div className="flex flex-col gap-3 px-3 pb-3">
-            <SelectMenu label="Framework" value={exporterId} onChange={setExporterId} className="w-full sm:w-72" items={EXPORTERS.map((e) => ({ value: e.id, label: e.label }))} />
-            <Hint>
-              <b>Where:</b> {exporter.where}
-            </Hint>
-            <CodeBox title={`${exporter.file} · ${exporter.language}`} code={otherCode} copyLabel={`Copy the ${exporter.label} code`} maxHeight={360} />
-          </div>
-        </details>
       </Group>
     </>
   );

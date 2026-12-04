@@ -110,34 +110,24 @@ test("the button playground: sizes by screen width and forced states", async ({ 
   await expect(page.locator("#playground pre code")).toContainText('<x-pt.button size="sm" size-md="lg" icon="check">Save order</x-pt.button>');
 });
 
-test("the Tailwind switch: Tailwind HTML, native pop-ups, and the Tailwind ui.css", async ({ page, request }) => {
+test("Bootstrap only: no Tailwind file or switch, and a ui.css from the old Tailwind file still opens", async ({ page, request }) => {
   const errors = watchErrors(page);
-  const file = await request.get("/ui-tailwind.css");
-  expect(file.headers()["content-type"]).toContain("text/css");
-  const twCss = await file.text();
-  expect(twCss).toContain("@theme inline {");
-  expect(twCss).not.toContain("--breakpoint-");
+  expect((await request.get("/ui-tailwind.css")).status()).toBe(404);
+  const old = (await (await request.get("/ui.css")).text())
+    .replace(/^\/\*! ui\.css · Default · version [\d.]+ ·/, "/*! ui.css (Tailwind v4) · Wind shop · version 6 ·")
+    .replace('"name":"Default"', '"name":"Wind shop"')
+    .replace('"breakpointPreset":"bootstrap"', '"breakpointPreset":"tailwind"')
+    .replace(/"breakpoints":\{[^}]*\}/, '"breakpoints":{"sm":640,"md":768,"lg":1024,"xl":1280,"xxl":1536}');
+  expect(old).toMatch(/^\/\*! ui\.css \(Tailwind v4\) · Wind shop · version 6 ·/);
+  expect(old).toContain('"breakpointPreset":"tailwind"');
 
   await page.goto("/components/button");
-  await page.getByRole("group", { name: "Framework" }).getByRole("button", { name: "Tailwind" }).click();
-  await expect(page.getByText('@import "./ui.css";').first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Download ui.css for Tailwind (default look)" })).toHaveAttribute("href", "/ui-tailwind.css");
-  await page.getByRole("group", { name: "Code to show" }).getByRole("button", { name: "HTML" }).click();
-  const colours = page.getByRole("article", { name: "Button: Colours", exact: true });
-  await colours.getByRole("button", { name: "Tailwind HTML", exact: true }).click();
-  await expect(colours.locator("pre code")).toContainText("bg-ui-success");
-  await expect(colours.locator("pre code")).not.toContainText('class="ui-btn');
-
-  // Remembered, and components that need Bootstrap's JavaScript get the browser's own <dialog>.
-  await page.goto("/components/modal");
-  await expect(page.getByRole("group", { name: "Framework" }).getByRole("button", { name: "Tailwind" })).toHaveAttribute("aria-pressed", "true");
-  const modal = page.getByRole("article", { name: "Pop-up (modal): With buttons at the bottom", exact: true });
-  await modal.getByRole("button", { name: "Tailwind HTML", exact: true }).click();
-  await expect(modal.locator("pre code")).toContainText("<dialog");
-  await expect(modal.locator("pre code")).not.toContainText("data-bs-");
-  await page.getByRole("group", { name: "Code to show" }).getByRole("button", { name: "Blade" }).click();
-  await modal.getByRole("button", { name: "Blade", exact: true }).click();
-  await expect(modal.getByText(/This Blade component uses Bootstrap.s JavaScript/)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Framework" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Download ui.css (default look)" })).toHaveAttribute("href", "/ui.css");
+  await page.getByLabel("Open a ui.css file").setInputFiles({ name: "ui.css", mimeType: "text/css", buffer: Buffer.from(old) });
+  await expect(page.getByLabel("Theme for the examples")).toHaveText("Wind shop");
+  // Its settings are read; nothing says it's out of date (it's feature number 6).
+  await expect(page.getByRole("status").filter({ hasText: "Download the updated ui.css" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

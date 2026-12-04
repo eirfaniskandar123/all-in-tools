@@ -2,10 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
-import { getExporter } from "@/lib/theme-studio/exporters";
 import { parseTemplate } from "@/lib/theme-studio/kit/template";
-import { buildTheme } from "@/lib/theme-studio/palette";
-import { SAMPLE_SCREEN, STATES_SCREEN, darkerShade, fontFromName, readStartFile, readability, toThemeInput } from "./builder";
+import { SAMPLE_SCREEN, STATES_SCREEN, darkerShade, fontFromName, readStartFile, readability } from "./builder";
 import { defaultUiCss, uiCss } from "./css";
 import { contrast } from "./scale";
 import { DEFAULT_UI, cleanSettings } from "./settings";
@@ -66,18 +64,6 @@ describe("readability", () => {
   });
   it("the darker shade fix makes white text readable", () => {
     for (const hex of ["#22c55e", "#06b6d4", "#a78bfa"]) expect(contrast(darkerShade(hex), "#ffffff")).toBeGreaterThanOrEqual(4.5);
-  });
-});
-
-describe("other frameworks", () => {
-  it("get the theme's colour, greys, corners and font", () => {
-    const s = cleanSettings({ ...DEFAULT_UI, colors: { ...DEFAULT_UI.colors, primary: "#0f766e" }, neutral: "warm", radius: 12, font: "dm-sans" });
-    const input = toThemeInput(s);
-    expect(input).toMatchObject({ brand: "#0f766e", neutral: "stone", radius: 0.75, font: "system" });
-    expect(input.fontStack).toContain("DM Sans");
-    const code = getExporter("tailwind4").build(buildTheme(input));
-    expect(code).toContain("Theme Builder");
-    expect(code).toContain("DM Sans");
   });
 });
 

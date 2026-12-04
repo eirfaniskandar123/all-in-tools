@@ -24,10 +24,10 @@ const STEPS: [string, string][] = [
   ["Change the look any time", "Swap ui.css for your own version from Theme Builder. The code you copied stays the same."],
 ];
 
-/** VS Code settings for class suggestions in Blade (HTML CSS Support), Bootstrap and Tailwind locations of ui.css. */
+/** VS Code settings for class suggestions in Blade (HTML CSS Support), with where ui.css is. */
 const VSCODE_SETTINGS = `{
   "css.enabledLanguages": ["html", "blade"],
-  "css.styleSheets": ["public/css/ui.css", "resources/css/ui.css"],
+  "css.styleSheets": ["public/css/ui.css"],
   "[blade]": { "editor.quickSuggestions": { "strings": "on" } }
 }`;
 
@@ -43,7 +43,7 @@ const EDITOR_STEPS: [string, React.ReactNode][] = [
     </>,
   ],
   ["Have a Blade extension", <>The official Laravel extension or Laravel Blade Snippets, so VS Code knows .blade.php files are Blade. Most Laravel projects already have one.</>],
-  ["Add the settings", <>Paste them into .vscode/settings.json in your project. They turn it on for Blade and say where ui.css is (for Bootstrap and for Tailwind).</>],
+  ["Add the settings", <>Paste them into .vscode/settings.json in your project. They turn it on for Blade and say where ui.css is.</>],
 ];
 
 export default function Page() {
@@ -108,9 +108,6 @@ export default function Page() {
             </li>
             <li>
               Replaced ui.css with a new version? Run <b className="font-medium text-foreground">CSS: Clear style sheets cache</b> from the command palette, or reopen VS Code.
-            </li>
-            <li>
-              Using Tailwind? Tailwind&apos;s own IntelliSense extension already suggests <code>bg-ui-primary</code> and the other tokens. These settings add the component classes like <code>ui-btn</code>.
             </li>
           </ul>
         </section>

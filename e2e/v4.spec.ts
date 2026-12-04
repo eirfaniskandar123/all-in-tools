@@ -105,7 +105,7 @@ test("the components page explains class suggestions in VS Code, with settings t
   await expect(section.getByRole("link", { name: "VS Code Marketplace" })).toHaveAttribute("href", /itemName=ecmel\.vscode-html-css$/);
   const settings = JSON.parse(await section.locator("pre").innerText());
   expect(settings["css.enabledLanguages"]).toEqual(["html", "blade"]);
-  expect(settings["css.styleSheets"]).toEqual(["public/css/ui.css", "resources/css/ui.css"]);
+  expect(settings["css.styleSheets"]).toEqual(["public/css/ui.css"]);
   await expect(page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Class suggestions in VS Code" })).toBeVisible();
 });
 

@@ -21,7 +21,7 @@ const POPULAR = ["compress-image", "heic-to-jpg", "remove-background", "resize-i
 const KIT_STEPS = [
   { n: "1", href: "/theme-builder", title: "Theme Builder", text: "Colours, font, corners and motion. Download one file." },
   { n: "2", href: "/components", title: "Components", text: "Copy buttons, forms, tables and more. They follow your theme." },
-  { n: "3", href: "/icons", title: "Icons", text: `${(Math.floor(ICON_LIBRARY.count / 100) * 100).toLocaleString("en")}+ icons to copy as SVG, Blade or Tailwind.` },
+  { n: "3", href: "/icons", title: "Icons", text: `${(Math.floor(ICON_LIBRARY.count / 100) * 100).toLocaleString("en")}+ icons to copy as SVG, HTML or Blade.` },
 ];
 
 const WHY = [
@@ -82,7 +82,7 @@ export default function Home() {
                 For developers
               </p>
               <h2 className="text-[22px] font-semibold tracking-tight">I&apos;m building an app</h2>
-              <p className="text-[14.5px] text-muted-foreground">Bootstrap or Tailwind, Laravel or plain HTML. Three steps, one theme file.</p>
+              <p className="text-[14.5px] text-muted-foreground">Bootstrap with Laravel or plain HTML. Three steps, one theme file.</p>
               <ol className="grid gap-2.5 sm:grid-cols-3">
                 {KIT_STEPS.map((s) => (
                   <li key={s.n}>

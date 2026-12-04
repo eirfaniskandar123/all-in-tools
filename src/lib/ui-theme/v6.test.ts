@@ -5,7 +5,6 @@ import { PAGINATION } from "./components/navigation";
 import { GROUPS, UI_COMPONENTS, filesFor } from "./components";
 import { uiCss } from "./css";
 import { DEFAULT_UI } from "./settings";
-import { toTailwind } from "./tailwind";
 import { RELEASES, UI_VERSION } from "./versions";
 
 const ALL = [DATA_TABLE, ...TABLE_PARTS];
@@ -29,28 +28,20 @@ describe("data table (version 6)", () => {
     expect(UI_COMPONENTS.filter((c) => c.group === "tables").map((c) => c.id)).toEqual(TABLE_PARTS.map((c) => c.id));
   });
 
-  it("both files have the data table; the card layout for ticked rows sits with the phone layouts, outside the layers in Tailwind", () => {
-    for (const flavour of ["bootstrap", "tailwind"] as const) {
-      const all = rules(uiCss(DEFAULT_UI, flavour));
-      for (const s of [".ui-dt", ".ui-dt-toolbar", ".ui-dt-pop", ".ui-dt-bulk", ".ui-dt-foot", ".ui-chip", ".ui-person", ".ui-table .ui-num"]) expect(all.some((r) => r.selector === s), `${flavour} ${s}`).toBe(true);
-      const check = all.filter((r) => r.selector.includes(":has(> :first-child [data-ui-select])"));
-      expect(check.length, flavour).toBeGreaterThan(3);
-      for (const r of check) expect(r.parents.some((p) => p.startsWith("@layer")), r.selector).toBe(false);
-      // A column hidden with the picker stays hidden in cards, also without Bootstrap or Tailwind.
-      expect(all.some((r) => r.selector.endsWith(":is(td, th)[hidden]"))).toBe(true);
-    }
+  it("ui.css has the data table; the card layout for ticked rows sits with the phone layouts, outside any layer", () => {
+    const all = rules(uiCss(DEFAULT_UI));
+    for (const s of [".ui-dt", ".ui-dt-toolbar", ".ui-dt-pop", ".ui-dt-bulk", ".ui-dt-foot", ".ui-chip", ".ui-person", ".ui-table .ui-num"]) expect(all.some((r) => r.selector === s), s).toBe(true);
+    const check = all.filter((r) => r.selector.includes(":has(> :first-child [data-ui-select])"));
+    expect(check.length).toBeGreaterThan(3);
+    for (const r of check) expect(r.parents.some((p) => p.startsWith("@layer")), r.selector).toBe(false);
+    // A column hidden with the picker stays hidden in cards, also without Bootstrap.
+    expect(all.some((r) => r.selector.endsWith(":is(td, th)[hidden]"))).toBe(true);
   });
 
-  it("what ui.js and the unlayered CSS look for are data attributes, so the Tailwind versions keep them", () => {
+  it("what ui.js and the unlayered CSS look for are data attributes", () => {
     const html = DATA_TABLE.examples[0].html;
-    const tw = toTailwind(html);
-    for (const a of ["data-ui-dt", "data-ui-toolbar", "data-ui-bulk", "data-ui-bulk-count", "data-ui-bulk-clear", "data-ui-select-all", "data-ui-select", "data-ui-columns", "data-ui-column=", "data-ui-menu", "data-ui-autosubmit", 'data-ui-mobile="cards"', 'data-column="payment"']) {
-      expect(html, a).toContain(a);
-      expect(tw, a).toContain(a);
-    }
-    // No ui- class left (Tailwind's own text-ui-muted is fine).
-    expect(tw).not.toMatch(/class="(?:[^"]*\s)?ui-/);
-    expect(toTailwind(DATA_TABLE.examples[2].html)).toContain('data-ui-dt="client"');
+    for (const a of ["data-ui-dt", "data-ui-toolbar", "data-ui-bulk", "data-ui-bulk-count", "data-ui-bulk-clear", "data-ui-select-all", "data-ui-select", "data-ui-columns", "data-ui-column=", "data-ui-menu", "data-ui-autosubmit", 'data-ui-mobile="cards"', 'data-column="payment"']) expect(html, a).toContain(a);
+    expect(DATA_TABLE.examples[2].html).toContain('data-ui-dt="client"');
   });
 
   it("the Blade files keep every parameter when one changes, go back to page 1, and only echo escaped", () => {

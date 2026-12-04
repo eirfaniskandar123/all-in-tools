@@ -5,7 +5,6 @@ import { UI_THEMES_KEY, readUiThemes, fromStudioTheme, type StoredUiTheme } from
 import { DEFAULT_UI, cleanSettings, type UiSettings } from "@/lib/ui-theme/settings";
 import { STARTERS as STUDIO_STARTERS, loadThemes, type SavedTheme } from "@/lib/theme-studio/storage";
 import { clearThemeSeed, takeThemeSeed, takeThemeToOpen } from "@/lib/store/handoff";
-import type { Flavour } from "@/lib/ui-theme/css";
 import { themeFromPalette } from "@/lib/ui-theme/from-palette";
 import { loadFontFiles, saveFontFiles, toCustomFont, type StoredFont } from "@/lib/ui-theme/font-files";
 
@@ -33,7 +32,7 @@ export function useBuilder() {
   /** The theme was just made from Color palette's colours. */
   const [fromPalette, setFromPalette] = useState(false);
   /** A ui.css sent from Components to change before downloading, and its format. */
-  const [openedFrom, setOpenedFrom] = useState<Flavour | null>(null);
+  const [openedFile, setOpenedFile] = useState(false);
   /** The current theme's uploaded font files, kept in this browser. "missing": the theme names a font but its files aren't here. */
   const [fontFiles, setFontFilesState] = useState<StoredFont | null>(null);
   const [fontSaveFailed, setFontSaveFailed] = useState(false);
@@ -60,7 +59,7 @@ export function useBuilder() {
     const toOpen = takeThemeToOpen();
     if (toOpen) {
       start(stored, toOpen.settings);
-      setOpenedFrom(toOpen.flavour);
+      setOpenedFile(true);
     } else if (seed) {
       clearThemeSeed();
       start(stored, { ...DEFAULT_UI, name: "From my palette", ...themeFromPalette(seed) });
@@ -129,7 +128,7 @@ export function useBuilder() {
   return {
     ready,
     fromPalette,
-    openedFrom,
+    openedFile,
     settings,
     update,
     replace,

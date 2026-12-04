@@ -95,5 +95,5 @@ See [THEME_BUILDER.md](THEME_BUILDER.md) and [UI_CSS.md](UI_CSS.md). The `ui.css
 
 ## Tests
 
-- **Vitest** (`src/**/*.test.ts`): geometry, palette and contrast, theme import, all 12 exporters, the template reader, ui.css (scoped selectors, valid CSS, settings round trip, readable shades), the components (every class exists, every tag and icon exists), Theme Builder's file reading, registry rules.
+- **Vitest** (`src/**/*.test.ts`): geometry, palette and contrast, theme import, the template reader, ui.css (scoped selectors, valid CSS, settings round trip, readable shades), the components (every class exists, every tag and icon exists), Theme Builder's file reading, registry rules.
 - **Playwright** (`e2e/`): home (paths, groups, the live design kit demo), the Tools menu (hover and keyboard), site search, phone menu, no source-code links, headers and AdSense tags, legal pages, every live tool's main flow including ZIP downloads, "Continue with", metadata removal, ui.css on a real Bootstrap page (nothing Bootstrap styles changes), the component library (search, code, themes, Open my ui.css, playground), Theme Builder (preview, md: sizes, states, download, imports, library link, phone), Icon Refactor end to end. No console or CSP errors are allowed.

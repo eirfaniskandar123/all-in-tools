@@ -6,7 +6,6 @@ import { UI_COMPONENTS } from "./components";
 import { uiCss } from "./css";
 import { BOOTSTRAP_FLEX, UI_FLEX, formatHtml } from "./format-html";
 import { DEFAULT_UI } from "./settings";
-import { exampleSource } from "./tailwind-native";
 
 /** Classes whose own rule makes them flex or grid. */
 function flexClasses(css: string): Set<string> {
@@ -26,8 +25,7 @@ function flexClasses(css: string): Set<string> {
   return out;
 }
 
-const allHtml = () =>
-  UI_COMPONENTS.flatMap((c) => c.examples.flatMap((e) => (["bootstrap", "tailwind"] as const).map((fw) => ({ name: `${fw} ${c.id}/${e.id}`, html: exampleSource(c.id, e, fw, "html") }))));
+const allHtml = () => UI_COMPONENTS.flatMap((c) => c.examples.map((e) => ({ name: `${c.id}/${e.id}`, html: e.html })));
 
 describe("formatHtml", () => {
   it("knows exactly which ui.css classes are flex or grid, and Bootstrap's are real", () => {
@@ -73,9 +71,9 @@ describe("formatHtml", () => {
     }
   });
 
-  it("every Bootstrap example has no line over 120 characters except long tags and text", () => {
+  it("every example has no line over 120 characters except long tags and text", () => {
     const long: string[] = [];
-    for (const { name, html } of allHtml().filter((x) => x.name.startsWith("bootstrap"))) {
+    for (const { name, html } of allHtml()) {
       for (const line of formatHtml(html).split("\n")) {
         // A line with one or two tags (an opening tag, text with a link) can't be split further.
         if (line.length > 120 && (line.match(/<[a-z]/g) ?? []).length > 2) long.push(`${name}: ${line.trim().slice(0, 100)}`);

@@ -72,17 +72,6 @@ function Table({ rows, head = ["Class", "What it does"] }: { rows: [string, stri
   );
 }
 
-const TW_MAP: [string, string][] = [
-  ["ui-bg-indigo-500", "bg-ui-indigo-500"],
-  ["ui-text-rose-700", "text-ui-rose-700"],
-  ["ui-text-xl · ui-font-semibold", "text-xl · font-semibold (Tailwind's own)"],
-  ["ui-rounded-2xl · ui-shadow-lg", "rounded-2xl · shadow-lg (Tailwind's own); rounded-ui and shadow-ui for the theme's"],
-  ["md:ui-text-2xl", "md:text-2xl"],
-  ["hover:ui-bg-primary-600", "hover:bg-ui-primary-600"],
-  ["ui-bg-linear-to-r ui-from-primary ui-to-rose-500", "bg-linear-to-r from-ui-primary to-ui-rose-500 (Tailwind's own)"],
-  ["ui-bg-gradient · ui-text-gradient", "bg-ui-gradient · text-ui-gradient"],
-];
-
 /** The gradient building blocks shown on the page: [classes, what it shows]. */
 const tiles = (own: string): [string, string][] => [
   ["ui-bg-linear-to-r ui-from-primary ui-to-info", "Two colours, left to right"],
@@ -440,13 +429,6 @@ export function UtilitiesDoc({ slug }: { slug?: string }) {
               Small classes for the styling Bootstrap doesn&apos;t have: every colour in every shade, a text size scale, corners, shadows and gradients, each with <code>sm:</code> to <code>xxl:</code> versions. Names follow Tailwind&apos;s with{" "}
               <code>ui-</code> in front, so they never clash with Bootstrap. They read your theme, your own colours included.
             </p>
-            <div className="mt-5 flex gap-3 rounded-xl border border-border bg-card p-4 text-sm">
-              <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-              <div className={prose}>
-                <b className="text-foreground">Using Tailwind?</b> You already have all of this: Tailwind&apos;s own classes, plus the theme&apos;s colours as <code>bg-ui-indigo-500</code>. These classes are only in the Bootstrap ui.css.
-                {lib.fw === "tailwind" && <Table head={["In the Bootstrap ui.css", "In Tailwind"]} rows={TW_MAP} />}
-              </div>
-            </div>
           </>
         )}
         {off && <Warning>{lib.theme.label} leaves these out. Turn them on in Theme Builder&apos;s Get file step.</Warning>}

@@ -2,8 +2,8 @@
  * Gradients in ui.css (2.3).
  *
  * - The theme gradient, from Theme Builder: --ui-gradient, used by ui-bg-gradient and ui-text-gradient,
- *   plus ui-bg-gradient-{colour} for any theme colour. In both files.
- * - Building blocks named like Tailwind's (Bootstrap file, the "gradients" utility group):
+ *   plus ui-bg-gradient-{colour} for any theme colour.
+ * - Building blocks named like Tailwind's (the "gradients" utility group):
  *   ui-bg-linear-to-r / ui-bg-linear-45 / ui-bg-radial / ui-bg-conic for the shape,
  *   ui-from-{colour}, ui-via-{colour}, ui-to-{colour} for the colours and ui-from-10% … for where they sit.
  *
@@ -33,7 +33,7 @@ export function gradientVars(s: UiSettings): string[] {
 /** Mix colours in OKLab where the browser can. Top level, before the components. */
 export const GRADIENT_SPACE = "@supports (background-image: linear-gradient(in oklab, red, blue)) {\n  :root {\n    --ui-gradient-space: in oklab;\n  }\n}";
 
-/** The one-class shortcuts, in both files. */
+/** The one-class shortcuts. */
 export function gradientShortcuts(s: UiSettings): string[] {
   return [
     rule(".ui-bg-gradient", ["background-image: var(--ui-gradient);"]),
@@ -49,11 +49,6 @@ export function gradientShortcuts(s: UiSettings): string[] {
     ]),
     ...colorNames(s).map((c) => rule(`.ui-bg-gradient-${c}`, [`background-image: linear-gradient(var(--ui-gradient-angle) var(--ui-gradient-space,), var(--ui-${c}), var(--ui-${c}-800));`])),
   ];
-}
-
-/** Tailwind: the same shortcuts as utilities (bg-ui-gradient, text-ui-gradient, bg-ui-gradient-accent). */
-export function tailwindGradientUtilities(s: UiSettings): string[] {
-  return gradientShortcuts(s).map((r) => r.replace(/^\.ui-(bg|text)-gradient/, (_, kind: string) => `@utility ${kind}-ui-gradient`));
 }
 
 /** Linear directions and angles: [class suffix, the start of linear-gradient()]. */
@@ -85,7 +80,7 @@ export function gradientColours(s: UiSettings): [string, string][] {
 /** The parts of a gradient, which don't pass down to children (a child with its own gradient starts fresh). */
 const PARTS = ["position", "from", "via-stop", "to", "from-position", "via-position", "to-position"];
 
-/** The building blocks (Bootstrap file only). `screens`: add sm: … xxl: versions of the linear directions. */
+/** The building blocks (the "gradients" utility group). `screens`: add sm: … xxl: versions of the linear directions. */
 export function gradientUtilities(s: UiSettings, screens: boolean): string[] {
   const linear = LINEAR.map(([k]) => `.ui-bg-linear-${k}`);
   const shapes = [...linear, ".ui-bg-radial", ".ui-bg-conic"];

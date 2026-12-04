@@ -43,6 +43,19 @@ export function WhatsNewDoc() {
         </div>
         <UpdateBanner lib={lib} />
 
+        <section id="bootstrap-only" aria-labelledby="bootstrap-only-h" className="scroll-mt-20 pt-10">
+          <p className="font-mono text-xs text-muted-foreground">Note · December 2026</p>
+          <h2 id="bootstrap-only-h" className="mt-1 text-xl font-semibold tracking-tight">
+            Bootstrap only
+          </h2>
+          <div className={`mt-3 flex flex-col gap-2 ${prose}`}>
+            <p>The components are now made for Bootstrap only. The Tailwind version of ui.css is gone, and so is its download link.</p>
+            <p>
+              Already have a Tailwind ui.css? Open it in Theme Builder&apos;s first step and download it again. Your colours, font and corners stay the same, and you get the Bootstrap file.
+            </p>
+          </div>
+        </section>
+
         {RELEASES.map((r) => (
           <section key={r.version} id={anchor(r.version)} aria-labelledby={`${anchor(r.version)}-h`} className="scroll-mt-20 pt-10">
             <p className="font-mono text-xs text-muted-foreground">
@@ -99,6 +112,7 @@ export function WhatsNewDoc() {
       </main>
       <Toc
         items={[
+          ["bootstrap-only", "Bootstrap only"],
           ...RELEASES.map((r): [string, string] => [anchor(r.version), `Version ${r.version}`]),
           ["ui-js", "ui.js, the script"],
           ["version", "How a ui.css says its version"],

@@ -58,32 +58,32 @@ test("the downloaded ui.css has the settings and custom screen sizes", async ({ 
   expect(css).toContain("@media (min-width: 700px)");
 });
 
-test("a Tailwind project gets the Tailwind v4 ui.css, and can switch back", async ({ page }) => {
+test("Bootstrap only: no Tailwind start or format, and an old Tailwind ui.css comes back as a Bootstrap one with the same widths", async ({ page, request }) => {
   const errors = watchErrors(page);
   await page.goto("/theme-builder");
-  await page.getByRole("button", { name: /^Tailwind CSS/ }).click();
+  await expect(page.getByRole("button", { name: /^Tailwind CSS/ })).toHaveCount(0);
+  const old = (await (await request.get("/ui.css")).text())
+    .replace(/^\/\*! ui\.css · Default · version [\d.]+ ·/, "/*! ui.css (Tailwind v4) · Wind shop · version 6 ·")
+    .replace('"name":"Default"', '"name":"Wind shop"')
+    .replace('"breakpointPreset":"bootstrap"', '"breakpointPreset":"tailwind"')
+    .replace(/"breakpoints":\{[^}]*\}/, '"breakpoints":{"sm":640,"md":768,"lg":1024,"xl":1280,"xxl":1536}');
+  expect(old).toMatch(/^\/\*! ui\.css \(Tailwind v4\) · Wind shop · version 6 ·/);
+  expect(old).toContain('"breakpointPreset":"tailwind"');
+  await page.getByRole("button", { name: /^Open my ui\.css/ }).click();
+  await page.getByLabel("Open a ui.css or purpletab-theme.json").setInputFiles({ name: "ui.css", mimeType: "text/css", buffer: Buffer.from(old) });
+  await expect(page.getByText(/^Opened ui\.css \(Wind shop\)/)).toBeVisible();
   await step(page, "Get file");
-  const uses = page.getByRole("group", { name: "Your project uses" });
-  await expect(uses.getByRole("button", { name: "Tailwind v4" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("2. Import it after Tailwind, in resources/css/app.css.")).toBeVisible();
-  const download = async () => {
-    const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download ui.css" }).click()]);
-    return readFileSync((await d.path())!, "utf8");
-  };
-  const tw = await download();
-  expect(tw).toMatch(/^\/\*! ui\.css \(Tailwind v4\)/);
-  expect(tw).toContain("@theme inline {");
-  expect(tw).toContain("--color-ui-primary: var(--ui-primary);");
-  expect(tw).toContain("@utility ring-ui {");
-  expect(tw).toContain("@layer components {");
-  expect(tw).not.toContain("@import url(");
-  expect(tw).not.toContain("--breakpoint-"); // the project's own sm: md: lg: stay as they are
-
-  await uses.getByRole("button", { name: "Bootstrap" }).click();
+  await expect(page.getByRole("group", { name: "Your project uses" })).toHaveCount(0);
+  await expect(page.getByText("Other frameworks")).toHaveCount(0);
   await expect(page.getByText("Add one line after Bootstrap, in your layout.")).toBeVisible();
-  const bs = await download();
-  expect(bs).not.toContain("@theme");
-  expect(bs).toContain(".ui-btn {");
+  const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download ui.css" }).click()]);
+  const css = readFileSync((await d.path())!, "utf8");
+  expect(css).toMatch(/^\/\*! ui\.css · Wind shop · version \d+\.\d+\.\d+ ·/);
+  expect(css).not.toContain("@theme");
+  expect(css).toContain(".ui-btn {");
+  // Tailwind's widths are kept, as custom ones.
+  expect(css).toContain('"breakpointPreset":"custom"');
+  expect(css).toContain("@media (min-width: 1024px)");
   expect(errors).toEqual([]);
 });
 

@@ -16,12 +16,10 @@ const selectors = (css: string) => {
 
 describe("ui.css versions", () => {
   it("every ui.css says its version (2.5.0) in the first line, and its feature number in --ui-version", () => {
-    for (const flavour of ["bootstrap", "tailwind"] as const) {
-      const css = uiCss(DEFAULT_UI, flavour);
-      expect(css.split("\n")[0]).toContain(`· version ${UI_RELEASE} ·`);
-      expect(css).toContain(`--ui-version: ${UI_VERSION};`);
-      expect(readVersion(css)).toBe(UI_VERSION);
-    }
+    const css = uiCss(DEFAULT_UI);
+    expect(css.split("\n")[0]).toContain(`· version ${UI_RELEASE} ·`);
+    expect(css).toContain(`--ui-version: ${UI_VERSION};`);
+    expect(readVersion(css)).toBe(UI_VERSION);
     expect(RELEASES[0]).toMatchObject({ level: UI_VERSION, version: UI_RELEASE });
   });
 
@@ -50,6 +48,26 @@ describe("ui.css versions", () => {
     expect(readVersion(noVar(css.replace(`· version ${UI_RELEASE} ·`, "· version 2.2.7 ·")))).toBe(3);
     // From a newer site than this one: the newest this site knows.
     expect(readVersion(noVar(css.replace(`· version ${UI_RELEASE} ·`, "· version 9.0.0 ·")))).toBe(UI_VERSION);
+  });
+
+  it("a ui.css from the Tailwind file (dropped in December 2026) still opens, and keeps Tailwind's widths as custom ones", () => {
+    // The first lines of the real file, as the site served it at 2.5.0.
+    const old = [
+      "/*! ui.css (Tailwind v4) · Wind shop · version 2.5.0 · made with PurpleTab Theme Builder",
+      " *  Only --ui-* variables and ui- tokens and classes, so it never changes your existing styles.",
+      ' *  Add it after Tailwind in resources/css/app.css: @import "tailwindcss"; @import "./ui.css";',
+      ` *  @settings ${JSON.stringify({ ...DEFAULT_UI, name: "Wind shop", breakpointPreset: "tailwind", breakpoints: { sm: 640, md: 768, lg: 1024, xl: 1280, xxl: 1536 } })}`,
+      " */",
+      ":root {\n  --ui-version: 6;\n}",
+      "@theme inline {\n  --color-ui-primary: var(--ui-primary);\n}",
+    ].join("\n");
+    expect(readVersion(old)).toBe(6);
+    const s = readSettings(old)!;
+    expect(s).toMatchObject({ name: "Wind shop", breakpointPreset: "custom", breakpoints: { sm: 640, md: 768, lg: 1024, xl: 1280, xxl: 1536 } });
+    const css = uiCss(s);
+    expect(css.split("\n")[0]).toBe(`/*! ui.css · Wind shop · version ${UI_RELEASE} · made with PurpleTab Theme Builder`);
+    expect(css).not.toContain("@theme");
+    expect(css).toContain("@media (min-width: 1024px)");
   });
 
   it("a file from before versions is 2.0 (feature number 1), and its settings still open", () => {
@@ -98,9 +116,6 @@ describe("utilities", () => {
       const needs = (other: string) => (g === "colors" && other === "states") || (g === "text" && other === "screens");
       for (const other of UTILITY_GROUPS) if (other !== g && !needs(other)) expect(has(css, groups[other]), `${g} off, ${other} on`).toBe(true);
     }
-    const tw = uiCss(DEFAULT_UI, "tailwind");
-    // (The theme gradient shortcuts, ui-bg-gradient and ui-text-gradient, are in both files.)
-    expect(has(tw, /ui-bg-(?!gradient)|ui-rounded|ui-shadow|\:ui-text|ui-from-/)).toBe(false);
   });
 
   it("utilities come after the components, so they win", () => {
