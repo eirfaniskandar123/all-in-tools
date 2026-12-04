@@ -6,7 +6,7 @@ import { COLOUR_FIELD, SELECT_MENU } from "./components/forms-v2";
 import { readSettings, uiCss } from "./css";
 import { DEFAULT_UI, UTILITY_GROUPS, cleanSettings, colorNameProblem } from "./settings";
 import { UI_JS, UI_SCRIPT } from "./ui-script-text";
-import { RELEASES, UI_VERSION, readVersion } from "./versions";
+import { RELEASES, UI_RELEASE, UI_VERSION, compareVersions, readVersion, versionName } from "./versions";
 
 const selectors = (css: string) => {
   const out = new Set<string>();
@@ -15,18 +15,45 @@ const selectors = (css: string) => {
 };
 
 describe("ui.css versions", () => {
-  it("every ui.css says its version, in the first line and in --ui-version", () => {
+  it("every ui.css says its version (2.5.0) in the first line, and its feature number in --ui-version", () => {
     for (const flavour of ["bootstrap", "tailwind"] as const) {
       const css = uiCss(DEFAULT_UI, flavour);
-      expect(css.split("\n")[0]).toContain(`· version ${UI_VERSION} ·`);
+      expect(css.split("\n")[0]).toContain(`· version ${UI_RELEASE} ·`);
       expect(css).toContain(`--ui-version: ${UI_VERSION};`);
       expect(readVersion(css)).toBe(UI_VERSION);
     }
-    expect(RELEASES[0].v).toBe(UI_VERSION);
+    expect(RELEASES[0]).toMatchObject({ level: UI_VERSION, version: UI_RELEASE });
   });
 
-  it("a file from before versions is version 1, and its settings still open", () => {
-    const old = uiCss(DEFAULT_UI).replace(/ · version \d+ ·/, " ·").replace(/\s*--ui-version: \d+;[^\n]*/, "");
+  it("releases are MAJOR.MINOR.PATCH, newest first; the feature number goes up by one with each MAJOR or MINOR, not with a PATCH", () => {
+    const old = [...RELEASES].reverse();
+    expect(old[0]).toMatchObject({ level: 1, version: "2.0.0" });
+    for (let i = 1; i < old.length; i++) {
+      const [a, b] = [old[i - 1], old[i]];
+      expect(b.version, b.version).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(compareVersions(a.version, b.version), b.version).toBe(-1);
+      expect(b.level, b.version).toBe(b.version.endsWith(".0") ? a.level + 1 : a.level);
+    }
+    // The old "version 1" to "version 6" are 2.0 to 2.5.
+    for (let n = 1; n <= 6; n++) expect(versionName(n)).toBe(`2.${n - 1}`);
+  });
+
+  it("reads every kind of file: new ones, ones from before semver, and the first line alone", () => {
+    const css = uiCss(DEFAULT_UI);
+    const noVar = (s: string) => s.replace(/\s*--ui-version: \d+;[^\n]*/, "");
+    // Made before December 2026: "· version 4 ·" and --ui-version: 4.
+    const v4 = css.replace(`· version ${UI_RELEASE} ·`, "· version 4 ·").replace(`--ui-version: ${UI_VERSION};`, "--ui-version: 4;");
+    expect(readVersion(v4)).toBe(4);
+    expect(readVersion(noVar(v4))).toBe(4);
+    // Only the first line: the release it names, or the newest one before it.
+    expect(readVersion(noVar(css.replace(`· version ${UI_RELEASE} ·`, "· version 2.2.0 ·")))).toBe(3);
+    expect(readVersion(noVar(css.replace(`· version ${UI_RELEASE} ·`, "· version 2.2.7 ·")))).toBe(3);
+    // From a newer site than this one: the newest this site knows.
+    expect(readVersion(noVar(css.replace(`· version ${UI_RELEASE} ·`, "· version 9.0.0 ·")))).toBe(UI_VERSION);
+  });
+
+  it("a file from before versions is 2.0 (feature number 1), and its settings still open", () => {
+    const old = uiCss(DEFAULT_UI).replace(/ · version [\d.]+ ·/, " ·").replace(/\s*--ui-version: \d+;[^\n]*/, "");
     expect(readVersion(old)).toBe(1);
     expect(readSettings(old)).toEqual(DEFAULT_UI);
     // Junk is version 1, not a crash.
@@ -103,7 +130,10 @@ describe("ui.js, the script for ui.css", () => {
   });
 
   it("says the current version, and has no imports or exports left", () => {
-    expect(UI_JS.split("\n")[0]).toContain(`· version ${UI_VERSION} ·`);
+    expect(UI_JS.split("\n")[0]).toContain(`· version ${UI_RELEASE} ·`);
+    // Older ui.js files compare a whole number (>= 6), so a newer one still takes over from them.
+    expect(UI_JS).toContain(`if (window.uiEnhance && window.uiEnhance.version >= ${UI_VERSION}) return;`);
+    expect(UI_JS).toContain(`uiEnhance.version = ${UI_VERSION};`);
     expect(UI_JS).not.toMatch(/^\s*(import|export) /m);
     // It's one valid script.
     expect(() => new Function(UI_JS)).not.toThrow();

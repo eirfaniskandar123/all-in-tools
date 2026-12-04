@@ -5,7 +5,7 @@ import Link from "next/link";
 import { GROUPS, UI_COMPONENTS, filesFor, type UiComponent } from "@/lib/ui-theme/components";
 import { iconFile, iconsIn } from "@/lib/ui-theme/components/icons";
 import { NEEDS_BOOTSTRAP_JS, type Framework } from "@/lib/ui-theme/tailwind-native";
-import { UI_VERSION } from "@/lib/ui-theme/versions";
+import { UI_VERSION, versionName } from "@/lib/ui-theme/versions";
 import { CodeBox, CopyButton } from "./Code";
 import { DocExample } from "./DocExample";
 import { SearchButton, Sidebar, Toc } from "./Nav";
@@ -172,7 +172,7 @@ export function ComponentDoc({ id }: { id: string }) {
         <p className="text-sm font-medium text-primary">{group.label}</p>
         <h1 className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl font-semibold tracking-tight sm:text-4xl">
           {c.name}
-          {c.since === UI_VERSION && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">New in v{UI_VERSION}</span>}
+          {c.since === UI_VERSION && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">New in {versionName(UI_VERSION)}</span>}
         </h1>
         <p className="mt-2 max-w-[64ch] text-lg text-muted-foreground">{c.lede}</p>
         <p className="mt-3">
@@ -185,7 +185,7 @@ export function ComponentDoc({ id }: { id: string }) {
         {lib.fileVersion !== null && lib.fileVersion < (c.since ?? 1) && (
           <p className="mt-4 flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100/90">
             <CircleAlert className="size-4 shrink-0 text-amber-400" aria-hidden="true" />
-            Your ui.css (version {lib.fileVersion}) doesn&apos;t have the {c.name.toLowerCase()} yet. The previews show it with the updated file.
+            Your ui.css ({versionName(lib.fileVersion)}) doesn&apos;t have the {c.name.toLowerCase()} yet. The previews show it with the updated file.
           </p>
         )}
         {c.id === "button" && <Playground lib={lib} />}

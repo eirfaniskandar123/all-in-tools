@@ -132,7 +132,7 @@ export const STAT: UiComponent = {
     ["change", "none", 'The change since last time, like "+12%". A minus makes it red.'],
     ["hint", "none", 'Small text after the change, like "vs last month".'],
     ["href", "none", "Makes the card a link, for example to the full report."],
-    ["trend", "none", 'Numbers for a <a href="/components/sparkline">sparkline</a> across the bottom, oldest first, like sales per day. Needs ui.css and ui.js version 3.'],
+    ["trend", "none", 'Numbers for a <a href="/components/sparkline">sparkline</a> across the bottom, oldest first, like sales per day. Needs ui.css and ui.js 2.2 or later.'],
   ],
   a11y: ["The change has an arrow icon as well as a colour, so it's clear without colour."],
   source: `{{-- A dashboard number: <x-pt.stat label="Sales" value="RM 4,812" change="+12%" />. Docs: /components/stat --}}

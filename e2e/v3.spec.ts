@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { BAR_CHART, COLUMN_CHART, LINE_CHART, METER_LIST, SEGMENTED_BAR, SPARKLINE } from "../src/lib/ui-theme/components/charts";
 import type { UiComponent } from "../src/lib/ui-theme/components/types";
-import { UI_VERSION } from "../src/lib/ui-theme/versions";
+import { UI_RELEASE, UI_VERSION } from "../src/lib/ui-theme/versions";
 import { watchErrors } from "./helpers";
 
 const slow = expect.configure({ timeout: 20_000 });
@@ -22,7 +22,7 @@ test("/ui.js is the one script, in the current version", async ({ request }) => 
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("javascript");
   const js = await res.text();
-  expect(js.split("\n")[0]).toContain(`ui.js · PurpleTab · version ${UI_VERSION} ·`);
+  expect(js.split("\n")[0]).toContain(`ui.js · PurpleTab · version ${UI_RELEASE} ·`);
   for (const part of ["function uiCharts", "function selectMenu", "function colourField", "window.uiEnhance = uiEnhance"]) expect(js).toContain(part);
 });
 
@@ -92,7 +92,7 @@ test("a line chart from a table: drawn, hover, keyboard, Show as table, and it r
 test("ui.js takes over from an older script pasted in the page, and copes with an unknown page language", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/ui.css");
-  // A version 2 select-menu Blade file pasted its script inline; the layout now also loads ui.js (deferred, so it runs after).
+  // A 2.1 select-menu Blade file pasted its script inline; the layout now also loads ui.js (deferred, so it runs after).
   await page.setContent(
     `<!doctype html><html lang="en_US"><head><link rel="stylesheet" href="/ui.css"><script src="/ui.js" defer></script></head><body>${ex(LINE_CHART, "one")}<script>window.uiEnhance = function () {};</script></body></html>`,
     { waitUntil: "load" },

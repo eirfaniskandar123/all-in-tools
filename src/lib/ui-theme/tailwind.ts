@@ -142,7 +142,7 @@ const STATIC: Record<string, string> = {
   "ui-table-sort": "inline-flex items-center gap-1 no-underline cursor-pointer hover:text-ui-text [&>svg]:size-[1em]",
   "ui-table-empty": "px-4 py-10 text-center text-ui-muted",
   "ui-pagination": "flex flex-wrap items-center gap-1 m-0 p-0 list-none",
-  // The data table (version 6).
+  // The data table (2.5).
   "ui-dt": "flex flex-col gap-[calc(.75rem*var(--ui-space))] min-w-0 [&_th[aria-sort]>a]:text-ui-text [&_th[aria-sort]>button]:text-ui-text",
   "ui-dt-toolbar": "flex flex-wrap items-center gap-2 m-0",
   "ui-dt-search": "relative flex-[1_1_14rem] min-w-0 max-w-88 [&>svg]:absolute [&>svg]:top-1/2 [&>svg]:left-[.75em] [&>svg]:size-[1.1em] [&>svg]:-translate-y-1/2 [&>svg]:text-ui-muted [&>svg]:pointer-events-none [&>input]:pl-[2.4em]",

@@ -56,7 +56,7 @@ export interface UiComponent {
   icons?: string[];
   /** A real page example with data from a controller (shown, never run). */
   usage?: string;
-  /** The ui.css version that added it (see versions.ts); none means version 1. */
+  /** The feature number of the ui.css that added it (see versions.ts); none means 1 (2.0). */
   since?: number;
   /** Needs ui.js, the script for ui.css (select menu, colour field, charts). */
   script?: boolean;

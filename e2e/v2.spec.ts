@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { COLOUR_FIELD, SELECT_MENU } from "../src/lib/ui-theme/components/forms-v2";
 import { UI_SCRIPT } from "../src/lib/ui-theme/ui-script-text";
-import { RELEASES, UI_VERSION } from "../src/lib/ui-theme/versions";
+import { RELEASES, UI_RELEASE, UI_VERSION, versionName } from "../src/lib/ui-theme/versions";
 import { watchErrors } from "./helpers";
 
 const slow = expect.configure({ timeout: 20_000 });
@@ -88,7 +88,7 @@ test("the colour field keeps the swatch, the code and the theme colours in step"
 test("an old ui.css: the banner, the sidebar dot, and the updated file with the same settings", async ({ page, request }) => {
   const errors = watchErrors(page);
   const old = (await (await request.get("/ui.css")).text())
-    .replace(/ · version \d+ ·/, " ·")
+    .replace(/ · version [\d.]+ ·/, " ·")
     .replace(/\s*--ui-version: \d+;[^\n]*/, "")
     .replace('"name":"Default"', '"name":"Teal shop"')
     .replace('"primary":"#4f46e5"', '"primary":"#0f766e"');
@@ -102,14 +102,14 @@ test("an old ui.css: the banner, the sidebar dot, and the updated file with the 
   await expect(basic.frameLocator("iframe").getByRole("option", { name: "Failed" })).toBeVisible();
 
   await page.getByLabel("Open a ui.css file").setInputFiles({ name: "ui.css", mimeType: "text/css", buffer: Buffer.from(old) });
-  const banner = page.getByRole("status").filter({ hasText: "Your ui.css (Teal shop) is version 1" });
+  const banner = page.getByRole("status").filter({ hasText: "Your ui.css (Teal shop) is 2.0." });
   await expect(banner).toBeVisible();
-  await expect(page.getByText("Your ui.css (version 1) doesn't have the select menu yet.")).toBeVisible();
+  await expect(page.getByText("Your ui.css (2.0) doesn't have the select menu yet.")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Components" }).getByRole("link", { name: "Select menu" }).locator('[title="Needs the updated ui.css"]')).toBeVisible();
 
   const [download] = await Promise.all([page.waitForEvent("download"), banner.getByRole("button", { name: "Download the updated ui.css" }).click()]);
   const css = readFileSync((await download.path())!, "utf8");
-  expect(css.split("\n")[0]).toContain(`Teal shop · version ${UI_VERSION} ·`);
+  expect(css.split("\n")[0]).toContain(`Teal shop · version ${UI_RELEASE} ·`);
   expect(css).toContain(".ui-chart {");
   expect(css).toContain('"primary":"#0f766e"');
   expect(css).toContain(".ui-select-pop {");
@@ -121,7 +121,7 @@ test("an old ui.css: the banner, the sidebar dot, and the updated file with the 
 test("What's new: the card on every page, hidden until the next version, and the page itself", async ({ page }) => {
   await page.goto("/components/button");
   const card = page.getByRole("complementary", { name: "What's new" });
-  await expect(card).toContainText(`Version ${UI_VERSION}`);
+  await expect(card).toContainText(`Version ${versionName(UI_VERSION)}`);
   await expect(card).toContainText("Default look is always up to date");
   // The newest release's first highlight.
   const [label, , href] = RELEASES[0].highlights![0];
@@ -176,9 +176,9 @@ test("Theme Builder: choose the utilities, see what each adds, and an old ui.css
   expect(css).not.toContain("hover\\:ui-bg");
 
   // Opening a ui.css from before versions.
-  const old = css.replace(/ · version \d+ ·/, " ·").replace(/\s*--ui-version: \d+;[^\n]*/, "");
+  const old = css.replace(/ · version [\d.]+ ·/, " ·").replace(/\s*--ui-version: \d+;[^\n]*/, "");
   await page.getByRole("navigation", { name: "Steps" }).getByRole("button", { name: /Start$/ }).click();
   await page.getByRole("button", { name: /Open my ui\.css/ }).first().click();
   await page.getByLabel("Open a ui.css or purpletab-theme.json").setInputFiles({ name: "ui.css", mimeType: "text/css", buffer: Buffer.from(old) });
-  await expect(page.getByText(/made with ui\.css version 1: download it again/)).toBeVisible();
+  await expect(page.getByText(/made with ui\.css 2\.0: download it again/)).toBeVisible();
 });

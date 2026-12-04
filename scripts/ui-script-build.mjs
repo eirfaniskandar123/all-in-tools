@@ -8,8 +8,10 @@
 export function buildUiJs(main, ...modules) {
   const norm = (s) => s.replace(/\r\n/g, "\n").trim();
   const [header, ...rest] = norm(main).split("\n");
-  const version = Number(header.match(/· version (\d+) ·/)?.[1]);
-  if (!version) throw new Error("ui-script.js: the first line must say · version N ·");
+  if (!/· version \d+\.\d+\.\d+ ·/.test(header)) throw new Error("ui-script.js: the first line must say · version MAJOR.MINOR.PATCH ·");
+  // The whole number scripts compare (window.uiEnhance.version): older ui.js files check it with >=.
+  const version = Number(rest.join("\n").match(/^\/\/ Feature number (\d+) /m)?.[1]);
+  if (!version) throw new Error("ui-script.js: the second line must say // Feature number N");
   const body = rest.join("\n").replace(/^import .*\n+/gm, "").replace(/^export function /gm, "function ");
   const inner = [
     `if (window.uiEnhance && window.uiEnhance.version >= ${version}) return;`,

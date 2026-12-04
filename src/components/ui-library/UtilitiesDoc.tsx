@@ -8,7 +8,7 @@ import { RADII, SHADOWS, TEXT_SCALE, WEIGHTS } from "@/lib/ui-theme/css";
 import { formatHtml } from "@/lib/ui-theme/format-html";
 import { BREAKPOINT_NAMES, SHADES, colorNames } from "@/lib/ui-theme/settings";
 import { UTILITY_PAGES, utilityFromOldId, utilityHref, type UtilityPage } from "@/lib/ui-theme/utility-pages";
-import { UI_VERSION } from "@/lib/ui-theme/versions";
+import { UI_VERSION, versionName } from "@/lib/ui-theme/versions";
 import { cn } from "@/lib/utils";
 import { CodeBox } from "./Code";
 import { BootstrapFrame } from "./BootstrapFrame";
@@ -327,7 +327,7 @@ ${tiles(own === "primary" ? "success" : own)
   }
 }
 
-const NewTag = () => <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">New in v{UI_VERSION}</span>;
+const NewTag = () => <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">New in {versionName(UI_VERSION)}</span>;
 
 /** Old links to the one-page Utilities (/components/utilities#gradients) open the page that section moved to. */
 function useOldLinks() {

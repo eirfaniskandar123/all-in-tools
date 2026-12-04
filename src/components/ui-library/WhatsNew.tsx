@@ -3,7 +3,7 @@
 import { ArrowRight, CircleAlert, CircleArrowUp, CircleCheck, Download, SwatchBook, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { RELEASES, UI_VERSION } from "@/lib/ui-theme/versions";
+import { RELEASES, UI_VERSION, versionName } from "@/lib/ui-theme/versions";
 import { cn } from "@/lib/utils";
 import type { Library } from "./useLibrary";
 import { useShownVersion } from "./useLibrary";
@@ -41,7 +41,7 @@ export function WhatsNewCard({ lib }: { lib?: Library }) {
   if (hidden) {
     return (
       <Link href="/components/whats-new" className="mb-5 flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-[13px] text-muted-foreground hover:text-foreground">
-        <span className="rounded-full bg-primary/20 px-1.5 text-[10.5px] font-semibold text-accent-foreground">v{UI_VERSION}</span>
+        <span className="rounded-full bg-primary/20 px-1.5 text-[10.5px] font-semibold text-accent-foreground">{versionName(UI_VERSION)}</span>
         What&apos;s new
         {old && <span className="ml-auto size-2 rounded-full bg-amber-400" aria-label="Your ui.css needs updating" />}
       </Link>
@@ -51,7 +51,7 @@ export function WhatsNewCard({ lib }: { lib?: Library }) {
     <aside aria-label="What's new" className="mb-6 rounded-xl border border-primary/35 bg-linear-to-b from-primary/10 to-card p-3 text-[13px]">
       <div className="mb-2 flex items-center gap-1.5">
         <span className="rounded-full bg-primary/20 px-1.5 text-[10.5px] font-semibold text-accent-foreground">New</span>
-        <b className="text-[13.5px]">Version {UI_VERSION}</b>
+        <b className="text-[13.5px]">Version {versionName(UI_VERSION)}</b>
         <button type="button" onClick={hide} aria-label="Hide until the next version" className="ml-auto grid rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground">
           <X className="size-3.5" aria-hidden="true" />
         </button>
@@ -79,7 +79,7 @@ export function WhatsNewCard({ lib }: { lib?: Library }) {
             <p className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
               <CircleAlert className="size-4 shrink-0 text-amber-400" aria-hidden="true" />
               <span>
-                Your ui.css is <b className="font-medium text-foreground">version {version}</b>
+                Your ui.css is <b className="font-medium text-foreground">{versionName(version)}</b>
               </span>
             </p>
             {lib ? (
@@ -116,7 +116,7 @@ export function WhatsNewLine({ lib }: { lib?: Library }) {
   if (hidden || (version !== null && version < UI_VERSION)) return null;
   return (
     <p className="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-primary/35 bg-primary/8 px-3 py-2 text-sm xl:hidden">
-      <span className="rounded-full bg-primary/20 px-1.5 text-[11px] font-semibold text-accent-foreground">New in v{UI_VERSION}</span>
+      <span className="rounded-full bg-primary/20 px-1.5 text-[11px] font-semibold text-accent-foreground">New in {versionName(UI_VERSION)}</span>
       <span>{LATEST.title}.</span>
       <Link href="/components/whats-new" className="text-accent-foreground underline underline-offset-4 hover:text-foreground">
         What&apos;s new
@@ -133,10 +133,10 @@ export function UpdateBanner({ lib, className }: { lib: Library; className?: str
       <CircleArrowUp className="mt-0.5 size-5 shrink-0 text-amber-400" aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-2">
         <p className="font-semibold text-foreground">
-          Your ui.css ({lib.file.label}) is version {lib.fileVersion}. Version {UI_VERSION} is out.
+          Your ui.css ({lib.file.label}) is {versionName(lib.fileVersion)}. Version {versionName(UI_VERSION)} is out.
         </p>
         <p className="max-w-[72ch] text-amber-100/85">
-          Version {UI_VERSION} adds {LATEST.adds}. They won&apos;t look right with your file until you replace it. The new file is made from the settings inside yours, so your colours, font and corners stay the same.
+          Version {versionName(UI_VERSION)} adds {LATEST.adds}. They won&apos;t look right with your file until you replace it. The new file is made from the settings inside yours, so your colours, font and corners stay the same.
         </p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={lib.downloadUpdated} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-400 px-3 font-semibold text-amber-950 hover:bg-amber-300">

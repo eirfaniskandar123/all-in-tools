@@ -15,7 +15,7 @@ const selectors = (css: string) => {
 describe("charts in ui.css (version 3)", () => {
   it("came with version 3", () => {
     expect(UI_VERSION).toBeGreaterThanOrEqual(3);
-    expect(RELEASES.some((r) => r.v === 3 && r.title.startsWith("Charts"))).toBe(true);
+    expect(RELEASES.some((r) => r.level === 3 && r.title.startsWith("Charts"))).toBe(true);
     for (const c of CHARTS) expect(c.since, c.id).toBe(3);
   });
 

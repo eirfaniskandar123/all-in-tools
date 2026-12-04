@@ -1,5 +1,5 @@
 /**
- * The data table (ui.css version 6): a toolbar with search and filter menus, filter chips, a bulk bar
+ * The data table (ui.css 2.5): a toolbar with search and filter menus, filter chips, a bulk bar
  * for ticked rows, the table (cards on phones) and a footer with the count, rows per page and pages.
  * Search, filters, sorting and pages are links and a GET form, so Laravel's paginator does the work and
  * every view is a link you can share. ui.js adds select all, the bulk bar's count, the column picker,
