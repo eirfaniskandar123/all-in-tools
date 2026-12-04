@@ -54,7 +54,7 @@ const chips = () =>
   `<div class="ui-dt-chips">\n${CHOSEN.map((s) => `  <span class="ui-chip">Status: <b>${s}</b><a href="/orders?${CHOSEN.filter((x) => x !== s).map((x) => `status[]=${x}`).join("&amp;")}&amp;sort=date&amp;direction=desc" aria-label="Remove Status: ${s}">${svg("x")}</a></span>`).join("\n")}\n  <a href="/orders?sort=date&amp;direction=desc" class="ui-dt-clear">Clear filters</a>\n</div>`;
 
 const bulk = () =>
-  `<form id="orders-bulk" method="post" action="/orders/bulk" class="ui-dt-bulk" data-ui-bulk>\n  <!-- Blade adds @csrf here -->\n  <span class="ui-dt-selected" data-ui-bulk-count>With the ticked orders:</span>\n  ${btnHtml({ label: "Mark as shipped", size: "sm", type: "submit", attrs: 'name="action" value="ship"', ...outline })}\n  ${btnHtml({ label: "Delete", size: "sm", type: "submit", variant: "soft", color: "danger", attrs: 'name="action" value="delete"' })}\n  ${btnHtml({ label: "Clear", size: "sm", variant: "ghost", color: "secondary", attrs: "data-ui-bulk-clear hidden" })}\n</form>`;
+  `<form id="orders-bulk" method="post" action="/orders/bulk" class="ui-dt-bulk" data-ui-bulk>\n  <!-- Blade adds @csrf here -->\n  <span class="ui-dt-selected" data-ui-bulk-count>With the ticked orders:</span>\n  ${btnHtml({ label: "Mark as shipped", size: "sm", type: "submit", attrs: 'name="action" value="ship"', ...outline })}\n  ${btnHtml({ label: "Delete", size: "sm", type: "submit", variant: "soft", color: "danger", attrs: `name="action" value="delete" onclick="return confirm('Delete the ticked orders?')"` })}\n  ${btnHtml({ label: "Clear", size: "sm", variant: "ghost", color: "secondary", attrs: "data-ui-bulk-clear hidden" })}\n</form>`;
 
 const check = (label: string, attrs: string) => `<label class="ui-check"><input type="checkbox" ${attrs}><span class="visually-hidden">${label}</span></label>`;
 const person = (o: Order) =>
@@ -148,7 +148,7 @@ const FULL_BLADE = `<x-pt.data-table id="orders" :rows="$orders" search="Search 
     </x-slot:actions>
     <x-slot:bulk>
         <x-pt.button variant="outline" color="secondary" size="sm" type="submit" name="action" value="ship">Mark as shipped</x-pt.button>
-        <x-pt.button variant="soft" color="danger" size="sm" type="submit" name="action" value="delete">Delete</x-pt.button>
+        <x-pt.button variant="soft" color="danger" size="sm" type="submit" name="action" value="delete" onclick="return confirm('Delete the ticked orders?')">Delete</x-pt.button>
     </x-slot:bulk>
 
 ${ROW_BLADE}
@@ -161,6 +161,16 @@ Route::post('/orders/bulk', [OrderController::class, 'bulk'])->name('orders.bulk
 // app/Http/Controllers/OrderController.php
 public function index(Request $request)
 {
+    // Odd addresses (?sort[]=x) get turned away instead of breaking the page.
+    $request->validate([
+        'q' => ['nullable', 'string', 'max:100'],
+        'sort' => ['nullable', 'string'],
+        'direction' => ['nullable', 'in:asc,desc'],
+        'status' => ['nullable', 'array'],
+        'status.*' => ['string'],
+        'per_page' => ['nullable', 'integer'],
+    ]);
+
     // Only sort by the columns the table offers, in a direction that exists.
     $sorts = ['number' => 'number', 'date' => 'created_at', 'total' => 'total'];
     $sort = $sorts[$request->query('sort')] ?? 'created_at';
@@ -218,7 +228,7 @@ export const DATA_TABLE: UiComponent = {
     {
       id: "phone",
       title: "On a phone",
-      text: 'The same table on a phone: each order is a card with its tick box, number and ⋯ menu on top. Buttons in the toolbar keep their icons. <code>mobile="scroll"</code> or <code>"columns"</code> instead, as on the <a href="/components/table#cards">Table</a>.',
+      text: 'The same table on a phone: each order is a card with its tick box, number and ⋯ menu on top, and the toolbar\'s buttons wrap onto a second line. <code>mobile="scroll"</code> or <code>"columns"</code> instead, as on the <a href="/components/table#cards">Table</a>.',
       blade: FULL_BLADE,
       html: FULL,
       preview: `<div style="max-width: 24rem; margin: 0 auto">\n${FULL}\n</div>`,
@@ -286,7 +296,8 @@ export const DATA_TABLE: UiComponent = {
     foreach ($columns as $key => $column) {
         if (is_array($column) && ($column['hideable'] ?? false)) $hideable[$key] = $column[0];
     }
-    $searching = filled(request('q')) || collect(array_keys($filters))->contains(fn ($name) => filled(request($name)));
+    $q = is_string(request('q')) ? request('q') : null;
+    $searching = filled($q) || collect(array_keys($filters))->contains(fn ($name) => filled(request($name)));
     $paged = $rows instanceof \\Illuminate\\Contracts\\Pagination\\Paginator;
     $span = count($columns) + ($selectable ? 1 : 0);
 @endphp
@@ -335,7 +346,7 @@ export const DATA_TABLE: UiComponent = {
                         <tr>
                             <td colspan="{{ max(1, $span) }}" class="ui-table-empty">
                                 @if ($searching && ! $client)
-                                    No {{ $noun }} match {{ filled(request('q')) ? '“'.request('q').'”' : 'these filters' }}.
+                                    No {{ $noun }} match {{ filled($q) ? '“'.$q.'”' : 'these filters' }}.
                                     <a href="{{ url()->current() }}">Clear search and filters</a>
                                 @else
                                     {{ $empty }}
@@ -394,7 +405,7 @@ export const TABLE_TOOLBAR: UiComponent = {
     @unless ($client)
         {{-- Searching or filtering keeps the sort, and starts again at page 1. --}}
         @foreach (['sort', 'direction'] as $keep)
-            @if (filled(request($keep)))
+            @if (is_string(request($keep)) && filled(request($keep)))
                 <input type="hidden" name="{{ $keep }}" value="{{ request($keep) }}">
             @endif
         @endforeach
@@ -403,12 +414,12 @@ export const TABLE_TOOLBAR: UiComponent = {
         <div class="ui-dt-search">
             <label for="{{ $id }}-q" class="ui-sr-only">{{ $search }}</label>
             <x-pt.icon name="search" />
-            <input type="search" id="{{ $id }}-q" name="q" value="{{ request('q') }}" placeholder="{{ $search }}" class="ui-input" @if ($client) data-ui-search @endif>
+            <input type="search" id="{{ $id }}-q" name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="{{ $search }}" class="ui-input" @if ($client) data-ui-search @endif>
         </div>
     @endif
     @foreach ($filters as $name => $options)
         @php
-            $chosen = array_map('strval', (array) request($name, []));
+            $chosen = array_values(array_filter((array) request($name, []), 'is_string'));
             $label = \\Illuminate\\Support\\Str::headline($name);
         @endphp
         <details class="ui-dt-menu" data-ui-menu>
@@ -499,9 +510,9 @@ export const FILTER_CHIPS: UiComponent = {
 
 @php
     $chips = [];
-    if (filled(request('q'))) $chips[] = ['Search', request('q'), request()->fullUrlWithQuery(['q' => null, 'page' => null])];
+    if (is_string(request('q')) && filled(request('q'))) $chips[] = ['Search', request('q'), request()->fullUrlWithQuery(['q' => null, 'page' => null])];
     foreach (array_keys($filters) as $name) {
-        $chosen = array_map('strval', (array) request($name, []));
+        $chosen = array_values(array_filter((array) request($name, []), 'is_string'));
         foreach ($chosen as $value) {
             $rest = array_values(array_diff($chosen, [$value]));
             $chips[] = [\\Illuminate\\Support\\Str::headline($name), $filters[$name][$value] ?? $value, request()->fullUrlWithQuery([$name => $rest ?: null, 'page' => null])];
@@ -533,10 +544,10 @@ export const BULK_ACTIONS: UiComponent = {
     {
       id: "basic",
       title: "With the ticked orders",
-      text: 'Put <code>type="submit"</code> buttons with a <code>name</code> and <code>value</code> in it. Your controller gets <code>ids[]</code> and <code>action</code>; check the user may change those rows.',
+      text: 'Put <code>type="submit"</code> buttons with a <code>name</code> and <code>value</code> in it. Your controller gets <code>ids[]</code> and <code>action</code>; check the user may change those rows. Ask before anything that can\'t be undone, like Delete here.',
       blade: `<x-pt.bulk-actions id="orders" action="/orders/bulk" noun="orders">
     <x-pt.button variant="outline" color="secondary" size="sm" type="submit" name="action" value="ship">Mark as shipped</x-pt.button>
-    <x-pt.button variant="soft" color="danger" size="sm" type="submit" name="action" value="delete">Delete</x-pt.button>
+    <x-pt.button variant="soft" color="danger" size="sm" type="submit" name="action" value="delete" onclick="return confirm('Delete the ticked orders?')">Delete</x-pt.button>
 </x-pt.bulk-actions>`,
       html: bulk(),
     },

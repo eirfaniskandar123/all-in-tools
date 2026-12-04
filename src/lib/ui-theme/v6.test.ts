@@ -72,6 +72,8 @@ describe("data table (version 6)", () => {
 
   it("the controller example only sorts by allowed columns and offers only the listed rows per page", () => {
     const u = DATA_TABLE.usage!;
+    expect(u).toContain("'status.*' => ['string']");
+    expect(u.indexOf("$request->validate([")).toBeLessThan(u.indexOf("$sorts[$request->query('sort')]"));
     expect(u).toContain("$sort = $sorts[$request->query('sort')] ?? 'created_at';");
     expect(u).toContain("$direction = $request->query('direction') === 'asc' ? 'asc' : 'desc';");
     expect(u).toContain("in_array((int) $request->query('per_page'), [10, 25, 50], true)");

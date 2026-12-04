@@ -132,3 +132,24 @@ test("the Data table page and the Table parts group", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /Table toolbar/, level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("with tick boxes, fewer columns puts its button in the first real cell, and scroll keeps the tick box and the number in place", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const columns = ORDERS.replace('data-ui-mobile="cards"', 'data-ui-mobile="columns"').replace('data-column="date"', 'data-column="date" data-priority="2"').replace('data-column="payment"', 'data-column="payment" data-priority="3"');
+  await realPage(page, columns);
+  const row = page.locator("tbody tr").first();
+  const more = row.getByRole("button", { name: "Show more: #1052" });
+  await expect(more).toBeVisible();
+  expect(await more.evaluate((el) => (el.parentElement as HTMLTableCellElement).cellIndex)).toBe(1);
+  await more.click();
+  await expect(page.locator("tr.ui-table-details dt")).toHaveText(["Date", "Payment"]);
+
+  await realPage(page, ORDERS.replace('data-ui-mobile="cards"', 'data-ui-mobile="scroll"'));
+  const wrap = page.locator(".ui-table-wrap");
+  const [tick, number] = [page.locator("tbody tr").first().locator("td").first(), page.locator("tbody tr").first().locator("td").nth(1)];
+  const [a, b] = [(await tick.boundingBox())!, (await number.boundingBox())!];
+  await wrap.evaluate((el) => el.scrollTo({ left: 200 }));
+  await expect(wrap).toHaveAttribute("data-ui-scrolled", "");
+  expect(Math.abs((await tick.boundingBox())!.x - a.x)).toBeLessThan(2);
+  expect(Math.abs((await number.boundingBox())!.x - b.x)).toBeLessThan(2);
+});

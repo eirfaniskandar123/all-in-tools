@@ -113,6 +113,8 @@ export function tableModes(): string[] {
   const S = box("scroll");
   const first = `${S} > * > tr > :first-child`;
   const K = box("columns");
+  // A data table row's tick box (or the heading's select all).
+  const TICK = ":is([data-ui-select], [data-ui-select-all])";
   return [
     heading(
       "Tables on phones",
@@ -153,9 +155,15 @@ export function tableModes(): string[] {
     rule(`${S} > thead > tr > :first-child`, ["z-index: 3;", "background-color: var(--ui-surface);"]),
     "/* ui.js marks a table that's been scrolled, for a line along the column that stays. */",
     rule(`[data-ui-mobile="scroll"] > [data-ui-scrolled] > table > * > tr > :first-child`, ["box-shadow: inset -1px 0 0 var(--ui-border), 8px 0 10px -8px color-mix(in srgb, var(--ui-text) 30%, transparent);"]),
+    "/* With a tick box first (data table), the next column stays too, beside it. */",
+    rule(`${S} > * > tr:has(> :first-child ${TICK}) > :nth-child(2)`, ["position: sticky;", "left: 2.5rem;", "z-index: 1;", "background-color: var(--ui-bg);"]),
+    rule(`${S} > thead > tr:has(> :first-child ${TICK}) > :nth-child(2)`, ["z-index: 3;", "background-color: var(--ui-surface);"]),
+    rule(`[data-ui-mobile="scroll"] > [data-ui-scrolled] > table > * > tr:has(> :first-child ${TICK}) > :first-child`, ["box-shadow: none;"]),
+    rule(`[data-ui-mobile="scroll"] > [data-ui-scrolled] > table > * > tr:has(> :first-child ${TICK}) > :nth-child(2)`, ["box-shadow: inset -1px 0 0 var(--ui-border), 8px 0 10px -8px color-mix(in srgb, var(--ui-text) 30%, transparent);"]),
 
     "/* columns */",
     rule(`${K} > tbody > tr > :first-child`, ["white-space: nowrap;"]),
+    rule(`${K} > tbody > tr:has(> :first-child ${TICK}) > :nth-child(2)`, ["white-space: nowrap;"]),
     media(`@container ui-table (max-width: ${TABLE_MEDIUM})`, [rule(`${K} > * > tr > [data-priority="3"]`, ["display: none;"])]),
     media(`@container ui-table (max-width: ${TABLE_NARROW})`, [rule(`${K} > * > tr > [data-priority="2"]`, ["display: none;"])]),
     rule(".ui-table-more", [

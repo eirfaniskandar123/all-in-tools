@@ -93,19 +93,21 @@ export function uiTables(root) {
           if (!td.hidden && win.getComputedStyle(td).display === "none") hidden.push([ths[col], td]);
           col += td.colSpan || 1;
         }
-        let btn = cells[0].querySelector(":scope > .ui-table-more");
+        // The first real cell: not a row's tick box (data table).
+        const anchor = cells.find((c) => !c.querySelector("[data-ui-select]")) || cells[0];
+        let btn = anchor.querySelector(":scope > .ui-table-more");
         if (!btn && hidden.length) {
           btn = doc.createElement("button");
           btn.type = "button";
           btn.className = "ui-table-more";
           btn.setAttribute("aria-expanded", "false");
-          btn.setAttribute("aria-label", `Show more: ${cells[0].textContent.replace(/\s+/g, " ").trim()}`);
+          btn.setAttribute("aria-label", `Show more: ${anchor.textContent.replace(/\s+/g, " ").trim()}`);
           btn.appendChild(chevron());
           btn.addEventListener("click", () => {
             btn.setAttribute("aria-expanded", String(btn.getAttribute("aria-expanded") !== "true"));
             update();
           });
-          cells[0].prepend(btn);
+          anchor.prepend(btn);
         }
         if (!btn) continue;
         btn.hidden = !hidden.length;
