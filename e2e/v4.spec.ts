@@ -1,0 +1,97 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { pick, watchErrors } from "./helpers";
+
+const slow = expect.configure({ timeout: 20_000 });
+const bg = (page: Page, sel: string) => page.locator(sel).evaluate((el) => getComputedStyle(el).backgroundImage);
+
+/** A plain page with Bootstrap and the default ui.css. */
+async function realPage(page: Page, body: string) {
+  await page.goto("/ui.css");
+  await page.setContent(`<!doctype html><html lang="en"><head><link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="/ui.css"></head><body class="p-4">${body}</body></html>`, { waitUntil: "load" });
+}
+
+test("gradients on a real page: the theme gradient, the building blocks, gradient text and screen sizes", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await realPage(
+    page,
+    `<div id="theme" class="ui-bg-gradient">Sale</div>
+     <h1 id="text" class="ui-text-gradient">Big sale</h1>
+     <div id="two" class="ui-bg-linear-to-r ui-from-primary ui-to-danger" style="height:40px">
+       <div id="inner" class="ui-bg-linear-to-r" style="height:20px"></div>
+     </div>
+     <div id="three" class="ui-bg-linear-45 ui-from-success ui-from-25% ui-via-white ui-to-black" style="height:40px"></div>
+     <div id="radial" class="ui-bg-radial ui-from-primary" style="height:40px"></div>
+     <div id="screens" class="ui-bg-linear-to-b md:ui-bg-linear-to-r ui-from-primary ui-to-white" style="height:40px"></div>`,
+  );
+  // The theme gradient: the main colour (#4f46e5) at 135°.
+  expect(await bg(page, "#theme")).toMatch(/^linear-gradient\(135deg(?: in oklab)?, rgb\(79, 70, 229\)/);
+  const text = await page.locator("#text").evaluate((el) => ({ color: getComputedStyle(el).color, clip: getComputedStyle(el).backgroundClip }));
+  expect(text).toEqual({ color: "rgba(0, 0, 0, 0)", clip: "text" });
+
+  expect(await bg(page, "#two")).toMatch(/^linear-gradient\(to right(?: in oklab)?, rgb\(79, 70, 229\) 0%, rgb\(220, 38, 38\) 100%\)$/);
+  // A gradient inside a gradient doesn't take the outer one's colours.
+  expect(await bg(page, "#inner")).toMatch(/rgba\(0, 0, 0, 0\) 0%, rgba\(0, 0, 0, 0\) 100%\)$/);
+  expect(await bg(page, "#three")).toMatch(/^linear-gradient\(45deg(?: in oklab)?, rgb\(22, 163, 74\) 25%, rgb\(255, 255, 255\) 50%, rgb\(0, 0, 0\) 100%\)$/);
+  // With only a from colour it fades to transparent.
+  expect(await bg(page, "#radial")).toMatch(/^radial-gradient\((?:in oklab, )?rgb\(79, 70, 229\) 0%, rgba\(0, 0, 0, 0\) 100%\)$/);
+
+  expect(await bg(page, "#screens")).toContain("to right");
+  await page.setViewportSize({ width: 500, height: 800 });
+  await expect.poll(() => bg(page, "#screens")).not.toContain("to right");
+});
+
+test("the Utilities page shows the gradients, and Theme Builder sets the theme gradient", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/components/utilities#gradients");
+  await expect(page.getByRole("heading", { name: "Gradients", level: 2 })).toBeVisible();
+  const frame = page.frameLocator('iframe[title="Theme gradient"]');
+  await page.locator("#gradients").scrollIntoViewIfNeeded();
+  await slow.poll(() => frame.locator(".ui-bg-gradient").evaluate((el) => getComputedStyle(el).backgroundImage, null, { timeout: 5000 })).toContain("linear-gradient");
+  await expect(page.getByRole("navigation", { name: "Components" }).getByRole("link", { name: "Gradients" })).toBeVisible();
+
+  await page.goto("/theme-builder");
+  await page.getByRole("navigation", { name: "Steps" }).getByRole("button", { name: /Colours$/ }).click();
+  await expect(page.getByRole("img", { name: "Your theme gradient" })).toBeVisible();
+  await pick(page, "Gradient to", "Success 600");
+  await page.getByRole("group", { name: "Gradient direction" }).getByRole("button", { name: "→" }).click();
+  await page.getByRole("navigation", { name: "Steps" }).getByRole("button", { name: /Get file$/ }).click();
+  await expect(page.getByRole("checkbox", { name: /Gradient building blocks/ })).toBeChecked();
+  await page.waitForTimeout(400);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download ui.css" }).click()]);
+  const css = readFileSync((await download.path())!, "utf8");
+  expect(css).toContain('"gradient":{"from":"primary","via":"","to":"success-600","angle":90}');
+  expect(css).toContain("--ui-gradient-angle: 90deg;");
+  expect(css).toContain("var(--ui-primary), var(--ui-success-600));");
+  expect(errors).toEqual([]);
+});
+
+test("the components sidebar keeps its place from page to page, and shows the page you're on", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto("/components/sparkline");
+  const nav = page.getByRole("navigation", { name: "Components" });
+  const inView = async (name: string) => {
+    const link = nav.getByRole("link", { name, exact: true });
+    const [l, n] = await Promise.all([link.boundingBox(), nav.boundingBox()]);
+    return !!l && !!n && l.y >= n.y && l.y + l.height <= n.y + n.height;
+  };
+  // Far down the list, but in view when the page opens.
+  await expect.poll(() => inView("Sparkline")).toBe(true);
+  const before = await nav.evaluate((el) => el.scrollTop);
+  expect(before).toBeGreaterThan(0);
+  await nav.getByRole("link", { name: "Meter list", exact: true }).click();
+  await expect(page).toHaveURL(/\/components\/meter-list$/);
+  await expect(page.getByRole("heading", { name: /Meter list/, level: 1 })).toBeVisible();
+  // The new page's sidebar is where the old one was.
+  expect(Math.abs((await nav.evaluate((el) => el.scrollTop)) - before)).toBeLessThan(4);
+  expect(await inView("Meter list")).toBe(true);
+
+  // Phones: the drawer opens at the page you're on.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.getByRole("button", { name: "All components" }).click();
+  const drawer = page.getByRole("dialog", { name: "Components" });
+  const link = drawer.getByRole("link", { name: "Meter list", exact: true });
+  const [l, d] = await Promise.all([link.boundingBox(), drawer.boundingBox()]);
+  expect(l!.y).toBeGreaterThanOrEqual(d!.y);
+  expect(l!.y + l!.height).toBeLessThanOrEqual(d!.y + d!.height);
+});

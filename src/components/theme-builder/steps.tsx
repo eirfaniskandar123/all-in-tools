@@ -26,6 +26,7 @@ import {
   colorHex,
   colorNameProblem,
   colorNames,
+  GRADIENT_ANGLES,
   fontLabel,
   fontStack,
   withColor,
@@ -260,6 +261,48 @@ function ExtraColours({ b }: { b: Builder }) {
   );
 }
 
+const ARROWS: Record<number, string> = { 0: "↑", 45: "↗", 90: "→", 135: "↘", 180: "↓", 225: "↙", 270: "←", 315: "↖" };
+
+/** The theme gradient (ui-bg-gradient, ui-text-gradient): from, an optional middle, to, and a direction. */
+function GradientChoice({ b }: { b: Builder }) {
+  const s = b.settings;
+  const g = s.gradient;
+  const names = colorNames(s);
+  // A colour by name ("primary", "primary-800") as a hex code, for the preview and the dots.
+  const hexOf = (ref: string) => {
+    const name = names.find((n) => ref === n || ref.startsWith(`${n}-`) && SHADES.includes(Number(ref.slice(n.length + 1)) as (typeof SHADES)[number]));
+    if (!name) return "#000000";
+    const shade = ref.slice(name.length + 1);
+    return shade ? buildScale(colorHex(s, name)).shades[Number(shade) as (typeof SHADES)[number]] : colorHex(s, name);
+  };
+  const groups = names.map((n) => ({
+    label: colorLabel(n),
+    items: [{ value: n, label: colorLabel(n), dot: colorHex(s, n) }, ...SHADES.map((sh) => ({ value: `${n}-${sh}`, label: `${colorLabel(n)} ${sh}`, dot: hexOf(`${n}-${sh}`) }))],
+  }));
+  const set = (part: Partial<typeof g>) => b.update({ gradient: { ...g, ...part } });
+  const preview = `linear-gradient(${g.angle}deg, ${[g.from, g.via, g.to].filter(Boolean).map(hexOf).join(", ")})`;
+  return (
+    <Group title="Gradient" note="ui-bg-gradient, ui-text-gradient">
+      <div className="flex h-16 items-center justify-center rounded-lg text-lg font-semibold text-white ring-1 ring-white/10" style={{ backgroundImage: preview }} role="img" aria-label="Your theme gradient">
+        <span className="drop-shadow">Big sale</span>
+      </div>
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-[13px] text-muted-foreground">
+        <span aria-hidden="true">From</span>
+        <SelectMenu label="Gradient from" size="sm" search="Find a colour" value={g.from} onChange={(from) => set({ from })} groups={groups} className="w-full" />
+        <span aria-hidden="true">Middle</span>
+        <SelectMenu label="Gradient middle" size="sm" search="Find a colour" value={g.via || "none"} onChange={(via) => set({ via: via === "none" ? "" : via })} groups={[{ items: [{ value: "none", label: "No middle colour" }] }, ...groups]} className="w-full" />
+        <span aria-hidden="true">To</span>
+        <SelectMenu label="Gradient to" size="sm" search="Find a colour" value={g.to} onChange={(to) => set({ to })} groups={groups} className="w-full" />
+      </div>
+      <Seg label="Gradient direction" full value={g.angle} options={GRADIENT_ANGLES.map((a): [number, string] => [a, ARROWS[a]])} onChange={(angle) => set({ angle })} />
+      <Hint>
+        One class for heroes and headers: <code>ui-bg-gradient</code>, or <code>ui-text-gradient</code> for gradient text. <code>ui-bg-gradient-{s.extraColors[0]?.name ?? "success"}</code> works for any colour, and the building blocks (
+        <code>ui-bg-linear-to-r ui-from-… ui-to-…</code>) are on the Utilities page.
+      </Hint>
+    </Group>
+  );
+}
+
 export function ColoursStep({ b }: { b: Builder }) {
   const s = b.settings;
   const names = colorNames(s);
@@ -332,6 +375,7 @@ export function ColoursStep({ b }: { b: Builder }) {
           Your own colours work like the built-in ones: <code>ui-btn-{s.extraColors[0]?.name ?? "accent"}</code>, <code>bg-ui-{s.extraColors[0]?.name ?? "accent"}-100</code> in Tailwind, <code>color=&quot;{s.extraColors[0]?.name ?? "accent"}&quot;</code> in Blade, and every shade from 50 to 950.
         </Hint>
       </Group>
+      <GradientChoice b={b} />
       <Group title="Backgrounds and text">
         <Seg label="Greys" value={s.neutral} options={[["gray", "Gray"], ["cool", "Cool"], ["warm", "Warm"], ["brand", "Tinted with brand"]]} onChange={(neutral) => b.update({ neutral })} />
         <Sub label="Dark mode">
@@ -657,6 +701,7 @@ const UTILITY_INFO: Record<UtilityGroup, [string, string, UtilityGroup | null]> 
   shape: ["Corners, shadows and borders", "ui-rounded-2xl, ui-shadow-lg, ui-border", null],
   screens: ["Screen-size versions", "md:ui-text-2xl, lg:ui-shadow-lg … for text, corners and shadows", null],
   states: ["Hover and focus versions", "hover:ui-bg-primary-600, focus:ui-border-success-500", "colors"],
+  gradients: ["Gradient building blocks", "ui-bg-linear-to-r ui-from-primary ui-to-rose-500, ui-bg-radial, ui-from-10%", null],
 };
 
 /** Which utility groups go in the Bootstrap file, with what each one adds. */

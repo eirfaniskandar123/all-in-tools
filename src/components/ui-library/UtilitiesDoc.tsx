@@ -78,6 +78,18 @@ const TW_MAP: [string, string][] = [
   ["ui-rounded-2xl · ui-shadow-lg", "rounded-2xl · shadow-lg (Tailwind's own); rounded-ui and shadow-ui for the theme's"],
   ["md:ui-text-2xl", "md:text-2xl"],
   ["hover:ui-bg-primary-600", "hover:bg-ui-primary-600"],
+  ["ui-bg-linear-to-r ui-from-primary ui-to-rose-500", "bg-linear-to-r from-ui-primary to-ui-rose-500 (Tailwind's own)"],
+  ["ui-bg-gradient · ui-text-gradient", "bg-ui-gradient · text-ui-gradient"],
+];
+
+/** The gradient building blocks shown on the page: [classes, what it shows]. */
+const tiles = (own: string): [string, string][] => [
+  ["ui-bg-linear-to-r ui-from-primary ui-to-info", "Two colours, left to right"],
+  ["ui-bg-linear-to-br ui-from-warning-300 ui-via-danger-500 ui-to-primary-700", "Three colours, to the bottom right"],
+  ["ui-bg-linear-45 ui-from-success-400 ui-from-25% ui-to-info-600 ui-to-75%", "At 45°, with set positions"],
+  ["ui-bg-radial ui-from-primary-300 ui-to-transparent", "Radial, fading out"],
+  ["ui-bg-conic ui-from-primary ui-via-info ui-to-primary", "Conic"],
+  [`ui-bg-linear-to-b md:ui-bg-linear-to-r ui-from-${own}-300 ui-to-${own}-700`, "Down on phones, across from md: up"],
 ];
 
 export function UtilitiesDoc() {
@@ -99,6 +111,25 @@ export function UtilitiesDoc() {
   const corners = `<div class="d-flex flex-wrap gap-3">\n${RADII.map(([n]) => `  <div class="ui-bg-primary-100 ui-border ui-border-primary-200 ui-rounded${n ? `-${n}` : ""} ui-text-primary-800 ui-text-xs p-3" style="width: 8rem">ui-rounded${n ? `-${n}` : ""}</div>`).join("\n")}\n</div>`;
   const shadows = `<div class="d-flex flex-wrap gap-4 p-2">\n${SHADOWS.map(([n]) => `  <div class="ui-bg-page ui-shadow${n ? `-${n}` : ""} ui-rounded-lg ui-text-xs p-3" style="width: 8rem">ui-shadow${n ? `-${n}` : ""}</div>`).join("\n")}\n</div>`;
   const screens = `<div class="ui-card ui-rounded-lg md:ui-rounded-2xl lg:ui-shadow-lg">\n  <h3 class="ui-text-lg md:ui-text-2xl lg:ui-text-4xl ui-font-semibold mb-1">Order #1042</h3>\n  <p class="ui-text-muted ui-text-sm md:ui-text-base mb-0">3 items · RM 248.00 · ships today</p>\n</div>`;
+  const theme = `<div class="d-grid gap-3">
+  <div class="ui-bg-gradient ui-rounded-2xl ui-text-white p-4">
+    <p class="ui-text-sm ui-font-medium mb-1">December sale</p>
+    <h3 class="ui-text-3xl ui-font-bold mb-0">Up to 40% off batik</h3>
+  </div>
+  <h3 class="ui-text-gradient ui-text-4xl ui-font-bold mb-0">Big sale this weekend</h3>
+  <div class="d-flex flex-wrap gap-2">
+${colours.slice(0, 6).map((c) => `    <span class="ui-bg-gradient-${c} ui-rounded-lg ui-text-white ui-text-xs ui-font-semibold px-3 py-2">ui-bg-gradient-${c}</span>`).join("\n")}
+  </div>
+</div>`;
+  const blocks = `<div class="d-grid gap-3" style="grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr))">
+${tiles(own === "primary" ? "success" : own)
+    .map(([cls, what]) => `  <figure class="m-0">
+    <div class="${cls} ui-rounded-xl ui-border" style="height: 5rem"></div>
+    <figcaption class="ui-text-xs ui-text-muted mt-1">${what}</figcaption>
+  </figure>`)
+    .join("\n")}
+</div>`;
+  const gradientText = `<h3 class="ui-bg-linear-to-r ui-from-danger-500 ui-to-warning-400 ui-bg-clip-text ui-text-transparent ui-text-4xl ui-font-bold mb-0">Flash sale</h3>`;
   const states = `<div class="d-flex flex-wrap align-items-center gap-3">\n  <a href="/orders" class="ui-bg-primary-100 ui-text-primary-800 hover:ui-bg-primary-600 hover:ui-text-white ui-rounded-lg ui-font-semibold px-3 py-2 text-decoration-none">View orders</a>\n  <input type="text" class="ui-input focus:ui-border-success-500" placeholder="Focus me" style="max-width: 14rem">\n</div>`;
 
   const width = DEVICE_WIDTHS[device];
@@ -109,6 +140,7 @@ export function UtilitiesDoc() {
     ["shape", "Corners and shadows"],
     ["screens", "Screen sizes"],
     ["states", "Hover and focus"],
+    ["gradients", "Gradients"],
     ["builder", "Choose what's in your file"],
   ];
 
@@ -122,10 +154,10 @@ export function UtilitiesDoc() {
         <WhatsNewLine lib={lib} />
         <p className="text-sm font-medium text-primary">Utilities</p>
         <h1 className="mt-1 flex flex-wrap items-center gap-x-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          Utilities <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">New in v2</span>
+          Utilities <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">Gradients new in v4</span>
         </h1>
         <p className={`mt-2 text-lg ${prose}`}>
-          Small classes for the styling Bootstrap doesn&apos;t have: every colour in every shade, a text size scale, corners and shadows, each with <code>sm:</code> to <code>xxl:</code> versions. Names follow Tailwind&apos;s with <code>ui-</code> in front, so they
+          Small classes for the styling Bootstrap doesn&apos;t have: every colour in every shade, a text size scale, corners, shadows and gradients, each with <code>sm:</code> to <code>xxl:</code> versions. Names follow Tailwind&apos;s with <code>ui-</code> in front, so they
           never clash with Bootstrap. They read your theme, your own colours included.
         </p>
         <div className="mt-5 flex gap-3 rounded-xl border border-border bg-card p-4 text-sm">
@@ -223,6 +255,40 @@ export function UtilitiesDoc() {
             Every colour class also comes with <code>hover:</code> and <code>focus:</code> in front: <code>hover:ui-bg-primary-600</code>, <code>focus:ui-border-success-500</code>.
           </p>
           <Example title="Hover and focus" html={states} lib={lib} />
+        </Section>
+
+        <Section id="gradients" title="Gradients" lib={lib}>
+          <p className={prose}>
+            <b className="text-foreground">Your theme gradient</b> is one class: <code>ui-bg-gradient</code> for a background, <code>ui-text-gradient</code> for text, and <code>ui-bg-gradient-{own}</code> for any colour (into its 800 shade). Set it in
+            Theme Builder&apos;s Colours step. These are in the Tailwind ui.css too, as <code>bg-ui-gradient</code> and <code>text-ui-gradient</code>.
+          </p>
+          <Example title="Theme gradient" html={theme} lib={lib} minHeight={260} />
+          <p className={`mt-6 ${prose}`}>
+            <b className="text-foreground">Building blocks</b>, named like Tailwind&apos;s: a shape (<code>ui-bg-linear-to-r</code>, <code>ui-bg-linear-45</code>, <code>ui-bg-radial</code>, <code>ui-bg-conic</code>), then the colours (
+            <code>ui-from-</code>, <code>ui-via-</code>, <code>ui-to-</code>, in every colour and shade, plus <code>white</code>, <code>black</code>, <code>transparent</code>, <code>page</code> and <code>surface</code>). Colours blend in OKLab, so the
+            middle stays bright.
+          </p>
+          {!s.utilities.gradients && (
+            <p className="mt-3 flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100/90">
+              <Info className="size-4 shrink-0 text-amber-400" aria-hidden="true" />
+              {lib.theme.label} leaves the building blocks out. Turn them on in Theme Builder&apos;s Get file step.
+            </p>
+          )}
+          <Example title="Gradient building blocks" html={blocks} lib={lib} minHeight={260} />
+          <Example title="Gradient text" html={gradientText} lib={lib} />
+          <Table
+            rows={[
+              ["ui-bg-gradient · ui-text-gradient", "Your theme gradient, on the background or on the text"],
+              [`ui-bg-gradient-{colour}`, "Any theme colour into its 800 shade, in your gradient's direction"],
+              ["ui-bg-linear-to-t … to-tl", "Linear, towards a side or corner (t, tr, r, br, b, bl, l, tl)"],
+              ["ui-bg-linear-0 … ui-bg-linear-315", "Linear at an angle, in steps of 45°"],
+              ["ui-bg-radial · ui-bg-conic", "From the middle outwards, or around the middle"],
+              ["ui-from-{colour} · ui-via-{colour} · ui-to-{colour}", "The colours. Without ui-to-, it fades to transparent"],
+              ["ui-from-0% … ui-to-100%", "Where a colour sits, in steps of 5%"],
+              ["md:ui-bg-linear-to-r", "A new direction from that width up (with a direction for phones too)"],
+              ["ui-bg-clip-text · ui-text-transparent", "Put any gradient on text"],
+            ]}
+          />
         </Section>
 
         <Section id="builder" title="Choose what's in your file" lib={lib}>

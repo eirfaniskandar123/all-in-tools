@@ -23,10 +23,10 @@ export const MAX_EXTRA_COLORS = 11;
  * A colour whose name starts with one of them would clash (a test checks the list stays complete).
  */
 export const RESERVED_COLOR_WORDS = [
-  "auto", "b", "badge", "bar", "base", "bg", "black", "block", "body", "border", "btn", "bw", "card", "chart", "check", "chevron", "close", "current",
-  "dark", "dash", "default", "disabled", "dot", "ease", "edge", "enter", "fast", "field", "font", "fs", "gap", "ghost", "group", "h", "head", "page",
-  "hover", "icon", "inherit", "item", "l", "label", "lg", "lift", "light", "line", "link", "md", "min", "mix", "muted", "on", "outline", "pad",
-  "press", "pressed", "pulse", "radius", "raised", "ring", "shadow", "slow", "sm", "soft", "solid", "space", "status", "strong", "subtle", "surface", "t", "text", "tint",
+  "auto", "b", "badge", "bar", "base", "bg", "black", "block", "body", "border", "btn", "bw", "card", "chart", "check", "clip", "conic", "chevron", "close", "current",
+  "dark", "dash", "default", "disabled", "dot", "ease", "edge", "enter", "fast", "field", "font", "fs", "gap", "ghost", "gradient", "group", "h", "head", "page",
+  "hover", "icon", "inherit", "item", "l", "label", "lg", "lift", "light", "line", "linear", "link", "md", "min", "mix", "muted", "on", "outline", "pad",
+  "press", "pressed", "pulse", "radial", "radius", "raised", "ring", "shadow", "slow", "sm", "soft", "solid", "space", "status", "strong", "subtle", "surface", "t", "text", "tint",
   "title", "tracking", "transparent", "version", "wash", "white", "xl", "xs", "xxl",
 ];
 /** Endings that would clash with what every colour gets: --ui-accent-on, --ui-accent-text, --color-ui-accent-soft … */
@@ -173,13 +173,44 @@ export interface UiSettings {
   utilities: UtilityGroups;
   /** The chart styles and the chart colours (both files). Off leaves them out to keep the file small. */
   charts: boolean;
+  /** The theme gradient (ui-bg-gradient, ui-text-gradient): colours by name, like "primary" or "primary-800". */
+  gradient: GradientSetting;
+}
+
+export interface GradientSetting {
+  from: string;
+  /** A colour in the middle, or "" for none. */
+  via: string;
+  to: string;
+  /** Degrees: 0 goes up, 90 to the right, 135 to the bottom right. */
+  angle: number;
+}
+export const GRADIENT_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
+export const DEFAULT_GRADIENT: GradientSetting = { from: "primary", via: "", to: "primary-800", angle: 135 };
+
+/** "primary", "primary-800" or "accent-300": a theme colour, optionally with a shade. */
+export function isColourRef(ref: string, s: { extraColors: ExtraColor[] }): boolean {
+  const m = /^([a-z][a-z0-9-]*?)(?:-(\d{2,3}))?$/.exec(ref);
+  return !!m && colorNames(s).includes(m[1]) && (!m[2] || (SHADES as readonly number[]).includes(Number(m[2])));
+}
+
+function cleanGradient(v: unknown, s: { extraColors: ExtraColor[] }): GradientSetting {
+  const o = obj(v);
+  const d = DEFAULT_GRADIENT;
+  const ref = (x: unknown, fallback: string) => (typeof x === "string" && isColourRef(x, s) ? x : fallback);
+  return {
+    from: ref(o.from, d.from),
+    via: o.via === "" || o.via === undefined ? "" : ref(o.via, ""),
+    to: ref(o.to, d.to),
+    angle: (GRADIENT_ANGLES as readonly number[]).includes(o.angle as number) ? (o.angle as number) : d.angle,
+  };
 }
 
 /** The utility classes, by group (see utilities.ts). */
-export const UTILITY_GROUPS = ["colors", "text", "shape", "screens", "states"] as const;
+export const UTILITY_GROUPS = ["colors", "text", "shape", "screens", "states", "gradients"] as const;
 export type UtilityGroup = (typeof UTILITY_GROUPS)[number];
 export type UtilityGroups = Record<UtilityGroup, boolean>;
-export const ALL_UTILITIES: UtilityGroups = { colors: true, text: true, shape: true, screens: true, states: true };
+export const ALL_UTILITIES: UtilityGroups = { colors: true, text: true, shape: true, screens: true, states: true, gradients: true };
 
 /** The corner, border, shadow, spacing and heading settings each look starts from. */
 export const LOOKS: Record<LookId, { label: string; radius: number; border: number; shadow: ShadowId; density: DensityId; headWeight: number }> = {
@@ -215,6 +246,7 @@ export const DEFAULT_UI: UiSettings = {
   motion: "subtle",
   utilities: { ...ALL_UTILITIES },
   charts: true,
+  gradient: { ...DEFAULT_GRADIENT },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -325,6 +357,7 @@ export function cleanSettings(input: unknown): UiSettings {
     utilities: cleanUtilities(o.utilities),
     // Files from before charts get them, like the utilities.
     charts: o.charts !== false,
+    gradient: cleanGradient(o.gradient, { extraColors: cleanExtraColors(o.extraColors) }),
   };
 }
 

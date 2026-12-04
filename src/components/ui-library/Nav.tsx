@@ -2,7 +2,7 @@
 
 import { Menu, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { openSiteSearch } from "@/components/site/SiteSearch";
 import { GROUPS, UI_COMPONENTS } from "@/lib/ui-theme/components";
 import { UI_VERSION } from "@/lib/ui-theme/versions";
@@ -23,6 +23,7 @@ const UTILITIES: [string, string][] = [
   ["Corners and shadows", "/components/utilities#shape"],
   ["Screen sizes", "/components/utilities#screens"],
   ["Hover and focus", "/components/utilities#states"],
+  ["Gradients", "/components/utilities#gradients"],
 ];
 
 const NewTag = () => <span className="rounded-full bg-primary/20 px-1.5 text-[10.5px] font-semibold leading-normal text-accent-foreground">New</span>;
@@ -99,10 +100,51 @@ function NavList({ current, filter, onPick }: { current?: string; filter: string
   );
 }
 
+/** Where the sidebar was scrolled to, kept for the visit so moving between pages doesn't lose your place. */
+const SIDEBAR_SCROLL_KEY = "purpletab:components-sidebar-scroll";
+
+/** Scroll a list so the current page's link is in view (a third of the way down), unless it already is. */
+function revealCurrent(list: HTMLElement) {
+  const link = list.querySelector<HTMLElement>('[aria-current="page"]');
+  if (!link) return;
+  const box = list.getBoundingClientRect();
+  const at = link.getBoundingClientRect();
+  if (at.top < box.top + 64 || at.bottom > box.bottom - 24) list.scrollTop += at.top - box.top - box.height / 3;
+}
+
 /** The grouped component list: a sticky column on wide screens, a drawer on phones. */
 export function Sidebar({ current }: { current?: string }) {
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  // Each page draws its own sidebar: put it back where it was before the page shows, then make sure
+  // the page you're on is in view.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    try {
+      const y = Number(sessionStorage.getItem(SIDEBAR_SCROLL_KEY));
+      if (y > 0) nav.scrollTop = y;
+    } catch {
+      /* storage blocked: start at the top */
+    }
+    revealCurrent(nav);
+    const save = () => {
+      try {
+        sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(Math.round(nav.scrollTop)));
+      } catch {
+        /* storage blocked */
+      }
+    };
+    save();
+    nav.addEventListener("scroll", save, { passive: true });
+    return () => nav.removeEventListener("scroll", save);
+  }, [current]);
+  // The phone drawer opens at the page you're on.
+  useEffect(() => {
+    if (open && drawerRef.current) revealCurrent(drawerRef.current);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -124,7 +166,7 @@ export function Sidebar({ current }: { current?: string }) {
   );
   return (
     <>
-      <nav aria-label="Components" className="sticky top-0 -mx-1 hidden max-h-dvh flex-col gap-4 overflow-y-auto px-1 pb-10 pt-6 lg:flex">
+      <nav ref={navRef} aria-label="Components" className="sticky top-0 -mx-1 hidden max-h-dvh flex-col gap-4 overflow-y-auto px-1 pb-10 pt-6 lg:flex">
         {filterBox}
         <NavList current={current} filter={filter} />
       </nav>
@@ -136,6 +178,7 @@ export function Sidebar({ current }: { current?: string }) {
           <div className="fixed inset-0 z-50">
             <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} aria-hidden="true" />
             <div
+              ref={drawerRef}
               role="dialog"
               aria-modal="true"
               aria-label="Components"

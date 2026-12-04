@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { BAR_CHART, COLUMN_CHART, LINE_CHART, METER_LIST, SEGMENTED_BAR, SPARKLINE } from "../src/lib/ui-theme/components/charts";
 import type { UiComponent } from "../src/lib/ui-theme/components/types";
+import { UI_VERSION } from "../src/lib/ui-theme/versions";
 import { watchErrors } from "./helpers";
 
 const slow = expect.configure({ timeout: 20_000 });
@@ -16,12 +17,12 @@ async function realPage(page: Page, body: string, script = true) {
   );
 }
 
-test("/ui.js is the one script, version 3", async ({ request }) => {
+test("/ui.js is the one script, in the current version", async ({ request }) => {
   const res = await request.get("/ui.js");
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("javascript");
   const js = await res.text();
-  expect(js.split("\n")[0]).toContain("ui.js · PurpleTab · version 3 ·");
+  expect(js.split("\n")[0]).toContain(`ui.js · PurpleTab · version ${UI_VERSION} ·`);
   for (const part of ["function uiCharts", "function selectMenu", "function colourField", "window.uiEnhance = uiEnhance"]) expect(js).toContain(part);
 });
 
@@ -46,7 +47,8 @@ test("a line chart from a table: drawn, hover, keyboard, Show as table, and it r
   const tip = fig.locator(".ui-chart-tip");
   await expect(tip).toBeVisible();
   await expect(tip.locator(".ui-chart-tip-row")).toHaveCount(3);
-  await page.mouse.move(box.x - 40, box.y - 40);
+  // Off the chart, but still on the page (a point outside the window gets no mouse events in every browser).
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height + 40);
   await expect(tip).toBeHidden();
 
   // Keyboard: Home, arrows, End; the values are read out.
@@ -86,7 +88,7 @@ test("ui.js takes over from an older script pasted in the page, and copes with a
     { waitUntil: "load" },
   );
   await expect(page.locator(".ui-chart-plot svg")).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { uiEnhance: { version: number } }).uiEnhance.version)).toBe(3);
+  expect(await page.evaluate(() => (window as unknown as { uiEnhance: { version: number } }).uiEnhance.version)).toBe(UI_VERSION);
   // Loaded twice: still one chart.
   await page.addScriptTag({ url: "/ui.js" });
   await expect(page.locator(".ui-chart-plot svg")).toHaveCount(1);
@@ -153,7 +155,7 @@ test("sparklines in a table and in stat cards", async ({ page }) => {
 test("the docs: charts draw in the previews, in Bootstrap and Tailwind, and the page says to add ui.js", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/components/line-chart");
-  await expect(page.getByRole("heading", { name: /Line chart/, level: 1 })).toContainText("New in v3");
+  await expect(page.getByRole("heading", { name: /Line chart/, level: 1 })).toBeVisible();
   await expect(page.getByText("This one also needs")).toBeVisible();
   const several = page.getByRole("article", { name: "Line chart: Several lines", exact: true });
   await several.scrollIntoViewIfNeeded();
