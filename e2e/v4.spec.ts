@@ -95,3 +95,14 @@ test("the components sidebar keeps its place from page to page, and shows the pa
   expect(l!.y).toBeGreaterThanOrEqual(d!.y);
   expect(l!.y + l!.height).toBeLessThanOrEqual(d!.y + d!.height);
 });
+
+test("the components page explains class suggestions in VS Code, with settings that are valid JSON", async ({ page }) => {
+  await page.goto("/components#editor");
+  const section = page.locator("#editor");
+  await expect(section.getByRole("heading", { name: "Class suggestions in VS Code" })).toBeVisible();
+  await expect(section.getByRole("link", { name: "VS Code Marketplace" })).toHaveAttribute("href", /itemName=ecmel\.vscode-html-css$/);
+  const settings = JSON.parse(await section.locator("pre").innerText());
+  expect(settings["css.enabledLanguages"]).toEqual(["html", "blade"]);
+  expect(settings["css.styleSheets"]).toEqual(["public/css/ui.css", "resources/css/ui.css"]);
+  await expect(page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Class suggestions in VS Code" })).toBeVisible();
+});

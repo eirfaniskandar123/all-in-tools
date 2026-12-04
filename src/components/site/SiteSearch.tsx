@@ -42,6 +42,7 @@ function loadComponents(): Promise<ComponentIndex> {
       ["Gradients (ui-bg-gradient, ui-from-)", "gradients"],
     ].map(([label, id]) => ({ label: `Utilities: ${label}`, sub: "Utilities", href: `/components/utilities#${id}`, example: true })),
     { label: "What's new", sub: "ui.css versions", href: "/components/whats-new", example: false },
+    { label: "Class suggestions in VS Code", sub: "Autocomplete for ui- classes in Blade and HTML", href: "/components#editor", example: false },
   ]);
   return componentIndex;
 }
