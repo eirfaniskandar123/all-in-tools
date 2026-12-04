@@ -7,6 +7,7 @@ import { FLASH, SKELETON, TOAST, TOOLTIP } from "./feedback-more";
 import { CHECKBOX, INPUT, RADIO, SELECT, SWITCH, TEXTAREA } from "./forms";
 import { FILE, RANGE, SEARCH } from "./forms-more";
 import { COLOUR_FIELD, SELECT_MENU } from "./forms-v2";
+import { DATA_TABLE, TABLE_PARTS } from "./data-table";
 import { AUTH_LAYOUT, DIVIDER, LAYOUT, OFFCANVAS, PAGE_HEADER } from "./layout";
 import { BREADCRUMB, NAVBAR, NAV_LINK, PAGINATION, SIDEBAR, STEPS, TABS } from "./navigation";
 import { GROUPS, type UiComponent } from "./types";
@@ -19,7 +20,9 @@ const ALL: UiComponent[] = [
   // Form inputs
   INPUT, TEXTAREA, SELECT, SELECT_MENU, CHECKBOX, SWITCH, RADIO, FILE, RANGE, SEARCH, COLOUR_FIELD,
   // Data display
-  CARD, BADGE, TABLE, STAT, AVATAR, DETAILS, LIST_GROUP, ACCORDION, ACCORDION_ITEM, TIMELINE, PROGRESS, EMPTY, ICON,
+  CARD, BADGE, TABLE, DATA_TABLE, STAT, AVATAR, DETAILS, LIST_GROUP, ACCORDION, ACCORDION_ITEM, TIMELINE, PROGRESS, EMPTY, ICON,
+  // Table parts
+  ...TABLE_PARTS,
   // Charts
   LINE_CHART, COLUMN_CHART, BAR_CHART, SEGMENTED_BAR, METER_LIST, SPARKLINE,
   // Navigation

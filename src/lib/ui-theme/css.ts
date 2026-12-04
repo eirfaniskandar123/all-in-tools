@@ -13,7 +13,7 @@
 import { SITE_URL } from "@/lib/site";
 import { UI_VERSION } from "./versions";
 import { GRADIENT_SPACE, gradientShortcuts, gradientUtilities, gradientVars, tailwindGradientUtilities } from "./gradients";
-import { dataTablesSkin, tableClasses, tableModes } from "./tables";
+import { dataTableClasses, dataTablesSkin, tableClasses, tableModes } from "./tables";
 import { buildScale, inkOn, mixHex, contrast, type Scale } from "./scale";
 import {
   BREAKPOINT_NAMES,
@@ -1400,7 +1400,7 @@ export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string
     if (s.dark === "device") parts.push(`@media (prefers-color-scheme: dark) {\n${indent(rule(DEVICE_DARK, modeVars(s, N.dark, "dark", scales)))}\n}`);
   }
   parts.push(heading("Text, shape, states and motion"), rule(":root", settingVars(s)), GRADIENT_SPACE);
-  const components = [...buttons(s), ...others(s), ...more(), ...tableClasses(s), ...(s.charts ? charts() : []), heading("Theme gradient", "ui-bg-gradient, ui-text-gradient and ui-bg-gradient-{colour}. Change it in Theme Builder's Colours step."), ...gradientShortcuts(s), ...helpers(), ...tones(s), ...lookRules(s), ...responsive(s)];
+  const components = [...buttons(s), ...others(s), ...more(), ...tableClasses(s), ...dataTableClasses(), ...(s.charts ? charts() : []), heading("Theme gradient", "ui-bg-gradient, ui-text-gradient and ui-bg-gradient-{colour}. Change it in Theme Builder's Colours step."), ...gradientShortcuts(s), ...helpers(), ...tones(s), ...lookRules(s), ...responsive(s)];
   // What tables do on phones, and DataTables: in Tailwind outside the layers, so the utilities on a
   // table can't undo them (and DataTables' own CSS, which has no layer, doesn't win either).
   const unlayered = [...tableModes(), ...(s.datatables ? dataTablesSkin() : [])];

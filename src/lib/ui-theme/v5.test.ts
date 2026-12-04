@@ -29,10 +29,9 @@ const rules = (css: string) => {
 };
 
 describe("tables and DataTables (version 5)", () => {
-  it("is version 5", () => {
-    expect(UI_VERSION).toBe(5);
-    expect(RELEASES[0]).toMatchObject({ v: 5, title: "Tables on phones, and DataTables" });
-    for (const flavour of ["bootstrap", "tailwind"] as const) expect(uiCss(DEFAULT_UI, flavour).split("\n")[0]).toContain("· version 5 ·");
+  it("came with version 5", () => {
+    expect(UI_VERSION).toBeGreaterThanOrEqual(5);
+    expect(RELEASES.find((r) => r.v === 5)).toMatchObject({ title: "Tables on phones, and DataTables" });
   });
 
   it("both files have the phone layouts and DataTables; in Tailwind they're outside the layers, so utilities on the table can't undo them", () => {

@@ -206,16 +206,19 @@ export const PAGINATION: UiComponent = {
       html: `<nav aria-label="Pages" class="d-flex flex-wrap align-items-center justify-content-between gap-2">\n  <p class="ui-help mb-0">Showing 11 to 20 of 95</p>\n  <ul class="ui-pagination">\n    <li><a class="ui-page" href="?page=1" rel="prev" aria-label="Previous page">${svg("chevron-left")}<span class="d-none d-sm-inline">Previous</span></a></li>\n    <li class="ui-page-n"><a class="ui-page" href="?page=1">1</a></li>\n    <li class="ui-page-n"><span class="ui-page" aria-current="page">2</span></li>\n    <li class="ui-page-n"><a class="ui-page" href="?page=3">3</a></li>\n    <li class="ui-page-n"><span class="ui-page ui-page-gap">…</span></li>\n    <li class="ui-page-n"><a class="ui-page" href="?page=10">10</a></li>\n    <li class="ui-page-count" style="display: none">Page 2 of 10</li>\n    <li><a class="ui-page" href="?page=3" rel="next" aria-label="Next page"><span class="d-none d-sm-inline">Next</span>${svg("chevron-right")}</a></li>\n  </ul>\n</nav>`,
     },
   ],
-  options: [["paginator", "required", "What ->paginate() or ->simplePaginate() returned. Nothing shows when there's only one page."]],
+  options: [
+    ["paginator", "required", "What ->paginate() or ->simplePaginate() returned. Nothing shows when there's only one page."],
+    ["info", "true", "The \"Showing 11 to 20 of 95\" line; false when something else says it (x-pt.table-footer)."],
+  ],
   a11y: ['It\'s a <code>&lt;nav aria-label="Pages"&gt;</code>; the current page has <code>aria-current="page"</code>, and the arrows have labels.'],
   source: `{{-- Page links for ->paginate() results: <x-pt.pagination :paginator="$orders" />. Docs: /components/pagination --}}
-@props(['paginator'])
+@props(['paginator', 'info' => true])
 
 @php $full = $paginator instanceof \\Illuminate\\Contracts\\Pagination\\LengthAwarePaginator; @endphp
 
 @if ($paginator->hasPages())
     <nav aria-label="Pages" {{ $attributes->class(['ui-pager']) }}>
-        @if ($full)
+        @if ($full && $info)
             <p class="ui-help">Showing {{ $paginator->firstItem() }} to {{ $paginator->lastItem() }} of {{ $paginator->total() }}</p>
         @endif
         <ul class="ui-pagination">

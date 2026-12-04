@@ -3,7 +3,6 @@
 import { CircleAlert } from "lucide-react";
 import Link from "next/link";
 import { DT_PHONE, DT_WIDE } from "@/lib/ui-theme/datatables-preview";
-import { UI_VERSION } from "@/lib/ui-theme/versions";
 import { CodeBox } from "./Code";
 import { LazyFrame } from "./LazyFrame";
 import { SearchButton, Sidebar, Toc } from "./Nav";
@@ -64,7 +63,6 @@ export function DataTablesDoc() {
         <p className="text-sm font-medium text-primary">Getting started</p>
         <h1 className="mt-1 flex flex-wrap items-center gap-x-3 text-3xl font-semibold tracking-tight sm:text-4xl">
           Using DataTables
-          {UI_VERSION === 5 && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">New in v5</span>}
         </h1>
         <p className={`mt-2 text-lg ${prose}`}>
           Pages that use the DataTables jQuery plugin can keep their code. One class gives them your theme&apos;s look: the search box, the entries menu, the sorting arrows, the pages, and Responsive&apos;s rows on phones.

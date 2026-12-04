@@ -94,7 +94,7 @@ describe("utilities", () => {
 });
 
 describe("ui.js, the script for ui.css", () => {
-  const sources = () => ["ui-script.js", "ui-chart.js", "ui-table.js"].map((f) => readFileSync(`src/lib/ui-theme/${f}`, "utf8")) as [string, ...string[]];
+  const sources = () => ["ui-script.js", "ui-chart.js", "ui-table.js", "ui-data-table.js"].map((f) => readFileSync(`src/lib/ui-theme/${f}`, "utf8")) as [string, ...string[]];
 
   it("is the same as ui-script.js and ui-chart.js (run node scripts/gen-ui-script.mjs after changing them)", () => {
     expect(UI_JS).toBe(buildUiJs(...sources()));

@@ -43,6 +43,67 @@ export function tableClasses(s: UiSettings): string[] {
   ];
 }
 
+/** The data table and its parts (version 6): in the component layer like the rest. */
+export function dataTableClasses(): string[] {
+  const fs = (k: number) => `font-size: calc(var(--ui-text-base) * ${k});`;
+  return [
+    heading(
+      "Data table",
+      '<div class="ui-dt" data-ui-dt> with a toolbar (search, filter menus, buttons), filter chips, a bulk bar, the table and a footer.',
+      "Menus are <details class=\"ui-dt-menu\"> with a .ui-dt-pop, so they open without any script; ui.js closes them and keeps them on screen.",
+    ),
+    rule(".ui-dt", ["display: flex;", "flex-direction: column;", "gap: calc(.75rem * var(--ui-space));", "min-width: 0;"]),
+    rule(".ui-dt-toolbar", ["display: flex;", "flex-wrap: wrap;", "align-items: center;", "gap: .5rem;", "margin: 0;"]),
+    rule(".ui-dt-toolbar[hidden],\n.ui-dt-bulk[hidden]", ["display: none;"]),
+    rule(".ui-dt-search", ["position: relative;", "flex: 1 1 14rem;", "min-width: 0;", "max-width: 22rem;"]),
+    rule(".ui-dt-search > svg", ["position: absolute;", "top: 50%;", "left: .75em;", "width: 1.1em;", "height: 1.1em;", "color: var(--ui-muted);", "pointer-events: none;", "transform: translateY(-50%);"]),
+    rule(".ui-dt-search > .ui-input", ["padding-left: 2.4em;"]),
+    rule(".ui-dt-actions", ["display: flex;", "flex-wrap: wrap;", "gap: .5rem;", "margin-left: auto;"]),
+    rule(".ui-dt-menu", ["position: relative;", "display: inline-block;"]),
+    rule(".ui-dt-menu > summary", ["list-style: none;"]),
+    rule(".ui-dt-menu > summary::-webkit-details-marker", ["display: none;"]),
+    rule(".ui-dt-pop", ["position: absolute;", "z-index: 1000;", "top: calc(100% + .25rem);", "left: 0;", "box-sizing: border-box;", "min-width: 12rem;", "padding: .375rem;", fs(0.9375), "text-align: left;", "white-space: normal;", "color: var(--ui-text);", "background-color: var(--ui-bg);", "border: var(--ui-bw) solid var(--ui-border);", "border-radius: var(--ui-radius-card);", "box-shadow: var(--ui-shadow-raised);"]),
+    rule(".ui-dt-menu-end > .ui-dt-pop", ["left: auto;", "right: 0;"]),
+    rule(".ui-dt-pop > hr", ["margin: .25rem 0;", "border: 0;", "border-top: 1px solid var(--ui-border);", "opacity: 1;"]),
+    rule(".ui-dt-options", ["display: grid;", "gap: .375rem;", "min-width: 0;", "margin: 0 0 .5rem;", "padding: .25rem .375rem;", "border: 0;"]),
+    rule(".ui-dt-options > legend", ["float: none;", "width: auto;", "margin: 0 0 .125rem;", "padding: 0;", "font-size: .8125em;", "font-weight: 500;", "line-height: 1.5;", "color: var(--ui-muted);"]),
+    rule(".ui-dt-item", ["display: flex;", "align-items: center;", "gap: .55rem;", "box-sizing: border-box;", "width: 100%;", "padding: .45rem .625rem;", "font: inherit;", "color: var(--ui-text);", "text-align: left;", "text-decoration: none;", "background: none;", "border: 0;", "border-radius: calc(var(--ui-radius) * .75);", "cursor: pointer;"]),
+    rule(".ui-dt-item:hover", ["color: var(--ui-text);", "background-color: var(--ui-surface);"]),
+    rule(".ui-dt-item:focus-visible", ["outline: none;", "box-shadow: 0 0 0 var(--ui-ring-width) color-mix(in srgb, var(--ui-ring-color) 60%, transparent);"]),
+    rule(".ui-dt-item > svg", ["flex: none;", "width: 1.1em;", "height: 1.1em;", "color: var(--ui-muted);"]),
+    rule(".ui-dt-item-danger,\n.ui-dt-item-danger > svg", ["color: var(--ui-danger-text);"]),
+    rule(".ui-dt-item-danger:hover", ["color: var(--ui-danger-text);", "background-color: color-mix(in srgb, var(--ui-danger) 10%, transparent);"]),
+    rule(".ui-dt-count", ["display: inline-grid;", "place-items: center;", "min-width: 1.25rem;", "height: 1.25rem;", "padding: 0 .3rem;", "font-size: .75rem;", "font-weight: 600;", "line-height: 1;", "color: var(--ui-primary-text);", "background-color: color-mix(in srgb, var(--ui-primary) 14%, transparent);", "border-radius: 999px;"]),
+    rule(".ui-dt-chips", ["display: flex;", "flex-wrap: wrap;", "align-items: center;", "gap: .375rem;", fs(0.8125)]),
+    rule(".ui-chip", ["display: inline-flex;", "align-items: center;", "gap: .25rem;", "padding: .125rem .25rem .125rem .625rem;", "color: var(--ui-text);", "background-color: var(--ui-surface);", "border: 1px solid var(--ui-border);", "border-radius: 999px;"]),
+    rule(".ui-chip > b", ["font-weight: 600;"]),
+    rule(".ui-chip > :is(a, button)", ["display: inline-grid;", "place-items: center;", "width: 1.25rem;", "height: 1.25rem;", "padding: 0;", "color: var(--ui-muted);", "text-decoration: none;", "background: none;", "border: 0;", "border-radius: 50%;", "cursor: pointer;"]),
+    rule(".ui-chip > :is(a, button):hover", ["color: var(--ui-text);", "background-color: var(--ui-border);"]),
+    rule(".ui-chip > :is(a, button):focus-visible", ["outline: none;", "box-shadow: 0 0 0 var(--ui-ring-width) color-mix(in srgb, var(--ui-ring-color) 60%, transparent);"]),
+    rule(".ui-chip svg", ["width: .75rem;", "height: .75rem;"]),
+    rule(".ui-dt-clear", ["font-weight: 500;", "color: var(--ui-primary-text);", "text-decoration: none;"]),
+    rule(".ui-dt-clear:hover", ["text-decoration: underline;"]),
+    rule(".ui-dt-bulk", ["display: flex;", "flex-wrap: wrap;", "align-items: center;", "gap: .5rem;", "margin: 0;", "padding: .375rem .375rem .375rem .875rem;", fs(0.9375), "background-color: color-mix(in srgb, var(--ui-primary) 8%, var(--ui-bg));", "border: 1px solid color-mix(in srgb, var(--ui-primary) 35%, var(--ui-border));", "border-radius: var(--ui-radius);"]),
+    rule(".ui-dt-selected", ["margin-right: auto;", "font-weight: 600;"]),
+    rule(".ui-dt-foot", ["display: flex;", "flex-wrap: wrap;", "align-items: center;", "gap: .5rem 1rem;", fs(0.875), "color: var(--ui-muted);", "font-variant-numeric: tabular-nums;"]),
+    rule(".ui-dt-info", ["margin: 0;"]),
+    rule(".ui-dt-per", ["display: inline-flex;", "align-items: center;", "gap: .5rem;", "white-space: nowrap;"]),
+    rule(".ui-dt-per > .ui-input", ["width: auto;"]),
+    rule(".ui-dt-foot > nav", ["margin-left: auto;"]),
+    heading("Table cells", "ui-num (numbers and money, right-aligned), ui-person (avatar, name and email), ui-cell-check and ui-cell-actions (narrow columns)."),
+    rule(".ui-table .ui-num", ["text-align: right;", "white-space: nowrap;", "font-variant-numeric: tabular-nums;"]),
+    rule(".ui-table .ui-cell-check", ["width: 2.5rem;", "padding-right: 0;"]),
+    rule(".ui-table .ui-cell-actions", ["width: 1%;", "white-space: nowrap;", "text-align: right;"]),
+    rule(".ui-person", ["display: flex;", "align-items: center;", "gap: .625rem;", "min-width: 0;", "text-align: left;"]),
+    rule(".ui-person > .ui-avatar", ["flex: none;"]),
+    rule(".ui-person-text", ["display: flex;", "flex-direction: column;", "min-width: 0;", "line-height: 1.3;"]),
+    rule(".ui-person-text > b", ["overflow: hidden;", "font-weight: 500;", "white-space: nowrap;", "text-overflow: ellipsis;"]),
+    rule(".ui-person-text > small", ["overflow: hidden;", "font-size: .8125em;", "white-space: nowrap;", "text-overflow: ellipsis;", "color: var(--ui-muted);"]),
+    rule(".ui-dt th[aria-sort] .ui-table-sort", ["color: var(--ui-text);"]),
+    rule(".ui-table-sort:is(button)", ["padding: 0;", "font: inherit;", "background: none;", "border: 0;", "cursor: pointer;"]),
+  ];
+}
+
 /** The three phone layouts. */
 export function tableModes(): string[] {
   const box = (mode: string) => `[data-ui-mobile="${mode}"] > * > table`;
@@ -52,6 +113,8 @@ export function tableModes(): string[] {
   const S = box("scroll");
   const first = `${S} > * > tr > :first-child`;
   const K = box("columns");
+  // A data table row's tick box (or the heading's select all).
+  const TICK = ":is([data-ui-select], [data-ui-select-all])";
   return [
     heading(
       "Tables on phones",
@@ -77,6 +140,13 @@ export function tableModes(): string[] {
       rule(`${cell}:first-child::before`, ["content: none;"]),
       rule(`${cell}:last-child:not([data-label]):not(:first-child)`, ["grid-column: 2;", "grid-row: 1;", "text-align: right;", "white-space: nowrap;"]),
       rule(`${cell}[colspan]`, ["grid-column: 1 / -1;", "font-weight: 400;", "text-align: center;"]),
+      "/* A row with a tick box first (data table): the box, the title and the actions share the top line. Columns hidden with the column picker stay hidden. */",
+      rule(`${cell}[hidden]`, ["display: none !important;"]),
+      rule(`${row}:has(> :first-child [data-ui-select])`, ["grid-template-columns: auto minmax(0, 1fr) auto;"]),
+      rule(`${row}:has(> :first-child [data-ui-select]) > :is(td, th):first-child`, ["grid-column: 1;", "grid-row: 1;", "width: auto;"]),
+      rule(`${row}:has(> :first-child [data-ui-select]) > :is(td, th):nth-child(2)`, ["grid-column: 2;", "grid-row: 1;", "font-weight: 600;", "text-align: left;"]),
+      rule(`${row}:has(> :first-child [data-ui-select]) > :is(td, th):nth-child(2)::before`, ["content: none;"]),
+      rule(`${row}:has(> :first-child [data-ui-select]) > :is(td, th):last-child:not([data-label]):not(:nth-child(-n + 2))`, ["grid-column: 3;", "grid-row: 1;"]),
     ]),
 
     "/* scroll */",
@@ -85,9 +155,15 @@ export function tableModes(): string[] {
     rule(`${S} > thead > tr > :first-child`, ["z-index: 3;", "background-color: var(--ui-surface);"]),
     "/* ui.js marks a table that's been scrolled, for a line along the column that stays. */",
     rule(`[data-ui-mobile="scroll"] > [data-ui-scrolled] > table > * > tr > :first-child`, ["box-shadow: inset -1px 0 0 var(--ui-border), 8px 0 10px -8px color-mix(in srgb, var(--ui-text) 30%, transparent);"]),
+    "/* With a tick box first (data table), the next column stays too, beside it. */",
+    rule(`${S} > * > tr:has(> :first-child ${TICK}) > :nth-child(2)`, ["position: sticky;", "left: 2.5rem;", "z-index: 1;", "background-color: var(--ui-bg);"]),
+    rule(`${S} > thead > tr:has(> :first-child ${TICK}) > :nth-child(2)`, ["z-index: 3;", "background-color: var(--ui-surface);"]),
+    rule(`[data-ui-mobile="scroll"] > [data-ui-scrolled] > table > * > tr:has(> :first-child ${TICK}) > :first-child`, ["box-shadow: none;"]),
+    rule(`[data-ui-mobile="scroll"] > [data-ui-scrolled] > table > * > tr:has(> :first-child ${TICK}) > :nth-child(2)`, ["box-shadow: inset -1px 0 0 var(--ui-border), 8px 0 10px -8px color-mix(in srgb, var(--ui-text) 30%, transparent);"]),
 
     "/* columns */",
     rule(`${K} > tbody > tr > :first-child`, ["white-space: nowrap;"]),
+    rule(`${K} > tbody > tr:has(> :first-child ${TICK}) > :nth-child(2)`, ["white-space: nowrap;"]),
     media(`@container ui-table (max-width: ${TABLE_MEDIUM})`, [rule(`${K} > * > tr > [data-priority="3"]`, ["display: none;"])]),
     media(`@container ui-table (max-width: ${TABLE_NARROW})`, [rule(`${K} > * > tr > [data-priority="2"]`, ["display: none;"])]),
     rule(".ui-table-more", [

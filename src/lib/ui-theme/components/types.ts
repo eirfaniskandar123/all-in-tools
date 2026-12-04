@@ -4,12 +4,13 @@
  * so they follow whatever ui.css is on the page, the default one included.
  */
 
-export type GroupId = "actions" | "forms" | "display" | "charts" | "navigation" | "feedback" | "layout";
+export type GroupId = "actions" | "forms" | "display" | "tables" | "charts" | "navigation" | "feedback" | "layout";
 
 export const GROUPS: { id: GroupId; label: string }[] = [
   { id: "actions", label: "Actions" },
   { id: "forms", label: "Form inputs" },
   { id: "display", label: "Data display" },
+  { id: "tables", label: "Table parts" },
   { id: "charts", label: "Charts" },
   { id: "navigation", label: "Navigation" },
   { id: "feedback", label: "Feedback" },
