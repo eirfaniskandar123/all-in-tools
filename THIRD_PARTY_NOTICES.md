@@ -21,11 +21,11 @@ PurpleTab ships with the following runtime dependencies. Each is used under its 
 
 Fonts: [Geist and Geist Mono](https://github.com/vercel/geist-font) (SIL Open Font License 1.1), self-hosted through `next/font`.
 
-Preview files in `public/vendor` (copied from npm by `npm run vendor`, each with its licence file next to it): [Bootstrap 5.3](https://github.com/twbs/bootstrap) CSS (MIT), and the Figtree, Nunito, Inter, Geist, DM Sans, Plus Jakarta Sans and IBM Plex Sans fonts (SIL Open Font License 1.1, via Fontsource). The icons in the component library and on the Icons page are from [Lucide](https://lucide.dev) (ISC); the Icons page's data is in `public/lucide`, with Lucide's licence next to it. The ui.css files Theme Builder makes don't include Bootstrap; the page layout components load it from jsDelivr.
+Preview files in `public/vendor` (copied from npm by `npm run vendor`, each with its licence file next to it): [Bootstrap 5.3](https://github.com/twbs/bootstrap) CSS (MIT), [DataTables 2](https://datatables.net) and its Responsive extension's Bootstrap 5 CSS (MIT, for the previews on `/components/datatables`), and the Figtree, Nunito, Inter, Geist, DM Sans, Plus Jakarta Sans and IBM Plex Sans fonts (SIL Open Font License 1.1, via Fontsource). The icons in the component library and on the Icons page are from [Lucide](https://lucide.dev) (ISC); the Icons page's data is in `public/lucide`, with Lucide's licence next to it. The ui.css files Theme Builder makes don't include Bootstrap; the page layout components load it from jsDelivr.
 
 Third-party services loaded at runtime (not bundled): **Google AdSense** (advertising, under the [AdSense Terms](https://www.google.com/adsense/terms)) and **Vercel Web Analytics**. Both are disclosed in the Privacy Policy.
 
-Build and test only (not shipped to users): TypeScript (Apache-2.0), Tailwind CSS (MIT), PostCSS (MIT), Sass (MIT), ESLint (MIT), Vitest (MIT), Playwright (Apache-2.0).
+Build and test only (not shipped to users): TypeScript (Apache-2.0), Tailwind CSS (MIT), PostCSS (MIT), Sass (MIT), ESLint (MIT), Vitest (MIT), Playwright (Apache-2.0), and DataTables' and jQuery's JavaScript (MIT, for the DataTables browser tests).
 
 The PurpleTab round-table logo, the sample logo (`public/samples/sample-logo.svg`) and the ten Pixel Profile Maker characters (`src/lib/pixel/templates.ts`) are original artwork for this project, covered by the project's MIT License.
 

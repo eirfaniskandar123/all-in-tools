@@ -15,6 +15,7 @@ const GETTING_STARTED: [string, string, string, boolean][] = [
   ["Introduction", "/components", "index", false],
   ["Add ui.css", "/components#setup", "", false],
   ["Using icons", "/components/icon", "", false],
+  ["Using DataTables", "/components/datatables", "datatables", true],
   ["What's new", "/components/whats-new", "whats-new", true],
 ];
 /** [label, href, id of the page (for aria-current), ui.css version it came with] */

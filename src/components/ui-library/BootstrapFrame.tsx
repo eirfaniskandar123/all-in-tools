@@ -29,6 +29,7 @@ export function BootstrapFrame({
   fit,
   minHeight = 160,
   replay = 0,
+  stylesheets = [],
 }: {
   title: string;
   body: string;
@@ -43,6 +44,8 @@ export function BootstrapFrame({
   minHeight?: number;
   /** Change this number to play the arriving messages again (alerts re-enter, the toast shows). */
   replay?: number;
+  /** More CSS files from this site, after Bootstrap (DataTables' own CSS on its page). */
+  stylesheets?: string[];
 }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(0);
@@ -57,7 +60,7 @@ export function BootstrapFrame({
   // A frame that grows to fit its content can't also have content as tall as the frame (100vh):
   // each grow makes 100vh taller, and the page grows forever. Full-screen heights don't apply here.
   const fitCss = fit ? ".ui-shell,.ui-auth,.min-vh-100{min-height:0!important}.vh-100{height:auto!important}" : "";
-  const srcDoc = `<!doctype html><html data-bs-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="/vendor/fonts/fonts.css">${base}<style id="pt"></style><style>body{transition:background-color .2s}${fitCss}</style></head><body></body></html>`;
+  const srcDoc = `<!doctype html><html data-bs-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="/vendor/fonts/fonts.css">${base}${stylesheets.map((h) => `<link rel="stylesheet" href="${h}">`).join("")}<style id="pt"></style><style>body{transition:background-color .2s}${fitCss}</style></head><body></body></html>`;
 
   const setup = useRef<WeakSet<Document>>(new WeakSet());
   const onLoad = () => {

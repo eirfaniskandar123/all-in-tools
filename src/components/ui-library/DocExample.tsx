@@ -3,6 +3,7 @@
 import { Link2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { UiComponent, UiExample } from "@/lib/ui-theme/components";
+import { UI_VERSION } from "@/lib/ui-theme/versions";
 import { NEEDS_BOOTSTRAP_JS, exampleCode } from "@/lib/ui-theme/tailwind-native";
 import { LazyFrame } from "./LazyFrame";
 import { cn } from "@/lib/utils";
@@ -19,11 +20,15 @@ export function DocExample({ c, e, lib }: { c: UiComponent; e: UiExample; lib: L
     <section id={e.id} aria-labelledby={`${e.id}-h`} className="scroll-mt-20 pt-8">
       <h2 id={`${e.id}-h`} className="group flex items-center gap-2 text-xl font-semibold tracking-tight">
         {e.title}
+        {e.since === UI_VERSION && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">New in v{UI_VERSION}</span>}
         <a href={`#${e.id}`} aria-label={`Link to ${e.title}`} className="text-muted-foreground opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100">
           <Link2 className="size-4" aria-hidden="true" />
         </a>
       </h2>
       <p className="mb-3 mt-1 max-w-[68ch] text-muted-foreground [&_code]:rounded [&_code]:border [&_code]:border-border [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-foreground" dangerouslySetInnerHTML={{ __html: e.text }} />
+      {e.since && lib.fileVersion !== null && lib.fileVersion < e.since && (
+        <p className="mb-3 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100/90">Needs ui.css version {e.since}. Your file is version {lib.fileVersion}; the preview shows it with the updated file.</p>
+      )}
       <article aria-label={`${c.name}: ${e.title}`} className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-1.5">
           <div role="group" aria-label={`${e.title}: show`} className="flex gap-0.5">

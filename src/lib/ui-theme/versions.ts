@@ -3,7 +3,7 @@
  * file made with an older version keeps working but doesn't style what came later. Each ui.css says
  * its version in its first line and as --ui-version; files from before versions say nothing (1).
  */
-export const UI_VERSION = 4;
+export const UI_VERSION = 5;
 
 export interface Release {
   v: number;
@@ -18,6 +18,25 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    v: 5,
+    date: "December 2026",
+    title: "Tables on phones, and DataTables",
+    adds: "tables on phones (data-ui-mobile), compact rows, a header that stays, and the DataTables look",
+    items: [
+      { text: 'Tables on phones: put a table in <div data-ui-mobile="cards">, "scroll" or "columns". Cards turn each row into a card with its column names; scroll keeps the first column in place; columns folds the less important ones away behind a button.', href: "/components/table#cards", isNew: true },
+      { text: "It goes by the table's own width, so a table in a narrow card or side panel changes too.", href: "/components/table#cards" },
+      { text: "Compact rows (ui-table-compact), a header that stays in view (ui-table-sticky) and a look for ticked rows (aria-selected).", href: "/components/table#compact", isNew: true },
+      { text: "DataTables: pages using the DataTables jQuery plugin (1.x or 2.x, plain or Bootstrap 5, with Responsive) get your theme's look inside .ui-datatables, without changing their code.", href: "/components/datatables", isNew: true },
+      { text: 'Pagination: on phones the page numbers become "Page 2 of 10".', href: "/components/pagination" },
+      { text: "Theme Builder: leave the DataTables look out in Get file." },
+      { text: "ui.js version 5 fills in the column names for cards and adds the fewer-columns button. Everything from earlier versions is unchanged." },
+    ],
+    highlights: [
+      ["Tables on phones", "Cards, scroll, fewer columns", "/components/table#cards"],
+      ["DataTables", "Your tables, in your theme", "/components/datatables"],
+    ],
+  },
   {
     v: 4,
     date: "December 2026",

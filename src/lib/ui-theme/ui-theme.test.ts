@@ -63,7 +63,8 @@ describe("ui.css only touches ui- things", () => {
     });
     root.walkRules((r: Rule) => {
       if (r.parent?.type === "atrule" && (r.parent as postcss.AtRule).name === "keyframes") return;
-      const scopedToComponent = r.selectors.every((sel) => /\.([a-z]+\\:)?ui-[a-z]/.test(sel));
+      // A ui- class, or a data-ui- attribute (<div data-ui-mobile="cards"> around a table).
+      const scopedToComponent = r.selectors.every((sel) => /\.([a-z]+\\:)?ui-[a-z]|\[data-ui-[a-z]/.test(sel));
       const themeBlock = r.selectors.every((sel) => /^(:root|\[data-(bs-)?theme="(light|dark)"\])/.test(sel));
       if (!scopedToComponent && !themeBlock) bad.push(r.selector);
       r.walkDecls((d) => {

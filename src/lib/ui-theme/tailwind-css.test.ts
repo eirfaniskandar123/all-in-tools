@@ -106,7 +106,7 @@ describe("ui.css for Tailwind v4", () => {
     root.walkRules((r) => {
       const inKeyframes = r.parent?.type === "atrule" && (r.parent as postcss.AtRule).name === "keyframes";
       if (inKeyframes) return;
-      const ok = r.selectors.every((sel) => /\.([a-z]+\\:)?ui-[a-z]/.test(sel) || /^(:root|\[data-(bs-)?theme="(light|dark)"\]|\.dark)/.test(sel));
+      const ok = r.selectors.every((sel) => /\.([a-z]+\\:)?ui-[a-z]|\[data-ui-[a-z]/.test(sel) || /^(:root|\[data-(bs-)?theme="(light|dark)"\]|\.dark)/.test(sel));
       if (!ok) bad.push(r.selector);
     });
     expect(bad).toEqual([]);

@@ -35,6 +35,7 @@ function loadComponents(): Promise<ComponentIndex> {
     { label: "Utilities", sub: "Colour shades, text sizes, corners, shadows, md:", href: "/components/utilities", example: false },
     ...UTILITY_PAGES.map((p) => ({ label: `Utilities: ${p.title}`, sub: p.sample, href: utilityHref(p.slug), example: false })),
     { label: "What's new", sub: "ui.css versions", href: "/components/whats-new", example: false },
+    { label: "Using DataTables", sub: "DataTables (jQuery) in your theme", href: "/components/datatables", example: false },
     { label: "Class suggestions in VS Code", sub: "Autocomplete for ui- classes in Blade and HTML", href: "/components#editor", example: false },
   ]);
   return componentIndex;
@@ -80,7 +81,14 @@ export function SiteSearch() {
   const results = useMemo(() => {
     const f = q.trim().toLowerCase();
     const match = (e: { label: string; sub: string; words?: string }) => `${e.label} ${e.words ?? ""}`.toLowerCase().includes(f) || (f.length > 2 && e.sub.toLowerCase().includes(f));
-    const comps: Entry[] = components.filter((c) => (f ? match(c) : !c.example)).map((c) => ({ label: c.label, sub: c.sub, href: c.href, kind: "Components" }));
+    // Names that start with what was typed first, then a word in them, then the rest; whole components before their examples.
+    const rank = (c: { label: string; example: boolean }) => {
+      const l = c.label.toLowerCase();
+      return (l.startsWith(f) ? 0 : new RegExp(`\\b${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(l) ? 2 : 4) + (c.example ? 1 : 0);
+    };
+    const found = components.filter((c) => (f ? match(c) : !c.example));
+    const ranked = f ? found.map((c, i) => [rank(c), i, c] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , c]) => c) : found;
+    const comps: Entry[] = ranked.map((c) => ({ label: c.label, sub: c.sub, href: c.href, kind: "Components" }));
     const tools = TOOL_ENTRIES.filter((t) => !f || match(t));
     const icons: Entry[] = f ? [{ label: `Search icons for “${q.trim()}”`, sub: "2,100+ icons", href: `/icons#search=${encodeURIComponent(q.trim())}`, kind: "Icons" }] : [];
     return [...tools.slice(0, f ? 8 : 6), ...comps.slice(0, f ? 8 : 6), ...icons];
