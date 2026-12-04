@@ -3,7 +3,7 @@
  * file made with an older version keeps working but doesn't style what came later. Each ui.css says
  * its version in its first line and as --ui-version; files from before versions say nothing (1).
  */
-export const UI_VERSION = 3;
+export const UI_VERSION = 4;
 
 export interface Release {
   v: number;
@@ -18,6 +18,23 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    v: 4,
+    date: "December 2026",
+    title: "Gradients",
+    adds: "the gradients (ui-bg-gradient, ui-text-gradient and the ui-bg-linear-… building blocks)",
+    items: [
+      { text: "Your theme gradient in one class: ui-bg-gradient for backgrounds, ui-text-gradient for text, and ui-bg-gradient-{colour} for any colour.", href: "/components/utilities#gradients", isNew: true },
+      { text: "Gradient building blocks named like Tailwind's: ui-bg-linear-to-r (8 directions and 8 angles), ui-bg-radial and ui-bg-conic, with ui-from-, ui-via- and ui-to- in every colour and shade, and ui-from-10% … for where each colour sits.", href: "/components/utilities#gradients", isNew: true },
+      { text: "Colours blend in OKLab where the browser can, so blue to yellow doesn't turn grey in the middle." },
+      { text: "Theme Builder: set the theme gradient in the Colours step, and leave the building blocks out in Get file." },
+      { text: "ui.js is version 4 too (nothing changed in it). Everything from earlier versions is unchanged." },
+    ],
+    highlights: [
+      ["Gradients", "ui-bg-gradient, ui-text-gradient", "/components/utilities#gradients"],
+      ["Building blocks", "ui-bg-linear-to-r ui-from-…", "/components/utilities#gradients"],
+    ],
+  },
   {
     v: 3,
     date: "December 2026",

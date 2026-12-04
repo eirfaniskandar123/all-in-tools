@@ -1,4 +1,4 @@
-/*! ui.js · PurpleTab · version 3 · the script for ui.css: https://purple-tab.vercel.app/components/whats-new */
+/*! ui.js · PurpleTab · version 4 · the script for ui.css: https://purple-tab.vercel.app/components/whats-new */
 // One script for every component that needs one: select menus (<select data-ui-select>), colour fields
 // (data-ui-colour) and charts (<table data-ui-chart>, data-ui-sparkline). It only adds to what's in the
 // page, so forms, old() and validation work as before, and without it everything still works plainly.

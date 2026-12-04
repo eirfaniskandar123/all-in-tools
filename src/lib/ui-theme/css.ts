@@ -12,6 +12,7 @@
  */
 import { SITE_URL } from "@/lib/site";
 import { UI_VERSION } from "./versions";
+import { GRADIENT_SPACE, gradientShortcuts, gradientUtilities, gradientVars, tailwindGradientUtilities } from "./gradients";
 import { buildScale, inkOn, mixHex, contrast, type Scale } from "./scale";
 import {
   BREAKPOINT_NAMES,
@@ -217,6 +218,8 @@ function settingVars(s: UiSettings): string[] {
   const stack = fontStack(s);
   return [
     `--ui-version: ${UI_VERSION};  /* which ui.css this is: ${SITE_URL}/components/whats-new */`,
+    "/* The theme gradient, from Theme Builder */",
+    ...gradientVars(s),
     "/* Pictures for checkboxes and dropdowns (Tailwind: bg-(image:--ui-check-image)) */",
     `--ui-check-image: ${images(s).check};`,
     `--ui-dash-image: ${images(s).dash};`,
@@ -1227,6 +1230,9 @@ function utilities(s: UiSettings): string[] {
       }
     }
   }
+  if (U.gradients) {
+    out.push(heading("Utilities: gradients", "ui-bg-linear-to-r ui-from-primary ui-via-indigo-400 ui-to-rose-500, ui-bg-radial, ui-from-10% …"), ...gradientUtilities(s, U.screens));
+  }
   if (colours.length && U.states) {
     out.push(heading("Utilities on hover and focus", "hover:ui-bg-primary-600, focus:ui-border-primary-500 …"));
     for (const [cls, prop, val] of colours) out.push(rule(`.hover\\:${cls}:hover,\n.focus\\:${cls}:focus`, [`${prop}: ${val};`]));
@@ -1345,6 +1351,7 @@ function tailwindTheme(s: UiSettings): string[] {
     "@utility opacity-ui-disabled {\n  opacity: var(--ui-disabled);\n}",
     "@utility animate-ui-enter {\n  animation: ui-enter var(--ui-slow) var(--ui-ease) both;\n}",
     "@utility animate-ui-pulse {\n  animation: ui-pulse 1.6s ease-in-out infinite;\n}",
+    ...tailwindGradientUtilities(s),
   );
   return out;
 }
@@ -1391,8 +1398,8 @@ export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string
     parts.push(rule(tw ? TW_DARK : DARK, modeVars(s, N.dark, "dark", scales)));
     if (s.dark === "device") parts.push(`@media (prefers-color-scheme: dark) {\n${indent(rule(DEVICE_DARK, modeVars(s, N.dark, "dark", scales)))}\n}`);
   }
-  parts.push(heading("Text, shape, states and motion"), rule(":root", settingVars(s)));
-  const components = [...buttons(s), ...others(s), ...more(), ...(s.charts ? charts() : []), ...helpers(), ...tones(s), ...lookRules(s), ...responsive(s)];
+  parts.push(heading("Text, shape, states and motion"), rule(":root", settingVars(s)), GRADIENT_SPACE);
+  const components = [...buttons(s), ...others(s), ...more(), ...(s.charts ? charts() : []), heading("Theme gradient", "ui-bg-gradient, ui-text-gradient and ui-bg-gradient-{colour}. Change it in Theme Builder's Colours step."), ...gradientShortcuts(s), ...helpers(), ...tones(s), ...lookRules(s), ...responsive(s)];
   // Utilities come last, so they win over a component's own look. Tailwind has its own.
   if (!tw) components.push(...utilities(s));
   if (tw) {

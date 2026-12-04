@@ -63,7 +63,7 @@ describe("utilities", () => {
 
   it("each group can be left out, and the Tailwind file has none of them", () => {
     const has = (css: string, re: RegExp) => [...selectors(css)].some((s) => re.test(s));
-    const groups = { colors: /^\.ui-bg-/, text: /^\.ui-text-xl$/, shape: /^\.ui-rounded-2xl$/, screens: /^\.md\\:ui-text-2xl$/, states: /^\.hover\\:/ };
+    const groups = { colors: /^\.ui-bg-primary/, text: /^\.ui-text-xl$/, shape: /^\.ui-rounded-2xl$/, screens: /^\.md\\:ui-text-2xl$/, states: /^\.hover\\:/, gradients: /^\.ui-from-/ };
     for (const g of UTILITY_GROUPS) {
       const css = uiCss({ ...DEFAULT_UI, utilities: { ...DEFAULT_UI.utilities, [g]: false } });
       expect(has(css, groups[g]), g).toBe(false);
@@ -72,7 +72,8 @@ describe("utilities", () => {
       for (const other of UTILITY_GROUPS) if (other !== g && !needs(other)) expect(has(css, groups[other]), `${g} off, ${other} on`).toBe(true);
     }
     const tw = uiCss(DEFAULT_UI, "tailwind");
-    expect(has(tw, /ui-bg-|ui-rounded|ui-shadow|\:ui-text/)).toBe(false);
+    // (The theme gradient shortcuts, ui-bg-gradient and ui-text-gradient, are in both files.)
+    expect(has(tw, /ui-bg-(?!gradient)|ui-rounded|ui-shadow|\:ui-text|ui-from-/)).toBe(false);
   });
 
   it("utilities come after the components, so they win", () => {

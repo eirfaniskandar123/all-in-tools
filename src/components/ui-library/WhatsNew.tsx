@@ -58,7 +58,7 @@ export function WhatsNewCard({ lib }: { lib?: Library }) {
       </div>
       <ul className="mb-2.5 flex flex-col">
         {(LATEST.highlights ?? []).map(([label, note, href]) => (
-          <li key={href}>
+          <li key={label}>
             <Link href={href} className="-mx-1.5 flex flex-col rounded-md px-1.5 py-1 hover:bg-muted">
               <span className="font-medium text-foreground">{label}</span>
               <span className="text-[11.5px] leading-snug text-muted-foreground">{note}</span>
