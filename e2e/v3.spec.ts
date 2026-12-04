@@ -26,6 +26,15 @@ test("/ui.js is the one script, in the current version", async ({ request }) => 
   for (const part of ["function uiCharts", "function selectMenu", "function colourField", "window.uiEnhance = uiEnhance"]) expect(js).toContain(part);
 });
 
+test("the table under a drawn chart takes no room: nothing to scroll past under the chart", async ({ page }) => {
+  // A short window from the start (a page is never shorter than its window), so nothing resizes mid-test.
+  await page.setViewportSize({ width: 1280, height: 300 });
+  await realPage(page, ex(LINE_CHART, "one"));
+  await expect(page.locator(".ui-chart-plot svg")).toBeVisible();
+  await expect(page.locator(".ui-chart-table")).toHaveClass(/ui-chart-sr/);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - Math.max(innerHeight, document.querySelector("figure")!.getBoundingClientRect().bottom + scrollY))).toBeLessThan(40);
+});
+
 test("a line chart from a table: drawn, hover, keyboard, Show as table, and it redraws when the table changes", async ({ page }) => {
   const errors = watchErrors(page);
   await realPage(page, ex(LINE_CHART, "several"));
@@ -39,12 +48,6 @@ test("a line chart from a table: drawn, hover, keyboard, Show as table, and it r
   const hidden = fig.locator(".ui-chart-table");
   await expect(hidden).toHaveClass(/ui-chart-sr/);
   await expect(page.getByRole("table")).toHaveCount(1);
-  // Out of sight means no height either: nothing to scroll past under the chart.
-  // (Measured in a short window: a page is never shorter than its window.)
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: size.width, height: 300 });
-  expect(await page.evaluate(() => document.documentElement.scrollHeight - Math.max(innerHeight, document.querySelector("figure")!.getBoundingClientRect().bottom + scrollY))).toBeLessThan(40);
-  await page.setViewportSize(size);
   // Each line is labelled at its end.
   await expect(svg.locator("text").filter({ hasText: "8.2K" })).toHaveText("8.2KOnline");
 
