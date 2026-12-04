@@ -1,5 +1,5 @@
 /**
- * Gradients in ui.css (version 4).
+ * Gradients in ui.css (2.3).
  *
  * - The theme gradient, from Theme Builder: --ui-gradient, used by ui-bg-gradient and ui-text-gradient,
  *   plus ui-bg-gradient-{colour} for any theme colour. In both files.

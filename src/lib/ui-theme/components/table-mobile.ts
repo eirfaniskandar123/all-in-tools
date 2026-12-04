@@ -1,5 +1,5 @@
 /**
- * Table examples from ui.css version 5: what a table does on phones (cards, scroll, fewer columns),
+ * Table examples from ui.css 2.4: what a table does on phones (cards, scroll, fewer columns),
  * compact rows and a header that stays. The previews are phone width, where the difference shows.
  */
 import { btnHtml } from "./button";

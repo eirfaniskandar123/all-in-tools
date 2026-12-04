@@ -21,7 +21,7 @@ const ACCENT = cleanSettings({ ...DEFAULT_UI, extraColors: [{ name: "accent", he
 describe("gradients (version 4)", () => {
   it("came with version 4", () => {
     expect(UI_VERSION).toBeGreaterThanOrEqual(4);
-    expect(RELEASES.find((r) => r.v === 4)).toMatchObject({ title: "Gradients" });
+    expect(RELEASES.find((r) => r.level === 4)).toMatchObject({ title: "Gradients" });
   });
 
   it("the theme gradient is one class in both files, from the settings", () => {

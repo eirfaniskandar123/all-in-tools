@@ -6,7 +6,7 @@ import { importTheme, type ThemeInput } from "@/lib/theme-studio/palette";
 import { parseTemplate, toPx, type TemplateInfo } from "@/lib/theme-studio/kit/template";
 import type { SavedTheme } from "@/lib/theme-studio/storage";
 import { readSettings, themeSurfaces } from "./css";
-import { UI_VERSION, readVersion } from "./versions";
+import { UI_VERSION, readVersion, versionName } from "./versions";
 import { fromStudioTheme } from "./library";
 import { buildScale, contrast } from "./scale";
 import { UI_COLORS, UI_FONTS, cleanSettings, colorHex, colorNames, fontStack, type UiColor, type UiFontId, type UiSettings } from "./settings";
@@ -64,7 +64,7 @@ export function readStartFile(kind: "template" | "own" | "open", name: string, t
     const s = readSettings(text);
     if (s) {
       const v = readVersion(text);
-      const older = v < UI_VERSION ? ` It was made with ui.css version ${v}: download it again to get version ${UI_VERSION}'s new components and utilities.` : "";
+      const older = v < UI_VERSION ? ` It was made with ui.css ${versionName(v)}: download it again to get ${versionName(UI_VERSION)}'s new components and utilities.` : "";
       return { settings: s, summary: `Opened ${name} (${s.name}). All settings are back.${older}` };
     }
     try {

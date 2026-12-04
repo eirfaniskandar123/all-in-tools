@@ -5,7 +5,7 @@
 // - scroll: marks the box once it's been scrolled sideways (data-ui-scrolled), for a line along the
 //   column that stays put.
 // - columns: cells get their column's data-priority; when some are folded away, the first cell gets a
-//   button that shows them in a row underneath (ui.css version 5 or later).
+//   button that shows them in a row underneath (ui.css 2.4 or later, feature number 5).
 // Rows your own code adds later get the same.
 export function uiTables(root) {
   const doc = root.ownerDocument || root;

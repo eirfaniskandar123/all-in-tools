@@ -120,7 +120,7 @@ test("pagination: phones show the page count instead of the numbers, and an olde
   await realPage(page, html);
   await expect(page.getByText("Page 2 of 10")).toBeVisible();
   await expect(page.locator(".ui-page-n").first()).toBeHidden();
-  // Without the version 5 rules the count stays hidden.
+  // Without the 2.4 rules the count stays hidden.
   await realPage(page, html, { ui: false });
   await expect(page.getByText("Page 2 of 10")).toBeHidden();
   await page.setViewportSize(WIDE);

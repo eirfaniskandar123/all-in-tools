@@ -1,5 +1,5 @@
 /**
- * Tables in ui.css (version 5).
+ * Tables in ui.css (2.4).
  *
  * - tableClasses: more for .ui-table: compact rows, a header that stays put (ui-table-sticky), the
  *   ticked-row look (tr[aria-selected="true"]) and the short phone pagination ("2 of 10").
@@ -43,7 +43,7 @@ export function tableClasses(s: UiSettings): string[] {
   ];
 }
 
-/** The data table and its parts (version 6): in the component layer like the rest. */
+/** The data table and its parts (2.5): in the component layer like the rest. */
 export function dataTableClasses(): string[] {
   const fs = (k: number) => `font-size: calc(var(--ui-text-base) * ${k});`;
   return [

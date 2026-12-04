@@ -11,7 +11,7 @@
  * - Dark mode follows Bootstrap's switch (data-bs-theme) by default, not the device.
  */
 import { SITE_URL } from "@/lib/site";
-import { UI_VERSION } from "./versions";
+import { UI_RELEASE, UI_VERSION } from "./versions";
 import { GRADIENT_SPACE, gradientShortcuts, gradientUtilities, gradientVars, tailwindGradientUtilities } from "./gradients";
 import { dataTableClasses, dataTablesSkin, tableClasses, tableModes } from "./tables";
 import { buildScale, inkOn, mixHex, contrast, type Scale } from "./scale";
@@ -218,7 +218,7 @@ function settingVars(s: UiSettings): string[] {
   const M = MOTION[s.motion];
   const stack = fontStack(s);
   return [
-    `--ui-version: ${UI_VERSION};  /* which ui.css this is: ${SITE_URL}/components/whats-new */`,
+    `--ui-version: ${UI_VERSION};  /* the feature number of ui.css ${UI_RELEASE}, for scripts that check it: ${SITE_URL}/components/whats-new#version */`,
     "/* The theme gradient, from Theme Builder */",
     ...gradientVars(s),
     "/* Pictures for checkboxes and dropdowns (Tailwind: bg-(image:--ui-check-image)) */",
@@ -1374,7 +1374,7 @@ export function uiCss(input: UiSettings, flavour: Flavour = "bootstrap"): string
           : 'Dark inside data-bs-theme="dark" or data-theme="dark", the same switch Bootstrap uses.';
   const parts: string[] = [
     [
-      `/*! ui.css${tw ? " (Tailwind v4)" : ""} · ${s.name} · version ${UI_VERSION} · made with PurpleTab Theme Builder`,
+      `/*! ui.css${tw ? " (Tailwind v4)" : ""} · ${s.name} · version ${UI_RELEASE} · made with PurpleTab Theme Builder`,
       ` *  Only --ui-* variables and ui- ${tw ? "tokens and classes" : "classes"}, so it never changes your existing styles.`,
       tw ? ' *  Add it after Tailwind in resources/css/app.css: @import "tailwindcss"; @import "./ui.css";' : "",
       tw && font ? ` *  Your font: put @import url("${font}"); before @import "tailwindcss".` : "",

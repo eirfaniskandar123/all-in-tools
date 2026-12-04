@@ -3,6 +3,7 @@
 import { CircleAlert } from "lucide-react";
 import Link from "next/link";
 import { DT_PHONE, DT_WIDE } from "@/lib/ui-theme/datatables-preview";
+import { versionName } from "@/lib/ui-theme/versions";
 import { CodeBox } from "./Code";
 import { LazyFrame } from "./LazyFrame";
 import { SearchButton, Sidebar, Toc } from "./Nav";
@@ -73,7 +74,7 @@ export function DataTablesDoc() {
         {old && (
           <p className="mt-4 flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100/90">
             <CircleAlert className="size-4 shrink-0 text-amber-400" aria-hidden="true" />
-            Your ui.css (version {lib.fileVersion}) doesn&apos;t have the DataTables look yet. The previews show it with the updated file.
+            Your ui.css ({versionName(lib.fileVersion ?? 1)}) doesn&apos;t have the DataTables look yet. The previews show it with the updated file.
           </p>
         )}
 
@@ -83,7 +84,7 @@ export function DataTablesDoc() {
           </h2>
           <ol className={`list-decimal space-y-1.5 pl-5 ${prose}`}>
             <li>
-              Use ui.css version 5 or later. It can go before or after DataTables&apos; CSS: either way works.
+              Use ui.css 2.4 or later. It can go before or after DataTables&apos; CSS: either way works.
             </li>
             <li>
               Put <code>&lt;div class=&quot;ui-datatables&quot;&gt;</code> around the table. Nothing changes without that class, so adding ui.css never changes a DataTables page by itself.
