@@ -120,6 +120,7 @@ export function tableModes(): string[] {
 export function dataTablesSkin(): string[] {
   const W = ".ui-datatables :is(.dataTables_wrapper, .dt-container)";
   const TB = ".ui-datatables table.dataTable.dataTable";
+  const SCROLL = `${W} :is(.dt-scroll, .dataTables_scroll)`;
   const head = `${TB} > thead > tr > :is(th, td)`;
   const body = `${TB} > tbody > tr > :is(td, th)`;
   const field = [
@@ -144,7 +145,8 @@ export function dataTablesSkin(): string[] {
   const open = `${TB}.dtr-inline.collapsed > tbody > tr:is(.parent, .dtr-expanded) > :is(td, th).dtr-control`;
   const plus = (minus: boolean) =>
     `background: linear-gradient(currentColor, currentColor) center / .5rem 1.5px no-repeat${minus ? "" : ", linear-gradient(currentColor, currentColor) center / 1.5px .5rem no-repeat"}, color-mix(in srgb, var(--ui-primary) 12%, transparent);`;
-  const P = ".ui-datatables .pagination .page-item .page-link";
+  // Only DataTables' own pages: with the class on <body>, Laravel's ->links() pagination must stay as it is.
+  const P = `${W} .pagination .page-item .page-link`;
   // With the wrapper in front, so it beats DataTables' own "div.dt-container .dt-paging .dt-paging-button.current" whichever loads first.
   const plain = `${W} :is(.dataTables_paginate .paginate_button, .dt-paging .dt-paging-button)`;
   return [
@@ -208,6 +210,12 @@ export function dataTablesSkin(): string[] {
     rule(`${TB} > tfoot > tr > :is(th, td)`, ["padding: .625rem 1rem;", "border-top: max(1px, var(--ui-bw)) solid var(--ui-border);", "border-bottom: 0;", "box-shadow: none;"]),
     rule(`${TB} .dt-empty, ${TB} .dataTables_empty`, ["padding: 2.5rem 1rem;", "text-align: center;", "color: var(--ui-muted);"]),
 
+    "/* scrollX / scrollY: DataTables splits the table in a header part and a body part; the box goes around both. */",
+    rule(`${SCROLL}`, ["margin: .75rem 0;", "overflow: hidden;", "background-color: var(--ui-bg);", "border: var(--ui-bw) solid var(--ui-border);", "border-radius: var(--ui-radius-card);"]),
+    rule(`${SCROLL} :is(.dt-scroll-head, .dt-scroll-body, .dt-scroll-foot, .dataTables_scrollHead, .dataTables_scrollBody, .dataTables_scrollFoot)`, ["border: 0 !important;"]),
+    rule(`${SCROLL} table.dataTable.dataTable`, ["margin: 0 !important;", "border: 0 !important;", "border-radius: 0;"]),
+    rule(`${SCROLL} table.dataTable.dataTable > * > tr > :is(th, td)`, ["border-radius: 0;"]),
+
     "/* Responsive: the open button, and the row with the folded columns. */",
     rule(control, ["position: relative;"]),
     rule(`${control}::before`, [
@@ -230,7 +238,7 @@ export function dataTablesSkin(): string[] {
     rule(`${TB} > tbody > tr.child span.dtr-title`, ["min-width: 6rem;", "font-weight: 500;", "color: var(--ui-muted);"]),
 
     "/* Pages: plain DataTables, and with Bootstrap 5. */",
-    rule(":is(.ui-datatables .dataTables_paginate, .ui-datatables .dt-paging) :is(nav, span, .pagination)", ["display: inline-flex;", "flex-wrap: wrap;", "gap: .25rem;", "margin: 0;"]),
+    rule(`${W} :is(.dataTables_paginate, .dt-paging) :is(nav, span, .pagination)`, ["display: inline-flex;", "flex-wrap: wrap;", "gap: .25rem;", "margin: 0;"]),
     rule(`${plain},\n${P}`, [
       "box-sizing: border-box;",
       "display: inline-flex;",
@@ -254,8 +262,8 @@ export function dataTablesSkin(): string[] {
     ]),
     rule(`${plain}:hover,\n${P}:hover`, ["color: var(--ui-text) !important;", "background: var(--ui-surface);", "border: 0;"]),
     rule(`${plain}:focus-visible,\n${P}:focus-visible`, ["outline: none;", "box-shadow: 0 0 0 var(--ui-ring-width) color-mix(in srgb, var(--ui-ring-color) 60%, transparent);"]),
-    rule(`${plain}.current,\n${plain}.current:hover,\n.ui-datatables .pagination .page-item.active .page-link`, ["color: var(--ui-primary-on) !important;", "background: var(--ui-primary);", "border: 0;"]),
-    rule(`${plain}.disabled,\n${plain}.disabled:hover,\n.ui-datatables .pagination .page-item.disabled .page-link`, ["color: var(--ui-text) !important;", "background: none;", "opacity: var(--ui-disabled);", "cursor: default;"]),
+    rule(`${plain}.current,\n${plain}.current:hover,\n${W} .pagination .page-item.active .page-link`, ["color: var(--ui-primary-on) !important;", "background: var(--ui-primary);", "border: 0;"]),
+    rule(`${plain}.disabled,\n${plain}.disabled:hover,\n${W} .pagination .page-item.disabled .page-link`, ["color: var(--ui-text) !important;", "background: none;", "opacity: var(--ui-disabled);", "cursor: default;"]),
   ];
 }
 

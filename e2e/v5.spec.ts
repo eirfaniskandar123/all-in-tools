@@ -130,13 +130,13 @@ test("pagination: phones show the page count instead of the numbers, and an olde
 });
 
 /** Real DataTables 2 with Bootstrap 5 and Responsive, from node_modules (only the CSS is on the site). */
-async function dataTablesPage(page: Page, wrapped: boolean) {
+async function dataTablesPage(page: Page, wrapped: boolean, o: { init?: string; after?: string; bodyClass?: boolean } = {}) {
   await page.route("**/test-dt/**", (route) => route.fulfill({ path: join(process.cwd(), "node_modules", new URL(route.request().url()).pathname.replace(/^\/test-dt\//, "")) }));
   const names = ["Aisyah Rahman", "Daniel Tan", "Priya Nair", "Muhammad Hafiz", "Siti Omar", "Lim Wei Jie"];
   const rows = Array.from({ length: 24 }, (_, i) => `<tr><td>#${1060 - i}</td><td>${names[i % 6]}</td><td>${names[i % 6].split(" ")[0].toLowerCase()}@example.com</td><td>${["Paid", "Pending", "Shipped"][i % 3]}</td><td>RM ${(40 + i * 12.5).toFixed(2)}</td></tr>`).join("");
   const table = `<table id="t" class="table table-striped" style="width: 100%"><thead><tr><th>Order</th><th>Customer</th><th>Email</th><th>Status</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`;
   const js = ["jquery/dist/jquery.min.js", "datatables.net/js/dataTables.min.js", "datatables.net-bs5/js/dataTables.bootstrap5.min.js", "datatables.net-responsive/js/dataTables.responsive.min.js", "datatables.net-responsive-bs5/js/responsive.bootstrap5.min.js"];
-  await realPage(page, `${wrapped ? `<div class="ui-datatables">${table}</div>` : table}<span id="probe" style="background: var(--ui-primary); color: var(--ui-surface)"></span>${js.map((f) => `<script src="/test-dt/${f}"></script>`).join("")}<script>new DataTable("#t", { responsive: true, pageLength: 10 });</script>`, {
+  await realPage(page, `${o.bodyClass ? '<script>document.body.classList.add("ui-datatables")</script>' : ""}${wrapped ? `<div class="ui-datatables">${table}</div>` : table}${o.after ?? ""}<span id="probe" style="background: var(--ui-primary); color: var(--ui-surface)"></span>${js.map((f) => `<script src="/test-dt/${f}"></script>`).join("")}<script>new DataTable("#t", ${o.init ?? "{ responsive: true, pageLength: 10 }"});</script>`, {
     script: false,
     head: '<link rel="stylesheet" href="/vendor/datatables/datatables.bootstrap5.min.css">',
   });
@@ -167,6 +167,27 @@ test("DataTables: without the class nothing changes", async ({ page }) => {
   const active = await page.locator(".page-item.active .page-link").evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(active).not.toBe(ui.primary);
   expect(active).toBe("rgb(13, 110, 253)");
+});
+
+test("DataTables: with the class on <body>, other Bootstrap pagination on the page stays as it is", async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  const laravel = '<nav class="mt-4" aria-label="Laravel pages"><ul class="pagination"><li class="page-item"><a class="page-link" href="?page=1">1</a></li><li class="page-item active" aria-current="page"><span class="page-link">2</span></li></ul></nav>';
+  const ui = await dataTablesPage(page, false, { bodyClass: true, after: laravel });
+  // DataTables' own pages take the theme…
+  await expect(page.locator(".dt-paging .page-item.active .page-link")).toHaveCSS("background-color", ui.primary);
+  // …and ->links() pagination elsewhere doesn't.
+  await expect(page.getByRole("navigation", { name: "Laravel pages" }).locator(".active .page-link")).toHaveCSS("background-color", "rgb(13, 110, 253)");
+});
+
+test("DataTables: with scrollX the header and body parts are one box", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await dataTablesPage(page, true, { init: "{ scrollX: true, pageLength: 10 }" });
+  const [head, body] = [page.locator(".dt-scroll-head table.dataTable"), page.locator(".dt-scroll-body table.dataTable")];
+  await expect(head).toHaveCSS("margin-top", "0px");
+  await expect(body).toHaveCSS("border-top-width", "0px");
+  const [h, b] = [(await head.boundingBox())!, (await body.boundingBox())!];
+  expect(Math.abs(h.y + h.height - b.y)).toBeLessThan(2);
+  expect(parseFloat(await page.locator(".dt-scroll").evaluate((el) => getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThan(4);
 });
 
 test("DataTables: on a phone, Responsive's rows open with the theme's + button", async ({ page }) => {

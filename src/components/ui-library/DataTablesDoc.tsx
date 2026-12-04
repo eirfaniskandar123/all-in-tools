@@ -35,8 +35,10 @@ const COVERS: [string, string][] = [
   ["Search, entries menu, info, pages", "Drawn like ui.css fields and pages, in your corners and colours."],
   ["Sorting arrows", "The sorted column's arrow in your main colour."],
   ["Responsive", "A round + button opens a row with the folded columns; − closes it."],
+  ["scrollX and scrollY", "The header and body parts DataTables splits the table into stay one box."],
   ["Striped, hover, ticked rows", "table-striped or stripe, hover, and the Select extension's ticked rows."],
   ["Light and dark", 'Follows data-bs-theme="dark", like the rest of ui.css.'],
+  ["Only DataTables", "With the class on <body>, other tables and Laravel's ->links() pagination stay as they are."],
 ];
 
 const TOC: [string, string][] = [

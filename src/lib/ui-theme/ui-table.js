@@ -6,7 +6,7 @@
 //   column that stays put.
 // - columns: cells get their column's data-priority; when some are folded away, the first cell gets a
 //   button that shows them in a row underneath (ui.css version 5 or later).
-// New rows (Livewire, your own code) get the same.
+// Rows your own code adds later get the same.
 export function uiTables(root) {
   const doc = root.ownerDocument || root;
   const win = doc.defaultView || window;
