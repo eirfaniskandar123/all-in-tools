@@ -47,7 +47,8 @@ test("a line chart from a table: drawn, hover, keyboard, Show as table, and it r
   const tip = fig.locator(".ui-chart-tip");
   await expect(tip).toBeVisible();
   await expect(tip.locator(".ui-chart-tip-row")).toHaveCount(3);
-  await page.mouse.move(box.x - 40, box.y - 40);
+  // Off the chart, but still on the page (a point outside the window gets no mouse events in every browser).
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height + 40);
   await expect(tip).toBeHidden();
 
   // Keyboard: Home, arrows, End; the values are read out.
