@@ -125,6 +125,7 @@ const STATIC: Record<string, string> = {
     "[&>input[type=radio]]:rounded-full [&>input:checked]:bg-ui-primary [&>input:checked]:border-ui-primary [&>input[type=checkbox]:checked]:bg-(image:--ui-check-image)",
     "[&>input[type=radio]:checked]:bg-[radial-gradient(circle,var(--ui-primary-on)_0_30%,transparent_34%)] [&>input[type=radio]:checked]:bg-size-[100%]",
     "[&>input:focus-visible]:outline-none [&>input:focus-visible]:ring-ui [&>input:disabled]:opacity-ui-disabled",
+    "[&>input:indeterminate]:bg-ui-primary [&>input:indeterminate]:border-ui-primary [&>input[type=checkbox]:indeterminate]:bg-(image:--ui-dash-image)",
   ].join(" "),
   "ui-switch": [
     `inline-flex items-center gap-[.6em] ${fs(0.9375)} leading-normal text-ui-text cursor-pointer`,
@@ -138,9 +139,30 @@ const STATIC: Record<string, string> = {
   "ui-search-field": "relative flex-1 min-w-0 [&>svg]:absolute [&>svg]:top-1/2 [&>svg]:left-[.75em] [&>svg]:size-[1.1em] [&>svg]:-translate-y-1/2 [&>svg]:text-ui-muted [&>svg]:pointer-events-none [&>input]:pl-[2.4em]",
   "ui-btn-group": "inline-flex align-middle [&>*]:rounded-none! [&>*:first-child]:rounded-l-ui! [&>*:last-child]:rounded-r-ui! [&>*+*]:-ml-[max(1px,var(--ui-bw))] [&>*:hover]:z-1 [&>*:focus-visible]:z-1 [&>[aria-pressed=true]]:z-1 [&>[aria-pressed=true]]:bg-ui-secondary-soft-hover [&>[aria-pressed=true]]:border-ui-pressed-edge",
   "ui-table-wrap": "overflow-x-auto bg-ui-bg border-ui border-ui-border rounded-ui-card",
-  "ui-table-sort": "inline-flex items-center gap-1 no-underline hover:text-ui-text [&>svg]:size-[1em]",
+  "ui-table-sort": "inline-flex items-center gap-1 no-underline cursor-pointer hover:text-ui-text [&>svg]:size-[1em]",
   "ui-table-empty": "px-4 py-10 text-center text-ui-muted",
   "ui-pagination": "flex flex-wrap items-center gap-1 m-0 p-0 list-none",
+  // The data table (version 6).
+  "ui-dt": "flex flex-col gap-[calc(.75rem*var(--ui-space))] min-w-0 [&_th[aria-sort]>a]:text-ui-text [&_th[aria-sort]>button]:text-ui-text",
+  "ui-dt-toolbar": "flex flex-wrap items-center gap-2 m-0",
+  "ui-dt-search": "relative flex-[1_1_14rem] min-w-0 max-w-88 [&>svg]:absolute [&>svg]:top-1/2 [&>svg]:left-[.75em] [&>svg]:size-[1.1em] [&>svg]:-translate-y-1/2 [&>svg]:text-ui-muted [&>svg]:pointer-events-none [&>input]:pl-[2.4em]",
+  "ui-dt-actions": "flex flex-wrap gap-2 ml-auto",
+  "ui-dt-pop": `absolute z-1000 top-[calc(100%+.25rem)] left-0 box-border min-w-48 p-1.5 ${fs(0.9375)} text-left whitespace-normal text-ui-text bg-ui-bg border-ui border-ui-border rounded-ui-card shadow-ui-raised [&>hr]:my-1 [&>hr]:border-0 [&>hr]:border-t [&>hr]:border-ui-border [&>hr]:opacity-100`,
+  "ui-dt-options": "grid gap-1.5 min-w-0 mx-0 mt-0 mb-2 px-1.5 py-1 border-0 [&>legend]:float-none [&>legend]:w-auto [&>legend]:m-0 [&>legend]:mb-0.5 [&>legend]:p-0 [&>legend]:text-[.8125em] [&>legend]:font-medium [&>legend]:leading-normal [&>legend]:text-ui-muted",
+  "ui-dt-count": "inline-grid place-items-center min-w-5 h-5 px-[.3rem] text-[.75rem] font-semibold leading-none text-ui-primary-text bg-ui-primary/14 rounded-full",
+  "ui-dt-chips": `flex flex-wrap items-center gap-1.5 ${fs(0.8125)}`,
+  "ui-chip": "inline-flex items-center gap-1 py-0.5 pr-1 pl-2.5 text-ui-text bg-ui-surface border border-ui-border rounded-full [&>b]:font-semibold [&>a]:inline-grid [&>a]:place-items-center [&>a]:size-5 [&>a]:p-0 [&>a]:text-ui-muted [&>a]:no-underline [&>a]:rounded-full [&>a:hover]:text-ui-text [&>a:hover]:bg-ui-border [&>a:focus-visible]:outline-none [&>a:focus-visible]:ring-ui [&_svg]:size-3",
+  "ui-dt-clear": "font-medium text-ui-primary-text no-underline hover:underline",
+  "ui-dt-bulk": `flex flex-wrap items-center gap-2 m-0 py-1.5 pr-1.5 pl-3.5 ${fs(0.9375)} bg-[color-mix(in_srgb,var(--ui-primary)_8%,var(--ui-bg))] border border-[color-mix(in_srgb,var(--ui-primary)_35%,var(--ui-border))] rounded-ui`,
+  "ui-dt-selected": "mr-auto font-semibold",
+  "ui-dt-foot": `flex flex-wrap items-center gap-x-4 gap-y-2 ${fs(0.875)} text-ui-muted tabular-nums [&>nav]:ml-auto`,
+  "ui-dt-info": "m-0",
+  "ui-dt-per": "inline-flex items-center gap-2 whitespace-nowrap [&>select]:w-auto",
+  "ui-num": "text-right! whitespace-nowrap tabular-nums",
+  "ui-cell-check": "w-10 pr-0!",
+  "ui-cell-actions": "w-[1%] whitespace-nowrap text-right!",
+  "ui-person": "flex items-center gap-2.5 min-w-0 text-left [&>span:first-child]:flex-none",
+  "ui-person-text": "flex flex-col min-w-0 leading-[1.3] [&>b]:overflow-hidden [&>b]:font-medium [&>b]:whitespace-nowrap [&>b]:text-ellipsis [&>small]:overflow-hidden [&>small]:text-[.8125em] [&>small]:whitespace-nowrap [&>small]:text-ellipsis [&>small]:text-ui-muted",
   "ui-page-n": "max-sm:hidden",
   "ui-page-count": "hidden max-sm:inline-flex! items-center px-2 text-ui-sm whitespace-nowrap text-ui-muted tabular-nums",
   "ui-breadcrumb": `flex flex-wrap items-center gap-1.5 m-0 p-0 list-none ${fs(0.875)} text-ui-muted [&_li+li]:before:mr-1.5 [&_li+li]:before:text-ui-border-strong [&_li+li]:before:content-['/'] [&_a]:text-ui-muted [&_a]:no-underline [&_a:hover]:text-ui-text [&_a:hover]:underline [&_[aria-current=page]]:font-medium [&_[aria-current=page]]:text-ui-text`,
@@ -310,7 +332,7 @@ export function convertClasses(list: string[], tag = "div", attrs = ""): string[
       `block w-full m-0 font-ui ${has("ui-input-sm") ? "text-ui-sm" : has("ui-input-lg") ? "text-ui-lg" : "text-ui-base"} text-ui-text bg-ui-field border-ui-min rounded-ui shadow-none appearance-none transition-ui placeholder:text-ui-muted focus:outline-none focus:bg-ui-bg disabled:opacity-ui-disabled disabled:cursor-not-allowed ${invalid ? "border-ui-danger focus:border-ui-danger focus:ring-ui-danger" : "border-ui-field-edge focus:border-ui-primary focus:ring-ui-field"}`,
     );
     if (tag === "textarea") out.push("h-auto min-h-[calc(var(--ui-h-md)*2.4)] px-[.75em] py-[.55em] leading-normal resize-y");
-    else if (tag === "select") out.push("h-ui-md pl-[.75em] pr-[2.25em] leading-normal bg-(image:--ui-chevron-image) bg-no-repeat bg-position-[right_.75em_center] bg-size-[1em]");
+    else if (tag === "select") out.push(has("ui-input-sm") ? "h-ui-sm" : has("ui-input-lg") ? "h-ui-lg" : "h-ui-md", "pl-[.75em] pr-[2.25em] leading-normal bg-(image:--ui-chevron-image) bg-no-repeat bg-position-[right_.75em_center] bg-size-[1em]");
     else if (/type="file"/.test(attrs))
       out.push("h-auto p-0 leading-[calc(var(--ui-h-md)-2px)] cursor-pointer file:h-[calc(var(--ui-h-md)-2px)] file:mr-3 file:px-3.5 file:font-medium file:text-ui-text file:bg-ui-surface file:border-0 file:border-r file:border-ui-border file:cursor-pointer");
     else out.push("px-[.75em] leading-normal", has("ui-input-sm") ? "h-ui-sm" : has("ui-input-lg") ? "h-ui-lg" : "h-ui-md");
@@ -336,6 +358,16 @@ export function convertClasses(list: string[], tag = "div", attrs = ""): string[
     if (has("ui-table-hover")) out.push("[&_tbody_tr:hover]:bg-ui-text/[.03]");
     if (has("ui-table-striped")) out.push("[&_tbody_tr:nth-child(even)]:bg-ui-text/[.025]");
     take("ui-table", "ui-table-hover", "ui-table-striped", "ui-table-compact", "ui-table-sticky");
+  }
+  if (has("ui-dt-menu")) {
+    // A <details> menu; the end one opens to the left.
+    out.push("relative inline-block [&>summary]:list-none [&>summary::-webkit-details-marker]:hidden", has("ui-dt-menu-end") ? "[&>div]:left-auto [&>div]:right-0" : "");
+    take("ui-dt-menu", "ui-dt-menu-end");
+  }
+  if (has("ui-dt-item")) {
+    const base = "flex w-full items-center gap-[.55rem] box-border px-2.5 py-[.45rem] [font:inherit] text-left no-underline bg-transparent border-0 rounded-[calc(var(--ui-radius)*.75)] cursor-pointer focus-visible:outline-none focus-visible:ring-ui [&>svg]:size-[1.1em] [&>svg]:shrink-0";
+    out.push(base, has("ui-dt-item-danger") ? "text-ui-danger-text hover:text-ui-danger-text hover:bg-ui-danger/10 [&>svg]:text-ui-danger-text" : "text-ui-text hover:text-ui-text hover:bg-ui-surface [&>svg]:text-ui-muted");
+    take("ui-dt-item", "ui-dt-item-danger");
   }
   if (has("ui-page")) {
     out.push(
@@ -418,7 +450,8 @@ export function convertClasses(list: string[], tag = "div", attrs = ""): string[
 
 /** Rewrite every class attribute in a piece of HTML (or Blade). */
 export function toTailwind(html: string): string {
-  return html.replace(/<([a-zA-Z][\w.-]*)([^>]*?)\sclass="([^"]*)"([^>]*)/g, (_, tag: string, before: string, cls: string, after: string) => {
+  // A Blade echo in an attribute ({{ $order->id }}) can hold a ">", which doesn't end the tag.
+  return html.replace(/<([a-zA-Z][\w.-]*)((?:\{\{[\s\S]*?\}\}|[^>])*?)\sclass="([^"]*)"((?:\{\{[\s\S]*?\}\}|[^>])*)/g, (_, tag: string, before: string, cls: string, after: string) => {
     const list = cls.split(/\s+/).filter(Boolean);
     return `<${tag}${before} class="${convertClasses(list, tag.toLowerCase(), `${before} ${after}`).join(" ")}"${after}`;
   });

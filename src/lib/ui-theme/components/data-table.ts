@@ -1,0 +1,720 @@
+/**
+ * The data table (ui.css version 6): a toolbar with search and filter menus, filter chips, a bulk bar
+ * for ticked rows, the table (cards on phones) and a footer with the count, rows per page and pages.
+ * Search, filters, sorting and pages are links and a GET form, so Laravel's paginator does the work and
+ * every view is a link you can share. ui.js adds select all, the bulk bar's count, the column picker,
+ * menus that close by themselves, rows per page without a button, and search and sort in the browser
+ * for small tables (client).
+ *
+ * Each part is its own Blade file, so it also works around a table you already have.
+ */
+import { btnClasses, btnHtml } from "./button";
+import { svg } from "./icons";
+import type { UiComponent } from "./types";
+
+type Order = { n: number; name: string; email: string; date: string; status: string; colour: string; pay: string; total: string };
+const ORDERS: Order[] = [
+  { n: 1052, name: "Aisyah Rahman", email: "aisyah@kedaibatik.my", date: "3 Dec 2026", status: "Paid", colour: "success", pay: "FPX", total: "RM 248.00" },
+  { n: 1051, name: "Daniel Tan", email: "daniel.tan@gmail.com", date: "3 Dec 2026", status: "Shipped", colour: "info", pay: "Card", total: "RM 96.50" },
+  { n: 1049, name: "Muhammad Hafiz", email: "hafiz@tokohafiz.com", date: "2 Dec 2026", status: "Shipped", colour: "info", pay: "FPX", total: "RM 412.90" },
+  { n: 1048, name: "Siti Nurhaliza Omar", email: "siti.omar@yahoo.com", date: "1 Dec 2026", status: "Paid", colour: "success", pay: "DuitNow QR", total: "RM 158.00" },
+  { n: 1045, name: "Farah Izzati", email: "farah@izzati.studio", date: "30 Nov 2026", status: "Paid", colour: "success", pay: "Card", total: "RM 1,289.00" },
+];
+const STATUSES = ["Paid", "Pending", "Shipped", "Refunded", "Cancelled"];
+const CHOSEN = ["Paid", "Shipped"];
+const initials = (name: string) =>
+  name
+    .split(" ")
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("");
+/** The filters in use, as a query string (for the example's links). */
+const QS = CHOSEN.map((s) => `status[]=${s}`).join("&amp;");
+const indent = (s: string, n = 1) => s.replace(/^(?=.)/gm, "  ".repeat(n));
+
+const outline = { variant: "outline" as const, color: "secondary" };
+const summary = (label: string, icon: string, count = "") => `<summary class="${btnClasses({ label, ...outline })}">${svg(icon)}${label}${count}</summary>`;
+
+const searchBox = (id: string, placeholder: string, client = false) =>
+  `<div class="ui-dt-search">\n  <label for="${id}-q" class="visually-hidden">${placeholder}</label>\n  ${svg("search")}\n  <input type="search" id="${id}-q" name="q" value="" placeholder="${placeholder}" class="ui-input"${client ? " data-ui-search" : ""}>\n</div>`;
+
+const statusMenu = () =>
+  `<details class="ui-dt-menu" data-ui-menu>\n  ${summary("Status", "filter", ` <span class="ui-dt-count">${CHOSEN.length}</span>`)}\n  <div class="ui-dt-pop">\n    <fieldset class="ui-dt-options">\n      <legend>Status</legend>\n${STATUSES.map((s) => `      <label class="ui-check"><input type="checkbox" name="status[]" value="${s}"${CHOSEN.includes(s) ? " checked" : ""}> ${s}</label>`).join("\n")}\n    </fieldset>\n    ${btnHtml({ label: "Apply", size: "sm", block: true, type: "submit" })}\n  </div>\n</details>`;
+
+const columnPicker = (cols: [string, string][]) =>
+  `<details class="ui-dt-menu" data-ui-menu data-ui-columns hidden>\n  ${summary("Columns", "columns-3")}\n  <div class="ui-dt-pop">\n    <fieldset class="ui-dt-options">\n      <legend>Show columns</legend>\n${cols.map(([k, l]) => `      <label class="ui-check"><input type="checkbox" data-ui-column="${k}" checked> ${l}</label>`).join("\n")}\n    </fieldset>\n  </div>\n</details>`;
+
+const actions = () =>
+  `<div class="ui-dt-actions">\n  ${btnHtml({ label: "Export", icon: "download", href: `/orders/export?${QS}`, ...outline })}\n  ${btnHtml({ label: "New order", icon: "plus", href: "/orders/create" })}\n</div>`;
+
+const toolbar = () =>
+  `<form id="orders-find" method="get" action="/orders" role="search" class="ui-dt-toolbar" data-ui-toolbar>\n  <input type="hidden" name="sort" value="date">\n  <input type="hidden" name="direction" value="desc">\n${indent(searchBox("orders", "Search orders"))}\n${indent(statusMenu())}\n${indent(columnPicker([["date", "Date"], ["payment", "Payment"]]))}\n${indent(actions())}\n</form>`;
+
+const chips = () =>
+  `<div class="ui-dt-chips">\n${CHOSEN.map((s) => `  <span class="ui-chip">Status: <b>${s}</b><a href="/orders?${CHOSEN.filter((x) => x !== s).map((x) => `status[]=${x}`).join("&amp;")}&amp;sort=date&amp;direction=desc" aria-label="Remove Status: ${s}">${svg("x")}</a></span>`).join("\n")}\n  <a href="/orders?sort=date&amp;direction=desc" class="ui-dt-clear">Clear filters</a>\n</div>`;
+
+const bulk = () =>
+  `<form id="orders-bulk" method="post" action="/orders/bulk" class="ui-dt-bulk" data-ui-bulk>\n  <!-- Blade adds @csrf here -->\n  <span class="ui-dt-selected" data-ui-bulk-count>With the ticked orders:</span>\n  ${btnHtml({ label: "Mark as shipped", size: "sm", type: "submit", attrs: 'name="action" value="ship"', ...outline })}\n  ${btnHtml({ label: "Delete", size: "sm", type: "submit", variant: "soft", color: "danger", attrs: 'name="action" value="delete"' })}\n  ${btnHtml({ label: "Clear", size: "sm", variant: "ghost", color: "secondary", attrs: "data-ui-bulk-clear hidden" })}\n</form>`;
+
+const check = (label: string, attrs: string) => `<label class="ui-check"><input type="checkbox" ${attrs}><span class="visually-hidden">${label}</span></label>`;
+const person = (o: Order) =>
+  `<div class="ui-person"><span class="ui-avatar ui-avatar-sm" aria-hidden="true">${initials(o.name)}</span><span class="ui-person-text"><b>${o.name}</b><small>${o.email}</small></span></div>`;
+const rowMenu = (o: Order) =>
+  `<details class="ui-dt-menu ui-dt-menu-end" data-ui-menu>\n  <summary class="${btnClasses({ label: "", variant: "ghost", color: "secondary", size: "sm", iconOnly: true })}" aria-label="Actions for order #${o.n}" title="Actions for order #${o.n}">${svg("ellipsis")}</summary>\n  <div class="ui-dt-pop">\n    <a href="/orders/${o.n}" class="ui-dt-item">${svg("eye")}View</a>\n    <a href="/orders/${o.n}/edit" class="ui-dt-item">${svg("pencil")}Edit</a>\n    <a href="/orders/${o.n}/receipt" class="ui-dt-item">${svg("send")}Send receipt</a>\n    <hr>\n    <a href="/orders/${o.n}/cancel" class="ui-dt-item ui-dt-item-danger">${svg("trash-2")}Cancel order</a>\n  </div>\n</details>`;
+
+const sortLink = (key: string, label: string, state?: "asc" | "desc") =>
+  `<a href="/orders?${QS}&amp;sort=${key}&amp;direction=${state === "asc" ? "desc" : "asc"}" class="ui-table-sort">${label} ${svg(state === "asc" ? "arrow-up" : state === "desc" ? "arrow-down" : "chevrons-up-down")}</a>`;
+
+const ordersTable = (rows: Order[]) => {
+  const head = [
+    `<th scope="col" class="ui-cell-check">${check("Select all orders on this page", "data-ui-select-all")}</th>`,
+    `<th scope="col" data-column="number">${sortLink("number", "Order")}</th>`,
+    `<th scope="col" data-column="customer">Customer</th>`,
+    `<th scope="col" data-column="date" aria-sort="descending">${sortLink("date", "Date", "desc")}</th>`,
+    `<th scope="col" data-column="status">Status</th>`,
+    `<th scope="col" data-column="payment">Payment</th>`,
+    `<th scope="col" data-column="total" class="ui-num">${sortLink("total", "Total")}</th>`,
+    `<th scope="col" class="ui-cell-actions"><span class="visually-hidden">Actions</span></th>`,
+  ];
+  const body = rows.map((o) =>
+    [
+      "<tr>",
+      `  <td class="ui-cell-check">${check(`Select order #${o.n}`, `name="ids[]" value="${o.n}" form="orders-bulk" data-ui-select`)}</td>`,
+      `  <td>#${o.n}</td>`,
+      `  <td data-label="Customer">${person(o)}</td>`,
+      `  <td data-label="Date">${o.date}</td>`,
+      `  <td data-label="Status"><span class="ui-badge ui-badge-${o.colour}">${o.status}</span></td>`,
+      `  <td data-label="Payment">${o.pay}</td>`,
+      `  <td data-label="Total" class="ui-num">${o.total}</td>`,
+      `  <td class="ui-cell-actions">\n${indent(rowMenu(o), 2)}\n  </td>`,
+      "</tr>",
+    ].join("\n"),
+  );
+  return `<div data-ui-mobile="cards">\n  <div class="ui-table-wrap">\n    <table class="ui-table ui-table-hover">\n      <thead>\n        <tr>\n${head.map((h) => `          ${h}`).join("\n")}\n        </tr>\n      </thead>\n      <tbody>\n${body.map((b) => indent(b, 4)).join("\n")}\n      </tbody>\n    </table>\n  </div>\n</div>`;
+};
+
+/** The page numbers, like x-pt.pagination draws them (without its own "Showing" line). */
+const pages = () =>
+  `<nav aria-label="Pages">\n  <ul class="ui-pagination">\n    <li><span class="ui-page" aria-disabled="true">${svg("chevron-left")}<span class="ui-page-label">Previous</span></span></li>\n    <li class="ui-page-n"><span class="ui-page" aria-current="page">1</span></li>\n    <li class="ui-page-n"><a class="ui-page" href="/orders?${QS}&amp;page=2">2</a></li>\n    <li class="ui-page-n"><a class="ui-page" href="/orders?${QS}&amp;page=3">3</a></li>\n    <li class="ui-page-n"><span class="ui-page ui-page-gap">…</span></li>\n    <li class="ui-page-n"><a class="ui-page" href="/orders?${QS}&amp;page=24">24</a></li>\n    <li class="ui-page-count" style="display: none">Page 1 of 24</li>\n    <li><a class="ui-page" href="/orders?${QS}&amp;page=2" rel="next" aria-label="Next page"><span class="ui-page-label">Next</span>${svg("chevron-right")}</a></li>\n  </ul>\n</nav>`;
+
+const footer = () =>
+  `<div class="ui-dt-foot">\n  <p class="ui-dt-info">Showing 1–5 of 118 orders</p>\n  <label class="ui-dt-per">Rows per page\n    <select name="per_page" form="orders-find" class="ui-input ui-input-sm" data-ui-autosubmit>\n      <option selected>5</option>\n      <option>10</option>\n      <option>25</option>\n    </select>\n  </label>\n${indent(pages())}\n</div>`;
+
+const FULL = `<div class="ui-dt" id="orders" data-ui-dt>\n${indent(toolbar())}\n${indent(chips())}\n${indent(bulk())}\n${indent(ordersTable(ORDERS))}\n${indent(footer())}\n</div>`;
+
+/** A small table that sorts and searches in the browser (client). */
+const TEAM: [string, string, string, number][] = [
+  ["Aisyah Rahman", "aisyah@kedaibatik.my", "Owner", 128],
+  ["Daniel Tan", "daniel.tan@gmail.com", "Packing", 342],
+  ["Priya Nair", "priya.nair@outlook.com", "Customer service", 87],
+  ["Muhammad Hafiz", "hafiz@tokohafiz.com", "Packing", 296],
+];
+const CLIENT = `<div class="ui-dt" id="team" data-ui-dt="client">\n  <form id="team-find" class="ui-dt-toolbar" role="search" data-ui-toolbar>\n${indent(searchBox("team", "Search the team", true), 2)}\n  </form>\n  <div data-ui-mobile="cards">\n    <div class="ui-table-wrap">\n      <table class="ui-table ui-table-hover">\n        <thead>\n          <tr>\n            <th scope="col"><button type="button" class="ui-table-sort" data-ui-sort="text">Name ${svg("chevrons-up-down")}</button></th>\n            <th scope="col"><button type="button" class="ui-table-sort" data-ui-sort="text">Role ${svg("chevrons-up-down")}</button></th>\n            <th scope="col" class="ui-num"><button type="button" class="ui-table-sort" data-ui-sort="number">Orders packed ${svg("chevrons-up-down")}</button></th>\n          </tr>\n        </thead>\n        <tbody>\n${TEAM.map(([name, email, role, n]) => `          <tr>\n            <td>${person({ n: 0, name, email, date: "", status: "", colour: "", pay: "", total: "" })}</td>\n            <td data-label="Role">${role}</td>\n            <td data-label="Orders packed" class="ui-num">${n}</td>\n          </tr>`).join("\n")}\n        </tbody>\n      </table>\n    </div>\n  </div>\n</div>`;
+
+const COLUMNS_BLADE = `:columns="[
+        'number' => ['Order', 'sort' => true],
+        'customer' => 'Customer',
+        'date' => ['Date', 'sort' => true, 'priority' => 2, 'hideable' => true],
+        'status' => 'Status',
+        'payment' => ['Payment', 'priority' => 3, 'hideable' => true],
+        'total' => ['Total', 'sort' => true, 'align' => 'end'],
+        'actions' => '',
+    ]"`;
+
+const ROW_BLADE = `    @foreach ($orders as $order)
+        <tr>
+            <x-pt.row-check :value="$order->id" label="Select order {{ $order->number }}" />
+            <td>#{{ $order->number }}</td>
+            <td><x-pt.person :name="$order->customer_name" :email="$order->customer_email" /></td>
+            <td>{{ $order->created_at->format('j M Y') }}</td>
+            <td><x-pt.badge :color="$order->statusColor">{{ $order->status }}</x-pt.badge></td>
+            <td>{{ $order->payment }}</td>
+            <td class="ui-num">RM {{ $order->total }}</td>
+            <td class="ui-cell-actions">
+                <x-pt.row-actions label="Actions for order {{ $order->number }}">
+                    <a href="/orders/{{ $order->id }}" class="ui-dt-item"><x-pt.icon name="eye" />View</a>
+                    <a href="/orders/{{ $order->id }}/edit" class="ui-dt-item"><x-pt.icon name="pencil" />Edit</a>
+                </x-pt.row-actions>
+            </td>
+        </tr>
+    @endforeach`;
+
+const FULL_BLADE = `<x-pt.data-table id="orders" :rows="$orders" search="Search orders" noun="orders" selectable bulk-action="/orders/bulk"
+    ${COLUMNS_BLADE}
+    :filters="['status' => ['Paid', 'Pending', 'Shipped', 'Refunded', 'Cancelled']]">
+    <x-slot:actions>
+        <x-pt.button variant="outline" color="secondary" icon="download" href="/orders/export">Export</x-pt.button>
+        <x-pt.button icon="plus" href="/orders/create">New order</x-pt.button>
+    </x-slot:actions>
+    <x-slot:bulk>
+        <x-pt.button variant="outline" color="secondary" size="sm" type="submit" name="action" value="ship">Mark as shipped</x-pt.button>
+        <x-pt.button variant="soft" color="danger" size="sm" type="submit" name="action" value="delete">Delete</x-pt.button>
+    </x-slot:bulk>
+
+${ROW_BLADE}
+</x-pt.data-table>`;
+
+const USAGE = `// routes/web.php
+Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+Route::post('/orders/bulk', [OrderController::class, 'bulk'])->name('orders.bulk');
+
+// app/Http/Controllers/OrderController.php
+public function index(Request $request)
+{
+    // Only sort by the columns the table offers, in a direction that exists.
+    $sorts = ['number' => 'number', 'date' => 'created_at', 'total' => 'total'];
+    $sort = $sorts[$request->query('sort')] ?? 'created_at';
+    $direction = $request->query('direction') === 'asc' ? 'asc' : 'desc';
+    $perPage = in_array((int) $request->query('per_page'), [10, 25, 50], true) ? (int) $request->query('per_page') : 10;
+
+    $orders = Order::query()
+        ->when($request->query('q'), fn ($query, $q) => $query->where(fn ($w) => $w
+            ->where('number', 'like', "%{$q}%")
+            ->orWhere('customer_name', 'like', "%{$q}%")))
+        ->when($request->query('status'), fn ($query, $status) => $query->whereIn('status', (array) $status))
+        ->orderBy($sort, $direction)
+        ->paginate($perPage)
+        ->withQueryString();
+
+    return view('orders.index', compact('orders'));
+}
+
+public function bulk(Request $request)
+{
+    $data = $request->validate([
+        'ids' => ['required', 'array'],
+        'ids.*' => ['integer'],
+        'action' => ['required', 'in:ship,delete'],
+    ]);
+    // Check the user may change these orders (a policy) before you do.
+    $orders = Order::whereIn('id', $data['ids']);
+    $data['action'] === 'ship' ? $orders->update(['status' => 'Shipped']) : $orders->delete();
+
+    return back()->with('success', count($data['ids']).' orders updated.');
+}`;
+
+const ICON_PROPS = ["search", "filter", "columns-3", "x", "chevrons-up-down", "arrow-up", "arrow-down"];
+
+export const DATA_TABLE: UiComponent = {
+  id: "data-table",
+  name: "Data table",
+  group: "display",
+  tag: "x-pt.data-table",
+  since: 6,
+  script: true,
+  lede: "A table for admin pages: search, filters, sorting, ticking rows for bulk actions, and pages, in one component. It reads your Laravel paginator, keeps everything in the address bar, and turns into cards on phones.",
+  uses: ["table-toolbar", "column-picker", "filter-chips", "bulk-actions", "row-check", "table-footer", "person", "row-actions", "pagination", "icon"],
+  icons: ICON_PROPS,
+  examples: [
+    {
+      id: "orders",
+      title: "Orders",
+      text: 'Search, the Status filter, sorting by a heading, ticking rows (the bar shows what to do with them), the ⋯ menu, rows per page and pages. Everything is in the address bar, so a filtered view is a link you can share. The ⋯ menu, column picker and select all need ui.js.',
+      blade: FULL_BLADE,
+      html: FULL,
+      column: true,
+      minHeight: 640,
+    },
+    {
+      id: "phone",
+      title: "On a phone",
+      text: 'The same table on a phone: each order is a card with its tick box, number and ⋯ menu on top. Buttons in the toolbar keep their icons. <code>mobile="scroll"</code> or <code>"columns"</code> instead, as on the <a href="/components/table#cards">Table</a>.',
+      blade: FULL_BLADE,
+      html: FULL,
+      preview: `<div style="max-width: 24rem; margin: 0 auto">\n${FULL}\n</div>`,
+      minHeight: 900,
+    },
+    {
+      id: "client",
+      title: "Small tables: search and sort in the browser",
+      text: 'For a short list that\'s all on the page (a team, a price list): <code>client</code> searches as you type and sorts when you click a heading, with no page load. Needs ui.js. Use the server for anything that has pages.',
+      blade: `<x-pt.data-table id="team" :rows="$members" client search="Search the team" noun="people" :per-page="[]"
+    :columns="['name' => ['Name', 'sort' => true], 'role' => ['Role', 'sort' => true], 'orders' => ['Orders packed', 'sort' => true, 'align' => 'end']]">
+    @foreach ($members as $member)
+        <tr>
+            <td><x-pt.person :name="$member->name" :email="$member->email" /></td>
+            <td>{{ $member->role }}</td>
+            <td class="ui-num">{{ $member->orders_packed }}</td>
+        </tr>
+    @endforeach
+</x-pt.data-table>`,
+      html: CLIENT,
+      column: true,
+    },
+  ],
+  options: [
+    ["id", "table", "Names the table's forms ({id}-find, {id}-bulk) and where the column picker remembers its choice. Give each table on a page its own."],
+    ["rows", "required", "What ->paginate() returned (or a collection, with client)."],
+    ["columns", "[]", "key => 'Name', or key => ['Name', 'sort' => true, 'align' => 'end', 'priority' => 2, 'hideable' => true]. A column named '' is the actions column."],
+    ["filters", "[]", "Filter menus: 'status' => ['Paid', 'Pending'] (or value => label). Sent as ?status[]=Paid."],
+    ["search", "Search", "The search box's placeholder; false for none. Sent as ?q=."],
+    ["selectable", "false", "A tick box on each row (x-pt.row-check) and the bulk bar."],
+    ["bulk-action", "this page", "Where the bulk bar posts: ids[] and the button's action."],
+    ["mobile", "cards", "On phones: cards, scroll or columns."],
+    ["noun", "rows", "What the rows are: Showing 1–10 of 248 orders."],
+    ["per-page", "[10, 25, 50]", "Rows per page to offer; [] for none."],
+    ["empty", "Nothing here yet.", "Message when there are no rows (searches get their own, with a way back)."],
+    ["client", "false", "Search and sort in the browser instead (needs ui.js)."],
+    ["actions slot", "none", "Buttons beside the search: links or type=\"button\", since the toolbar is a form."],
+    ["bulk slot", "none", "Buttons for the ticked rows: type=\"submit\" with a name and value."],
+  ],
+  a11y: [
+    "The toolbar is a search form (<code>role=\"search\"</code>); every box has a label, also the hidden ones on the tick boxes.",
+    "Sorted columns have <code>aria-sort</code>; filter menus are fieldsets with a legend.",
+    "Menus are <code>&lt;details&gt;</code>: they open with Enter or Space, and ui.js closes them with Escape.",
+    "The bulk bar says how many are ticked, and select all is half-ticked when only some are.",
+  ],
+  usage: USAGE,
+  source: `{{-- A table for admin pages: search, filters, sorting, ticking rows and pages. Needs ui.js for select all, menus and the column picker. Docs: /components/data-table --}}
+@props([
+    'id' => 'table',
+    'rows',
+    'columns' => [],
+    'filters' => [],
+    'search' => 'Search',
+    'selectable' => false,
+    'bulkAction' => null,
+    'mobile' => 'cards',
+    'noun' => 'rows',
+    'perPage' => [10, 25, 50],
+    'empty' => 'Nothing here yet.',
+    'client' => false,
+])
+
+@php
+    $hideable = [];
+    foreach ($columns as $key => $column) {
+        if (is_array($column) && ($column['hideable'] ?? false)) $hideable[$key] = $column[0];
+    }
+    $searching = filled(request('q')) || collect(array_keys($filters))->contains(fn ($name) => filled(request($name)));
+    $paged = $rows instanceof \\Illuminate\\Contracts\\Pagination\\Paginator;
+    $span = count($columns) + ($selectable ? 1 : 0);
+@endphp
+
+<div {{ $attributes->class(['ui-dt'])->merge(['id' => $id]) }} data-ui-dt="{{ $client ? 'client' : '' }}">
+    <x-pt.table-toolbar :id="$id" :search="$search" :filters="$filters" :columns="$hideable" :client="$client">{{ $actions ?? '' }}</x-pt.table-toolbar>
+    @unless ($client)
+        <x-pt.filter-chips :filters="$filters" />
+    @endunless
+    @if ($selectable && isset($bulk))
+        <x-pt.bulk-actions :id="$id" :action="$bulkAction" :noun="$noun">{{ $bulk }}</x-pt.bulk-actions>
+    @endif
+    <div data-ui-mobile="{{ $mobile }}">
+        <div class="ui-table-wrap">
+            <table class="ui-table ui-table-hover">
+                <thead>
+                    <tr>
+                        @if ($selectable)
+                            <th scope="col" class="ui-cell-check"><label class="ui-check"><input type="checkbox" data-ui-select-all><span class="ui-sr-only">Select all {{ $noun }} on this page</span></label></th>
+                        @endif
+                        @foreach ($columns as $key => $column)
+                            @php
+                                $c = is_array($column) ? $column : [$column];
+                                $end = ($c['align'] ?? null) === 'end';
+                                $sorted = ! $client && request('sort') === $key;
+                                $asc = request('direction') === 'asc';
+                            @endphp
+                            @if ($c[0] === '')
+                                <th scope="col" class="ui-cell-actions"><span class="ui-sr-only">Actions</span></th>
+                            @else
+                                <th scope="col" data-column="{{ $key }}" @class(['ui-num' => $end]) @isset($c['priority']) data-priority="{{ $c['priority'] }}" @endisset @if ($sorted) aria-sort="{{ $asc ? 'ascending' : 'descending' }}" @endif>
+                                    @if (($c['sort'] ?? false) && $client)
+                                        <button type="button" class="ui-table-sort" data-ui-sort="{{ $end ? 'number' : 'text' }}">{{ $c[0] }} <x-pt.icon name="chevrons-up-down" /></button>
+                                    @elseif ($c['sort'] ?? false)
+                                        <a href="{{ request()->fullUrlWithQuery(['sort' => $key, 'direction' => $sorted && $asc ? 'desc' : 'asc', 'page' => null]) }}" class="ui-table-sort">{{ $c[0] }} <x-pt.icon :name="$sorted ? ($asc ? 'arrow-up' : 'arrow-down') : 'chevrons-up-down'" /></a>
+                                    @else
+                                        {{ $c[0] }}
+                                    @endif
+                                </th>
+                            @endif
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (trim($slot) === '')
+                        <tr>
+                            <td colspan="{{ max(1, $span) }}" class="ui-table-empty">
+                                @if ($searching && ! $client)
+                                    No {{ $noun }} match {{ filled(request('q')) ? '“'.request('q').'”' : 'these filters' }}.
+                                    <a href="{{ url()->current() }}">Clear search and filters</a>
+                                @else
+                                    {{ $empty }}
+                                @endif
+                            </td>
+                        </tr>
+                    @else
+                        {{ $slot }}
+                    @endif
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if ($paged)
+        <x-pt.table-footer :id="$id" :rows="$rows" :per-page="$perPage" :noun="$noun" />
+    @endif
+</div>
+`,
+};
+
+export const TABLE_TOOLBAR: UiComponent = {
+  id: "table-toolbar",
+  name: "Table toolbar",
+  group: "tables",
+  tag: "x-pt.table-toolbar",
+  since: 6,
+  lede: "Search, filter menus and buttons above a table, as one GET form. It keeps the sort when you search, and goes back to page 1. Around your own table, or inside x-pt.data-table.",
+  uses: ["column-picker", "icon"],
+  icons: ["search", "filter"],
+  examples: [
+    {
+      id: "basic",
+      title: "Search, a filter menu and buttons",
+      text: 'The filter menu is a <code>&lt;details&gt;</code>, so it opens without a script; Apply sends <code>?status[]=Paid&amp;status[]=Shipped</code>. Buttons in the slot are links (or <code>type="button"</code>), since the toolbar is a form.',
+      blade: `<x-pt.table-toolbar id="orders" search="Search orders" :filters="['status' => ['Paid', 'Pending', 'Shipped', 'Refunded', 'Cancelled']]">
+    <x-pt.button icon="plus" href="/orders/create">New order</x-pt.button>
+</x-pt.table-toolbar>`,
+      html: `<form id="orders-find" method="get" action="/orders" role="search" class="ui-dt-toolbar" data-ui-toolbar>\n${indent(searchBox("orders", "Search orders"))}\n${indent(statusMenu())}\n  <div class="ui-dt-actions">\n    ${btnHtml({ label: "New order", icon: "plus", href: "/orders/create" })}\n  </div>\n</form>`,
+      preview: `<div style="min-height: 19rem">\n<form id="orders-find" method="get" action="/orders" role="search" class="ui-dt-toolbar">\n${indent(searchBox("orders", "Search orders"))}\n${indent(statusMenu().replace("<details ", "<details open "))}\n  <div class="ui-dt-actions">\n    ${btnHtml({ label: "New order", icon: "plus", href: "/orders/create" })}\n  </div>\n</form>\n</div>`,
+      column: true,
+    },
+  ],
+  options: [
+    ["id", "table", "The form is {id}-find; a footer's rows per page joins it."],
+    ["search", "Search", "Placeholder for ?q=; false for none."],
+    ["filters", "[]", "'status' => ['Paid', 'Pending'], or value => label."],
+    ["columns", "[]", "key => 'Name' for the column picker (x-pt.column-picker)."],
+    ["client", "false", "Search in the browser (with x-pt.data-table client)."],
+    ["slot", "none", "Buttons on the right."],
+  ],
+  a11y: ['A search form (<code>role="search"</code>) with a label for the box, hidden visually.', "Each filter menu is a fieldset with a legend."],
+  source: `{{-- Search, filter menus and buttons above a table, as one GET form ({id}-find). Docs: /components/table-toolbar --}}
+@props(['id' => 'table', 'search' => 'Search', 'filters' => [], 'columns' => [], 'client' => false])
+
+<form id="{{ $id }}-find" method="get" action="{{ url()->current() }}" role="search" {{ $attributes->class(['ui-dt-toolbar']) }} data-ui-toolbar>
+    @unless ($client)
+        {{-- Searching or filtering keeps the sort, and starts again at page 1. --}}
+        @foreach (['sort', 'direction'] as $keep)
+            @if (filled(request($keep)))
+                <input type="hidden" name="{{ $keep }}" value="{{ request($keep) }}">
+            @endif
+        @endforeach
+    @endunless
+    @if ($search !== false)
+        <div class="ui-dt-search">
+            <label for="{{ $id }}-q" class="ui-sr-only">{{ $search }}</label>
+            <x-pt.icon name="search" />
+            <input type="search" id="{{ $id }}-q" name="q" value="{{ request('q') }}" placeholder="{{ $search }}" class="ui-input" @if ($client) data-ui-search @endif>
+        </div>
+    @endif
+    @foreach ($filters as $name => $options)
+        @php
+            $chosen = array_map('strval', (array) request($name, []));
+            $label = \\Illuminate\\Support\\Str::headline($name);
+        @endphp
+        <details class="ui-dt-menu" data-ui-menu>
+            <summary class="ui-btn ui-btn-outline ui-btn-secondary"><x-pt.icon name="filter" />{{ $label }}@if (count($chosen)) <span class="ui-dt-count">{{ count($chosen) }}</span>@endif</summary>
+            <div class="ui-dt-pop">
+                <fieldset class="ui-dt-options">
+                    <legend>{{ $label }}</legend>
+                    @foreach ($options as $value => $text)
+                        @php $value = is_int($value) ? $text : $value; @endphp
+                        <label class="ui-check"><input type="checkbox" name="{{ $name }}[]" value="{{ $value }}" @checked(in_array((string) $value, $chosen, true))> {{ $text }}</label>
+                    @endforeach
+                </fieldset>
+                <button type="submit" class="ui-btn ui-btn-sm ui-btn-block">Apply</button>
+            </div>
+        </details>
+    @endforeach
+    @if ($columns)
+        <x-pt.column-picker :columns="$columns" />
+    @endif
+    @if (trim($slot) !== '')
+        <div class="ui-dt-actions">{{ $slot }}</div>
+    @endif
+</form>
+`,
+};
+
+export const COLUMN_PICKER: UiComponent = {
+  id: "column-picker",
+  name: "Column picker",
+  group: "tables",
+  tag: "x-pt.column-picker",
+  since: 6,
+  script: true,
+  lede: "Lets people hide columns they don't need. ui.js hides them and remembers the choice for that table in the browser. Without ui.js it stays out of sight.",
+  uses: ["icon"],
+  icons: ["columns-3"],
+  examples: [
+    {
+      id: "basic",
+      title: "Show or hide columns",
+      text: 'Each box names a column by its <code>data-column</code> on the heading. The choice is kept per table (its <code>id</code>), so the page opens the same way next time.',
+      blade: `<x-pt.column-picker :columns="['date' => 'Date', 'payment' => 'Payment']" />`,
+      html: columnPicker([["date", "Date"], ["payment", "Payment"]]),
+      preview: `<div style="min-height: 9.5rem">${columnPicker([["date", "Date"], ["payment", "Payment"]]).replace(" hidden>", " open>")}</div>`,
+    },
+  ],
+  options: [["columns", "[]", "key => 'Name': the columns people may hide. The key matches data-column on the heading."]],
+  a11y: ["A fieldset of tick boxes with a legend; hidden columns are hidden for screen readers too."],
+  source: `{{-- Show or hide a table's columns; ui.js does it and remembers. Docs: /components/column-picker --}}
+@props(['columns' => []])
+
+<details {{ $attributes->class(['ui-dt-menu']) }} data-ui-menu data-ui-columns hidden>
+    <summary class="ui-btn ui-btn-outline ui-btn-secondary"><x-pt.icon name="columns-3" />Columns</summary>
+    <div class="ui-dt-pop">
+        <fieldset class="ui-dt-options">
+            <legend>Show columns</legend>
+            @foreach ($columns as $key => $label)
+                <label class="ui-check"><input type="checkbox" data-ui-column="{{ $key }}" checked> {{ $label }}</label>
+            @endforeach
+        </fieldset>
+    </div>
+</details>
+`,
+};
+
+export const FILTER_CHIPS: UiComponent = {
+  id: "filter-chips",
+  name: "Filter chips",
+  group: "tables",
+  tag: "x-pt.filter-chips",
+  since: 6,
+  lede: "The search and filters in use, each with a button to remove it, and Clear filters. It reads them from the address bar, so there's nothing to pass but the filter names.",
+  uses: ["icon"],
+  icons: ["x"],
+  examples: [
+    {
+      id: "basic",
+      title: "Filters in use",
+      text: "Removing one keeps the others, the sort and rows per page, and goes back to page 1. Nothing shows when no filter is in use.",
+      blade: `<x-pt.filter-chips :filters="['status' => ['Paid', 'Pending', 'Shipped', 'Refunded', 'Cancelled']]" />`,
+      html: chips(),
+    },
+  ],
+  options: [["filters", "[]", "The same filters as the toolbar: 'status' => [...]. The search (?q=) gets a chip too."]],
+  a11y: ["Each remove button says what it removes (Remove Status: Paid)."],
+  source: `{{-- The search and filters in use, each removable, and Clear filters. Docs: /components/filter-chips --}}
+@props(['filters' => []])
+
+@php
+    $chips = [];
+    if (filled(request('q'))) $chips[] = ['Search', request('q'), request()->fullUrlWithQuery(['q' => null, 'page' => null])];
+    foreach (array_keys($filters) as $name) {
+        $chosen = array_map('strval', (array) request($name, []));
+        foreach ($chosen as $value) {
+            $rest = array_values(array_diff($chosen, [$value]));
+            $chips[] = [\\Illuminate\\Support\\Str::headline($name), $filters[$name][$value] ?? $value, request()->fullUrlWithQuery([$name => $rest ?: null, 'page' => null])];
+        }
+    }
+@endphp
+
+@if ($chips)
+    <div {{ $attributes->class(['ui-dt-chips']) }}>
+        @foreach ($chips as [$label, $value, $url])
+            <span class="ui-chip">{{ $label }}: <b>{{ $value }}</b><a href="{{ $url }}" aria-label="Remove {{ $label }}: {{ $value }}"><x-pt.icon name="x" /></a></span>
+        @endforeach
+        <a href="{{ request()->fullUrlWithQuery(['q' => null, 'page' => null] + array_fill_keys(array_keys($filters), null)) }}" class="ui-dt-clear">Clear filters</a>
+    </div>
+@endif
+`,
+};
+
+export const BULK_ACTIONS: UiComponent = {
+  id: "bulk-actions",
+  name: "Bulk actions",
+  group: "tables",
+  tag: "x-pt.bulk-actions",
+  since: 6,
+  script: true,
+  lede: "What to do with the ticked rows. It's a POST form ({id}-bulk) that the row tick boxes belong to, so a button sends ids[] and its action. With ui.js it only shows while rows are ticked, says how many, and takes the toolbar's place.",
+  uses: [],
+  examples: [
+    {
+      id: "basic",
+      title: "With the ticked orders",
+      text: 'Put <code>type="submit"</code> buttons with a <code>name</code> and <code>value</code> in it. Your controller gets <code>ids[]</code> and <code>action</code>; check the user may change those rows.',
+      blade: `<x-pt.bulk-actions id="orders" action="/orders/bulk" noun="orders">
+    <x-pt.button variant="outline" color="secondary" size="sm" type="submit" name="action" value="ship">Mark as shipped</x-pt.button>
+    <x-pt.button variant="soft" color="danger" size="sm" type="submit" name="action" value="delete">Delete</x-pt.button>
+</x-pt.bulk-actions>`,
+      html: bulk(),
+    },
+  ],
+  options: [
+    ["id", "table", "The form is {id}-bulk; x-pt.row-check boxes belong to it."],
+    ["action", "this page", "Where the form posts."],
+    ["noun", "rows", "With the ticked orders (before ui.js counts them)."],
+  ],
+  a11y: ["The count is in the bar's first words, so it's read before the buttons."],
+  source: `{{-- What to do with the ticked rows: a POST form the row tick boxes belong to. ui.js shows it while rows are ticked. Docs: /components/bulk-actions --}}
+@props(['id' => 'table', 'action' => null, 'noun' => 'rows'])
+
+<form id="{{ $id }}-bulk" method="post" action="{{ $action ?? url()->current() }}" {{ $attributes->class(['ui-dt-bulk']) }} data-ui-bulk>
+    @csrf
+    <span class="ui-dt-selected" data-ui-bulk-count>With the ticked {{ $noun }}:</span>
+    {{ $slot }}
+    <button type="button" class="ui-btn ui-btn-ghost ui-btn-secondary ui-btn-sm" data-ui-bulk-clear hidden>Clear</button>
+</form>
+`,
+};
+
+export const ROW_CHECK: UiComponent = {
+  id: "row-check",
+  name: "Row tick box",
+  group: "tables",
+  tag: "x-pt.row-check",
+  since: 6,
+  lede: "The tick box at the start of a row, for bulk actions. Inside x-pt.data-table it finds the table's bulk form by itself.",
+  uses: [],
+  examples: [
+    {
+      id: "basic",
+      title: "In a row",
+      text: 'Give it the row\'s id and a label for screen readers. Elsewhere, give it the table\'s <code>id</code> too. A heading box with <code>data-ui-select-all</code> ticks every row (ui.js).',
+      blade: `<tr>
+    <x-pt.row-check :value="$order->id" label="Select order {{ $order->number }}" />
+    <td>#{{ $order->number }}</td>
+</tr>`,
+      html: `<table class="ui-table">\n  <tbody>\n    <tr>\n      <td class="ui-cell-check">${check("Select order #1052", 'name="ids[]" value="1052" form="orders-bulk" data-ui-select')}</td>\n      <td>#1052</td>\n    </tr>\n  </tbody>\n</table>`,
+    },
+  ],
+  options: [
+    ["value", "required", "The row's id, sent as ids[]."],
+    ["label", "Select", "What a screen reader says: Select order #1052."],
+    ["id", "the table's", "The table's id, when it's not inside x-pt.data-table."],
+  ],
+  a11y: ["The label is hidden visually but read out."],
+  source: `{{-- A row's tick box for bulk actions. Inside x-pt.data-table it uses the table's id. Docs: /components/row-check --}}
+@aware(['id' => 'table'])
+@props(['value', 'label' => 'Select'])
+
+<td class="ui-cell-check"><label class="ui-check"><input type="checkbox" name="ids[]" value="{{ $value }}" form="{{ $id }}-bulk" data-ui-select><span class="ui-sr-only">{{ $label }}</span></label></td>
+`,
+};
+
+export const PERSON: UiComponent = {
+  id: "person",
+  name: "Person cell",
+  group: "tables",
+  tag: "x-pt.person",
+  since: 6,
+  lede: "A person in a table cell (or anywhere): their initials, name and email. Long names and emails end with … instead of widening the column.",
+  uses: [],
+  examples: [
+    {
+      id: "basic",
+      title: "Name and email",
+      text: 'The initials come from the name; pass <code>initials</code> or a <code>color</code> to change them.',
+      blade: `<x-pt.person name="Aisyah Rahman" email="aisyah@kedaibatik.my" />`,
+      html: person(ORDERS[0]),
+    },
+  ],
+  options: [
+    ["name", "required", "Their name."],
+    ["email", "none", "A second line in muted text."],
+    ["initials", "from the name", "What the circle shows."],
+    ["color", "primary", "The circle's colour, like success."],
+  ],
+  a11y: ["The initials are hidden from screen readers; the name is read once."],
+  source: `{{-- A person: initials, name and email. Docs: /components/person --}}
+@props(['name', 'email' => null, 'initials' => null, 'color' => null])
+
+@php
+    $initials ??= collect(preg_split('/\\s+/', trim($name)))->filter()->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->join('');
+@endphp
+
+<div {{ $attributes->class(['ui-person']) }}>
+    <span @class(['ui-avatar', 'ui-avatar-sm', 'ui-avatar-'.$color => $color]) aria-hidden="true">{{ $initials }}</span>
+    <span class="ui-person-text"><b>{{ $name }}</b>@if ($email)<small>{{ $email }}</small>@endif</span>
+</div>
+`,
+};
+
+export const ROW_ACTIONS: UiComponent = {
+  id: "row-actions",
+  name: "Row menu",
+  group: "tables",
+  tag: "x-pt.row-actions",
+  since: 6,
+  lede: "The ⋯ menu at the end of a row. It's a <details>, so it opens without a script; ui.js keeps it on screen over the table, closes it with Escape or a click elsewhere, and keeps only one open.",
+  uses: ["icon"],
+  icons: ["ellipsis"],
+  examples: [
+    {
+      id: "basic",
+      title: "View, edit and more",
+      text: 'Items are <code>&lt;a class="ui-dt-item"&gt;</code> (or buttons in a form); <code>ui-dt-item-danger</code> for the risky one, after an <code>&lt;hr&gt;</code>.',
+      blade: `<x-pt.row-actions label="Actions for order {{ $order->number }}">
+    <a href="{{ route('orders.show', $order) }}" class="ui-dt-item"><x-pt.icon name="eye" />View</a>
+    <a href="{{ route('orders.edit', $order) }}" class="ui-dt-item"><x-pt.icon name="pencil" />Edit</a>
+    <hr>
+    <a href="{{ route('orders.cancel', $order) }}" class="ui-dt-item ui-dt-item-danger"><x-pt.icon name="trash-2" />Cancel order</a>
+</x-pt.row-actions>`,
+      html: rowMenu(ORDERS[0]),
+      preview: `<div style="display: flex; justify-content: flex-end; min-height: 12rem">${rowMenu(ORDERS[0]).replace("<details ", "<details open ")}</div>`,
+    },
+  ],
+  options: [
+    ["label", "Actions", "What the button says to screen readers: Actions for order #1052."],
+    ["slot", "required", "The items."],
+  ],
+  a11y: ["The ⋯ button has a label; the menu opens with Enter or Space and closes with Escape (ui.js)."],
+  source: `{{-- The ⋯ menu at the end of a row. ui.js keeps it on screen and closes it. Docs: /components/row-actions --}}
+@props(['label' => 'Actions'])
+
+<details {{ $attributes->class(['ui-dt-menu', 'ui-dt-menu-end']) }} data-ui-menu>
+    <summary class="ui-btn ui-btn-ghost ui-btn-secondary ui-btn-sm ui-btn-icon" aria-label="{{ $label }}" title="{{ $label }}"><x-pt.icon name="ellipsis" /></summary>
+    <div class="ui-dt-pop">
+        {{ $slot }}
+    </div>
+</details>
+`,
+};
+
+export const TABLE_FOOTER: UiComponent = {
+  id: "table-footer",
+  name: "Table footer",
+  group: "tables",
+  tag: "x-pt.table-footer",
+  since: 6,
+  lede: "Under a table: Showing 1–10 of 248 orders, rows per page, and the pages. Rows per page joins the toolbar's form, so it keeps the search, filters and sort.",
+  uses: ["pagination", "icon"],
+  examples: [
+    {
+      id: "basic",
+      title: "Count, rows per page, pages",
+      text: 'ui.js applies a new rows per page straight away; without it, it\'s sent with the next search. Read it in your controller as <code>per_page</code>, allowing only the numbers you offer.',
+      blade: `<x-pt.table-footer id="orders" :rows="$orders" noun="orders" :per-page="[10, 25, 50]" />`,
+      html: footer(),
+    },
+  ],
+  options: [
+    ["rows", "required", "What ->paginate() returned."],
+    ["id", "table", "The toolbar's form ({id}-find) that rows per page joins."],
+    ["per-page", "[10, 25, 50]", "The choices; [] for none."],
+    ["noun", "rows", "Showing 1–10 of 248 orders."],
+  ],
+  a11y: ["Rows per page is a labelled select; the pages are a nav with aria-current on this page."],
+  source: `{{-- Under a table: the count, rows per page and the pages. Docs: /components/table-footer --}}
+@props(['id' => 'table', 'rows', 'perPage' => [10, 25, 50], 'noun' => 'rows'])
+
+<div {{ $attributes->class(['ui-dt-foot']) }}>
+    @if ($rows instanceof \\Illuminate\\Contracts\\Pagination\\LengthAwarePaginator)
+        <p class="ui-dt-info">Showing {{ $rows->firstItem() ?? 0 }}–{{ $rows->lastItem() ?? 0 }} of {{ $rows->total() }} {{ $noun }}</p>
+    @endif
+    @if ($perPage)
+        <label class="ui-dt-per">Rows per page
+            <select name="per_page" form="{{ $id }}-find" class="ui-input ui-input-sm" data-ui-autosubmit>
+                @foreach ($perPage as $n)
+                    <option value="{{ $n }}" @selected((int) $rows->perPage() === (int) $n)>{{ $n }}</option>
+                @endforeach
+            </select>
+        </label>
+    @endif
+    <x-pt.pagination :paginator="$rows" :info="false" />
+</div>
+`,
+};
+
+export const TABLE_PARTS = [TABLE_TOOLBAR, FILTER_CHIPS, BULK_ACTIONS, ROW_CHECK, COLUMN_PICKER, ROW_ACTIONS, PERSON, TABLE_FOOTER];

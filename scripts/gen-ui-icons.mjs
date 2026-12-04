@@ -14,6 +14,7 @@ const NAMES = [
   "triangle-alert", "upload", "user", "users", "x",
   "arrow-down", "arrow-up", "chevrons-up-down", "credit-card", "image", "layout-dashboard", "moon", "printer",
   "sliders-horizontal", "sun", "trending-down", "trending-up", "truck",
+  "columns-3",
 ];
 
 const dir = join(process.cwd(), "node_modules", "lucide-react", "dist", "esm", "icons");

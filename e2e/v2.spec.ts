@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { COLOUR_FIELD, SELECT_MENU } from "../src/lib/ui-theme/components/forms-v2";
 import { UI_SCRIPT } from "../src/lib/ui-theme/ui-script-text";
-import { UI_VERSION } from "../src/lib/ui-theme/versions";
+import { RELEASES, UI_VERSION } from "../src/lib/ui-theme/versions";
 import { watchErrors } from "./helpers";
 
 const slow = expect.configure({ timeout: 20_000 });
@@ -123,8 +123,10 @@ test("What's new: the card on every page, hidden until the next version, and the
   const card = page.getByRole("complementary", { name: "What's new" });
   await expect(card).toContainText(`Version ${UI_VERSION}`);
   await expect(card).toContainText("Default look is always up to date");
-  await card.getByRole("link", { name: /^Tables on phones/ }).click();
-  await expect(page).toHaveURL(/\/components\/table#cards$/);
+  // The newest release's first highlight.
+  const [label, , href] = RELEASES[0].highlights![0];
+  await card.getByRole("link", { name: new RegExp(`^${label}`) }).click();
+  await expect(page).toHaveURL(new RegExp(`${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
   await page.getByRole("complementary", { name: "What's new" }).getByRole("button", { name: "Hide until the next version" }).click();
   await expect(page.getByRole("complementary", { name: "What's new" })).toHaveCount(0);
   await page.reload();

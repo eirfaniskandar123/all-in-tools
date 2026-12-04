@@ -89,7 +89,8 @@ export function uiTables(root) {
         const hidden = [];
         let col = 0;
         for (const td of cells) {
-          if (win.getComputedStyle(td).display === "none") hidden.push([ths[col], td]);
+          // Folded by the CSS, not hidden on purpose (the column picker sets hidden).
+          if (!td.hidden && win.getComputedStyle(td).display === "none") hidden.push([ths[col], td]);
           col += td.colSpan || 1;
         }
         let btn = cells[0].querySelector(":scope > .ui-table-more");

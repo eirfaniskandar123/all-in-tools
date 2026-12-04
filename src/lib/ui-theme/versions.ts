@@ -3,7 +3,7 @@
  * file made with an older version keeps working but doesn't style what came later. Each ui.css says
  * its version in its first line and as --ui-version; files from before versions say nothing (1).
  */
-export const UI_VERSION = 5;
+export const UI_VERSION = 6;
 
 export interface Release {
   v: number;
@@ -18,6 +18,23 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    v: 6,
+    date: "December 2026",
+    title: "Data table",
+    adds: "the data table and its parts (toolbar, filter chips, bulk actions, column picker, footer, person cell, row menu)",
+    items: [
+      { text: "Data table: search, filter menus, sorting, ticking rows for bulk actions, rows per page and pages, in one component that reads your Laravel paginator. Everything is in the address bar, and it turns into cards on phones.", href: "/components/data-table", isNew: true },
+      { text: "Its parts work on their own too: table toolbar, filter chips, bulk actions, row tick box, column picker, row menu, person cell and table footer.", href: "/components/table-toolbar", isNew: true },
+      { text: "Small tables can search and sort in the browser (client), with no page load.", href: "/components/data-table#client" },
+      { text: "Pagination: info=\"false\" leaves out its Showing line, for the table footer." },
+      { text: "ui.js version 6: select all, the bulk bar's count, the column picker (remembered per table), menus that close by themselves and stay on screen, and rows per page without a button. Everything from earlier versions is unchanged." },
+    ],
+    highlights: [
+      ["Data table", "Search, filters, bulk actions", "/components/data-table"],
+      ["Table parts", "Toolbar, chips, footer …", "/components/table-toolbar"],
+    ],
+  },
   {
     v: 5,
     date: "December 2026",

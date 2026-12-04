@@ -1,10 +1,12 @@
-/*! ui.js · PurpleTab · version 5 · the script for ui.css: https://purple-tab.vercel.app/components/whats-new */
+/*! ui.js · PurpleTab · version 6 · the script for ui.css: https://purple-tab.vercel.app/components/whats-new */
 // One script for every component that needs one: select menus (<select data-ui-select>), colour fields
-// (data-ui-colour), charts (<table data-ui-chart>, data-ui-sparkline) and tables on phones (data-ui-mobile). It only adds to what's in the
+// (data-ui-colour), charts (<table data-ui-chart>, data-ui-sparkline), tables on phones (data-ui-mobile) and
+// data tables (data-ui-dt: menus, ticking rows, the column picker, search and sort in the browser). It only adds to what's in the
 // page, so forms, old() and validation work as before, and without it everything still works plainly.
 // Safe to load twice; call uiEnhance(element) again for content added later.
 import { uiCharts } from "./ui-chart.js";
 import { uiTables } from "./ui-table.js";
+import { uiDataTables } from "./ui-data-table.js";
 
 export function uiEnhance(root) {
   const doc = root.ownerDocument || root;
@@ -316,4 +318,5 @@ export function uiEnhance(root) {
   for (const c of scope.querySelectorAll("[data-ui-colour]:not([data-ui-ready])")) colourField(c);
   uiCharts(root);
   uiTables(root);
+  uiDataTables(root);
 }
