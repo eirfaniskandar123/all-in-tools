@@ -134,6 +134,8 @@ test("What's new: the card on every page, hidden until the next version, and the
   await page.getByRole("navigation", { name: "Components" }).getByRole("link", { name: /What's new/ }).click();
   await expect(page.getByRole("heading", { name: "What's new", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Select menu, Colour field and utilities" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bootstrap only" })).toBeVisible();
+  await expect(page.getByText("The Tailwind version of ui.css is gone")).toBeVisible();
 });
 
 test("Utilities: drawn by the real ui.css, and screen sizes switch with the width", async ({ page }) => {
