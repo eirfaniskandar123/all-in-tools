@@ -27,20 +27,13 @@ type ComponentIndex = { label: string; sub: string; href: string; example: boole
 let componentIndex: Promise<ComponentIndex> | null = null;
 /** The component list is big, so it loads the first time someone searches. */
 function loadComponents(): Promise<ComponentIndex> {
-  componentIndex ??= import("@/lib/ui-theme/components").then(({ UI_COMPONENTS, GROUPS }) => [
+  componentIndex ??= Promise.all([import("@/lib/ui-theme/components"), import("@/lib/ui-theme/utility-pages")]).then(([{ UI_COMPONENTS, GROUPS }, { UTILITY_PAGES, utilityHref }]) => [
     ...UI_COMPONENTS.flatMap((c) => [
       { label: c.name, sub: GROUPS.find((g) => g.id === c.group)?.label ?? "Component", href: `/components/${c.id}`, example: false },
       ...c.examples.map((e) => ({ label: `${c.name}: ${e.title}`, sub: "Example", href: `/components/${c.id}#${e.id}`, example: true })),
     ]),
     { label: "Utilities", sub: "Colour shades, text sizes, corners, shadows, md:", href: "/components/utilities", example: false },
-    ...[
-      ["Colour utilities", "colours"],
-      ["Text sizes", "text"],
-      ["Corners and shadows", "shape"],
-      ["Screen sizes (sm: md: lg:)", "screens"],
-      ["Hover and focus", "states"],
-      ["Gradients (ui-bg-gradient, ui-from-)", "gradients"],
-    ].map(([label, id]) => ({ label: `Utilities: ${label}`, sub: "Utilities", href: `/components/utilities#${id}`, example: true })),
+    ...UTILITY_PAGES.map((p) => ({ label: `Utilities: ${p.title}`, sub: p.sample, href: utilityHref(p.slug), example: false })),
     { label: "What's new", sub: "ui.css versions", href: "/components/whats-new", example: false },
     { label: "Class suggestions in VS Code", sub: "Autocomplete for ui- classes in Blade and HTML", href: "/components#editor", example: false },
   ]);

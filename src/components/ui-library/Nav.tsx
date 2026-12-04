@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { openSiteSearch } from "@/components/site/SiteSearch";
 import { GROUPS, UI_COMPONENTS } from "@/lib/ui-theme/components";
+import { UTILITY_PAGES, utilityHref } from "@/lib/ui-theme/utility-pages";
 import { UI_VERSION } from "@/lib/ui-theme/versions";
 import { cn } from "@/lib/utils";
 import { useShownVersion } from "./useLibrary";
@@ -16,14 +17,10 @@ const GETTING_STARTED: [string, string, string, boolean][] = [
   ["Using icons", "/components/icon", "", false],
   ["What's new", "/components/whats-new", "whats-new", true],
 ];
-const UTILITIES: [string, string][] = [
-  ["Overview", "/components/utilities"],
-  ["Colours", "/components/utilities#colours"],
-  ["Text", "/components/utilities#text"],
-  ["Corners and shadows", "/components/utilities#shape"],
-  ["Screen sizes", "/components/utilities#screens"],
-  ["Hover and focus", "/components/utilities#states"],
-  ["Gradients", "/components/utilities#gradients"],
+/** [label, href, id of the page (for aria-current), ui.css version it came with] */
+const UTILITIES: [string, string, string, number][] = [
+  ["Overview", "/components/utilities", "utilities", 2],
+  ...UTILITY_PAGES.map((p): [string, string, string, number] => [p.title, utilityHref(p.slug), `utilities/${p.slug}`, p.since]),
 ];
 
 const NewTag = () => <span className="rounded-full bg-primary/20 px-1.5 text-[10.5px] font-semibold leading-normal text-accent-foreground">New</span>;
@@ -38,7 +35,8 @@ const itemCls = (on: boolean) =>
 function NavList({ current, filter, onPick }: { current?: string; filter: string; onPick?: () => void }) {
   const f = filter.trim().toLowerCase();
   const version = useShownVersion();
-  const old = version !== null && version < UI_VERSION;
+  // "utilities" (or "shadow", "md:") finds the whole group, otherwise the pages by name.
+  const utilities = !f || "utilities".includes(f) || "screen sizes md: sm: lg: hover focus shadows corners".includes(f) ? UTILITIES : UTILITIES.filter(([label]) => label.toLowerCase().includes(f));
   return (
     <div className="flex flex-col gap-5">
       {!f && (
@@ -56,17 +54,15 @@ function NavList({ current, filter, onPick }: { current?: string; filter: string
           </ul>
         </div>
       )}
-      {(!f || "utilities colours text corners shadows screen sizes hover focus".includes(f)) && (
+      {utilities.length > 0 && (
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold">
-            Utilities <NewTag />
-          </p>
+          <p className="mb-1.5 text-[13px] font-semibold">Utilities</p>
           <ul className="flex flex-col border-l border-border">
-            {UTILITIES.map(([label, href], i) => (
+            {utilities.map(([label, href, id, since]) => (
               <li key={label}>
-                <Link href={href} onClick={onPick} aria-current={i === 0 && current === "utilities" ? "page" : undefined} className={itemCls(i === 0 && current === "utilities")}>
+                <Link href={href} onClick={onPick} aria-current={id === current ? "page" : undefined} className={itemCls(id === current)}>
                   {label}
-                  {i === 0 && old && <NeedsDot />}
+                  {since > (version ?? UI_VERSION) ? <NeedsDot /> : since === UI_VERSION && <NewTag />}
                 </Link>
               </li>
             ))}
