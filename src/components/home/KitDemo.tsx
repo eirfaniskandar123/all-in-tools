@@ -10,11 +10,10 @@ import { svg } from "@/lib/ui-theme/components/icons";
 import { formatHtml } from "@/lib/ui-theme/format-html";
 import { previewCss } from "@/lib/ui-theme/library";
 import { DEFAULT_UI, LOOKS, withLook, type LookId } from "@/lib/ui-theme/settings";
-import { toTailwind } from "@/lib/ui-theme/tailwind";
 import { cn } from "@/lib/utils";
 
 const BRANDS = ["#7c3aed", "#2563eb", "#0d9488", "#16a34a", "#d97706", "#e11d48", "#475569"];
-type Fw = "blade" | "html" | "tailwind";
+type Fw = "blade" | "html";
 
 /** A small "your app" page, drawn with the real ui.css and the real components (Bootstrap is loaded too). */
 const PREVIEW = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:16px">
@@ -64,7 +63,6 @@ const CODE: Record<Fw, string> = {
 
 <x-pt.input name="email" type="email" label="Email" />`,
   html: formatHtml(HTML),
-  tailwind: formatHtml(toTailwind(HTML.replace("<!-- Any page that loads ui.css -->", "<!-- Tailwind v4 with the Tailwind ui.css -->"))),
 };
 
 /** "Make your theme once": pick a colour and a look, and real components follow. */
@@ -155,11 +153,10 @@ export function KitDemo() {
               options={[
                 ["blade", "Blade"],
                 ["html", "HTML"],
-                ["tailwind", "Tailwind"],
               ]}
               onChange={setFw}
             />
-            <CopyButton text={CODE[fw]} label={`Copy the ${fw === "blade" ? "Blade" : fw === "html" ? "HTML" : "Tailwind"} code`} />
+            <CopyButton text={CODE[fw]} label={`Copy the ${fw === "blade" ? "Blade" : "HTML"} code`} />
           </div>
           <pre className={cn("max-h-64 overflow-auto whitespace-pre-wrap wrap-anywhere px-4 py-3 font-mono text-[12.5px] leading-relaxed text-zinc-300")}>
             <code dangerouslySetInnerHTML={{ __html: highlight(CODE[fw]) }} />

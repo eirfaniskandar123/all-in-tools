@@ -5,8 +5,7 @@
  *   ticked-row look (tr[aria-selected="true"]) and the short phone pagination ("2 of 10").
  * - tableModes: what a table does on a narrow screen, chosen on a box around .ui-table-wrap:
  *   <div data-ui-mobile="cards|scroll|columns">. It goes by the box's own width (a container
- *   query), so a table in a narrow card or side panel changes too. In the Tailwind file these rules
- *   sit outside the layers, so they win over the utilities on the table.
+ *   query), so a table in a narrow card or side panel changes too.
  * - dataTablesSkin: DataTables (the jQuery plugin, 1.x and 2.x, plain or with Bootstrap 5, and its
  *   Responsive extension) in the theme's look, inside <div class="ui-datatables"> (or on <body>).
  *   Only inside that class, so adding ui.css never changes a DataTables page by itself.

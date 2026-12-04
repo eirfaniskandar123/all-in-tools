@@ -1,4 +1,3 @@
-import type { Flavour } from "@/lib/ui-theme/css";
 import type { UiSettings } from "@/lib/ui-theme/settings";
 /**
  * Files passed from one tool to the next ("Continue with", or the home page drop zone).
@@ -36,13 +35,13 @@ export function clearThemeSeed() {
 }
 
 /** A ui.css to open in Theme Builder (Components → "Change it in Theme Builder first"). In memory only, read once. */
-let themeToOpen: { settings: UiSettings; flavour: Flavour; at: number } | null = null;
+let themeToOpen: { settings: UiSettings; at: number } | null = null;
 
-export function setThemeToOpen(settings: UiSettings, flavour: Flavour) {
-  themeToOpen = { settings, flavour, at: Date.now() };
+export function setThemeToOpen(settings: UiSettings) {
+  themeToOpen = { settings, at: Date.now() };
 }
 
-export function takeThemeToOpen(): { settings: UiSettings; flavour: Flavour } | null {
+export function takeThemeToOpen(): { settings: UiSettings } | null {
   const t = themeToOpen && Date.now() - themeToOpen.at < 15000 ? themeToOpen : null;
   themeToOpen = null;
   return t;

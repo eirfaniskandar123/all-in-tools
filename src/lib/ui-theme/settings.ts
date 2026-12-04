@@ -129,7 +129,7 @@ export type HoverId = "subtle" | "medium" | "strong";
 export type PressId = "none" | "slight" | "deep";
 export type MotionId = "off" | "subtle" | "lively";
 export type RingColor = "brand" | "match" | "text";
-export type BreakpointPreset = "bootstrap" | "tailwind" | "custom";
+export type BreakpointPreset = "bootstrap" | "custom";
 
 export const BREAKPOINT_NAMES = ["sm", "md", "lg", "xl", "xxl"] as const;
 export type BreakpointName = (typeof BREAKPOINT_NAMES)[number];
@@ -137,8 +137,10 @@ export type Breakpoints = Record<BreakpointName, number>;
 
 export const BREAKPOINTS: Record<Exclude<BreakpointPreset, "custom">, Breakpoints> = {
   bootstrap: { sm: 576, md: 768, lg: 992, xl: 1200, xxl: 1400 },
-  tailwind: { sm: 640, md: 768, lg: 1024, xl: 1280, xxl: 1536 },
 };
+
+/** Tailwind's widths: files made before Tailwind was dropped (December 2026) could choose them. */
+const OLD_TAILWIND: Breakpoints = { sm: 640, md: 768, lg: 1024, xl: 1280, xxl: 1536 };
 
 export interface UiSettings {
   v: 1;
@@ -169,11 +171,11 @@ export interface UiSettings {
   /** Opacity of disabled controls, in %. */
   disabled: number;
   motion: MotionId;
-  /** Which utility groups go in the Bootstrap ui.css (Tailwind has its own). */
+  /** Which utility groups go in ui.css. */
   utilities: UtilityGroups;
-  /** The chart styles and the chart colours (both files). Off leaves them out to keep the file small. */
+  /** The chart styles and the chart colours. Off leaves them out to keep the file small. */
   charts: boolean;
-  /** DataTables (the jQuery plugin) in the theme's look, inside .ui-datatables (both files). */
+  /** DataTables (the jQuery plugin) in the theme's look, inside .ui-datatables. */
   datatables: boolean;
   /** The theme gradient (ui-bg-gradient, ui-text-gradient): colours by name, like "primary" or "primary-800". */
   gradient: GradientSetting;
@@ -332,8 +334,10 @@ export function cleanSettings(input: unknown): UiSettings {
   const c = obj(o.colors);
   const colors = {} as Record<UiColor, string>;
   for (const k of UI_COLORS) colors[k] = typeof c[k] === "string" && HEX.test(c[k] as string) ? (c[k] as string).toLowerCase() : d.colors[k];
-  const breakpointPreset = oneOf(o.breakpointPreset, ["bootstrap", "tailwind", "custom"] as const, d.breakpointPreset);
-  const breakpoints = breakpointPreset === "custom" ? cleanBreakpoints(o.breakpoints, BREAKPOINTS.bootstrap) : { ...BREAKPOINTS[breakpointPreset] };
+  // An old "Match Tailwind" file keeps its widths, as custom ones.
+  const oldTailwind = o.breakpointPreset === "tailwind";
+  const breakpointPreset = oldTailwind ? "custom" : oneOf(o.breakpointPreset, ["bootstrap", "custom"] as const, d.breakpointPreset);
+  const breakpoints = oldTailwind ? { ...OLD_TAILWIND } : breakpointPreset === "custom" ? cleanBreakpoints(o.breakpoints, BREAKPOINTS.bootstrap) : { ...BREAKPOINTS.bootstrap };
   const ring = obj(o.ring);
   return {
     v: 1,

@@ -1,12 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { compile } from "tailwindcss";
 import { UI_COMPONENTS } from "../src/lib/ui-theme/components";
-import { uiCss } from "../src/lib/ui-theme/css";
 import { formatHtml } from "../src/lib/ui-theme/format-html";
-import { DEFAULT_UI } from "../src/lib/ui-theme/settings";
-import { exampleSource } from "../src/lib/ui-theme/tailwind-native";
 
 /**
  * The copied code is laid out one element per line. Check, in a real browser, that every example
@@ -69,19 +63,4 @@ test("formatted example code draws exactly like the original, with Bootstrap", a
   const diffs = await compare(page, '<link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="/ui.css">', examples);
   expect(diffs.shift()).toMatch(/^self-check: /);
   expect(diffs).toEqual([]);
-});
-
-test("formatted example code draws exactly like the original, with Tailwind", async ({ page }) => {
-  test.setTimeout(120_000);
-  const examples: Example[] = UI_COMPONENTS.flatMap((c) => c.examples.map((e) => ({ name: `${c.id}/${e.id}`, html: exampleSource(c.id, e, "tailwind", "html") })));
-  // The real Tailwind CSS for every class the examples use, built as a project would build it.
-  const loadStylesheet = async (id: string, base: string) => {
-    const path = id === "tailwindcss" ? join(process.cwd(), "node_modules", "tailwindcss", "index.css") : join(base, id);
-    return { path, base, content: readFileSync(path, "utf8") };
-  };
-  const compiler = await compile(`@import "tailwindcss";\n${uiCss(DEFAULT_UI, "tailwind")}`, { base: process.cwd(), loadStylesheet });
-  const classes = new Set(examples.flatMap((x) => [...x.html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/))));
-  const css = compiler.build([...classes]);
-  expect(css).toContain(".inline-flex");
-  expect(await compare(page, `<style>${css}</style>`, examples)).toEqual([]);
 });

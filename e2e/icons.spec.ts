@@ -29,10 +29,9 @@ test("icon library: search, copy in every format, and download", async ({ page, 
   await expect(code).toHaveText('<x-pt.icon name="trash" size="32" class="ui-text-primary" />');
   await panel.getByRole("button", { name: "HTML", exact: true }).click();
   await expect(code).toContainText('class="ui-icon ui-text-primary" style="width: 32px; height: 32px"');
-  await panel.getByRole("button", { name: "Tailwind", exact: true }).click();
-  await expect(code).toContainText('class="size-8 shrink-0 text-ui-primary-text"');
-  await panel.getByRole("button", { name: /^Copy trash as Tailwind/ }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('class="size-8 shrink-0 text-ui-primary-text"');
+  await expect(panel.getByRole("button", { name: "Tailwind", exact: true })).toHaveCount(0);
+  await panel.getByRole("button", { name: /^Copy trash as HTML/ }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('class="ui-icon ui-text-primary"');
 
   // Remembered on the next visit.
   await page.reload();

@@ -1,7 +1,4 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import postcss from "postcss";
-import { __unstable__loadDesignSystem } from "tailwindcss";
 import { describe, expect, it } from "vitest";
 import { readSettings, uiCss } from "./css";
 import { DEFAULT_GRADIENT, DEFAULT_UI, cleanSettings, colorNameProblem } from "./settings";
@@ -12,10 +9,6 @@ const selectors = (css: string) => {
   postcss.parse(css).walkRules((r) => r.selectors.forEach((s) => out.add(s.trim())));
   return out;
 };
-const loadStylesheet = async (id: string, base: string) => {
-  const path = id === "tailwindcss" ? join(process.cwd(), "node_modules", "tailwindcss", "index.css") : join(base, id);
-  return { path, base, content: readFileSync(path, "utf8") };
-};
 const ACCENT = cleanSettings({ ...DEFAULT_UI, extraColors: [{ name: "accent", hex: "#db2777" }] });
 
 describe("gradients (version 4)", () => {
@@ -24,15 +17,13 @@ describe("gradients (version 4)", () => {
     expect(RELEASES.find((r) => r.level === 4)).toMatchObject({ title: "Gradients" });
   });
 
-  it("the theme gradient is one class in both files, from the settings", () => {
-    for (const flavour of ["bootstrap", "tailwind"] as const) {
-      const css = uiCss(ACCENT, flavour);
-      const sel = selectors(css);
-      for (const s of [".ui-bg-gradient", ".ui-text-gradient", ".ui-bg-gradient-primary", ".ui-bg-gradient-accent"]) expect(sel.has(s), `${flavour} ${s}`).toBe(true);
-      expect(css).toContain("--ui-gradient-angle: 135deg;");
-      expect(css).toContain("--ui-gradient: linear-gradient(var(--ui-gradient-angle) var(--ui-gradient-space,), var(--ui-primary), var(--ui-primary-800));");
-      expect(css).toContain("@supports (background-image: linear-gradient(in oklab, red, blue))");
-    }
+  it("the theme gradient is one class, from the settings", () => {
+    const css = uiCss(ACCENT);
+    const sel = selectors(css);
+    for (const s of [".ui-bg-gradient", ".ui-text-gradient", ".ui-bg-gradient-primary", ".ui-bg-gradient-accent"]) expect(sel.has(s), s).toBe(true);
+    expect(css).toContain("--ui-gradient-angle: 135deg;");
+    expect(css).toContain("--ui-gradient: linear-gradient(var(--ui-gradient-angle) var(--ui-gradient-space,), var(--ui-primary), var(--ui-primary-800));");
+    expect(css).toContain("@supports (background-image: linear-gradient(in oklab, red, blue))");
     const mine = uiCss(cleanSettings({ ...ACCENT, gradient: { from: "success", via: "accent", to: "info-700", angle: 90 } }));
     expect(mine).toContain("--ui-gradient-angle: 90deg;");
     expect(mine).toContain("var(--ui-success), var(--ui-accent), var(--ui-info-700));");
@@ -66,16 +57,6 @@ describe("gradients (version 4)", () => {
     const noScreens = uiCss({ ...DEFAULT_UI, utilities: { ...DEFAULT_UI.utilities, screens: false } });
     expect(noScreens).toContain(".ui-bg-linear-to-r {");
     expect(noScreens).not.toContain(String.raw`.md\:ui-bg-linear`);
-    expect(uiCss(DEFAULT_UI, "tailwind")).not.toContain(".ui-from-");
-  });
-
-  it("Tailwind gets the shortcuts as utilities that compile", async () => {
-    const css = uiCss(ACCENT, "tailwind");
-    for (const u of ["bg-ui-gradient", "text-ui-gradient", "bg-ui-gradient-accent"]) expect(css).toContain(`@utility ${u} {`);
-    const ds = await __unstable__loadDesignSystem(`@import "tailwindcss";\n${css}`, { base: process.cwd(), loadStylesheet });
-    const out = ds.candidatesToCss(["bg-ui-gradient", "text-ui-gradient", "bg-ui-gradient-accent", "bg-linear-to-r", "from-ui-primary", "to-ui-accent-700"]);
-    out.forEach((c, i) => expect(c, String(i)).toBeTruthy());
-    expect(out[1]).toContain("background-clip: text");
   });
 
   it("the gradient setting is checked, and survives the file", () => {

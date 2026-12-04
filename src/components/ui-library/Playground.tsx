@@ -5,7 +5,6 @@ import { BootstrapFrame } from "./BootstrapFrame";
 import { btnBlade, btnHtml, type Btn } from "@/lib/ui-theme/components/button";
 import { formatHtml } from "@/lib/ui-theme/format-html";
 import { forcedStatesCss } from "@/lib/ui-theme/library";
-import { toTailwind } from "@/lib/ui-theme/tailwind";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { UI_COLORS, colorHex, colorNames } from "@/lib/ui-theme/settings";
 import { cn } from "@/lib/utils";
@@ -49,7 +48,7 @@ export function Playground({ lib }: { lib: Library }) {
   };
   const forced = STATES[p.state];
   const previewHtml = btnHtml(btn).replace(/class="ui-btn/, `class="${forced ? `${forced} ` : ""}ui-btn`);
-  const code = lib.lang === "blade" ? btnBlade(btn) : formatHtml(lib.fw === "tailwind" ? toTailwind(btnHtml(btn)) : btnHtml(btn));
+  const code = lib.lang === "blade" ? btnBlade(btn) : formatHtml(btnHtml(btn));
   const css = useMemo(() => `${lib.css}\n${forcedStatesCss(lib.css)}`, [lib.css]);
   const width = WIDTHS[p.device];
 

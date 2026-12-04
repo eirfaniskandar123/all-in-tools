@@ -33,7 +33,7 @@ Every image tool handles up to 50 files at once, shows a before/after comparison
 
 The logo is a round table with seven chairs around it, which also reads as a paw. Motion follows a small set of rules (quick, eased, staggered, and off when the system asks for reduced motion); see [docs/MOTION.md](docs/MOTION.md).
 
-**Components and Theme Builder**: `/components` has 54 components (charts included) and utility classes for Laravel with Bootstrap or Tailwind v4 (Blade `<x-pt.*>`, plain HTML and Tailwind HTML) that only use `ui-` classes and `ui-` tokens from one file, `ui.css` (plus `ui.js` for select menus, colour fields and charts), so existing pages don't change. **Theme Builder** makes your own `ui.css` (Bootstrap or Tailwind v4) in six steps, and also exports the colours for Tailwind, shadcn/ui, Flutter, SwiftUI and more. **Icons** (`/icons`): every Lucide icon to copy as HTML, Blade or Tailwind, and an icon maker for app and feature icons. See [docs/UI_CSS.md](docs/UI_CSS.md), [docs/THEME_BUILDER.md](docs/THEME_BUILDER.md) and [docs/ICONS.md](docs/ICONS.md).
+**Components and Theme Builder**: `/components` has 63 components (charts and a data table included) and utility classes for Laravel and Bootstrap (Blade `<x-pt.*>` and plain HTML) that only use `ui-` classes from one file, `ui.css` (plus `ui.js` for select menus, colour fields, charts and the data table), so existing pages don't change. **Theme Builder** makes your own `ui.css` in six steps. **Icons** (`/icons`): every Lucide icon to copy as HTML, Blade or SVG, and an icon maker for app and feature icons. See [docs/UI_CSS.md](docs/UI_CSS.md), [docs/THEME_BUILDER.md](docs/THEME_BUILDER.md) and [docs/ICONS.md](docs/ICONS.md).
 
 ## Quick start
 
@@ -85,7 +85,7 @@ src/
     workers/              image.worker.ts (batch processing off the main thread)
     store/handoff.ts      files passed between tools
     ui-theme/             ui.css generator, components (Blade + HTML), Theme Builder logic
-    theme-studio/         palette and exporters for other frameworks, template reader
+    theme-studio/         palette, template reader, old Theme Studio themes
     icon-refactor/        Icon Refactor engine
 e2e/                      Playwright tests and the screenshot script
 scripts/make-icons.mjs    regenerates favicon.ico and apple-icon.png from src/app/icon.svg

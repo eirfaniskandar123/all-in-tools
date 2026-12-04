@@ -1,9 +1,7 @@
 /**
- * The Icons page: Lucide's icons, search, and the code to copy (HTML with ui.css, Blade, Tailwind,
- * an SVG file). The data comes from public/lucide/lucide-<version>.json (scripts/gen-icon-library.mjs).
+ * The Icons page: Lucide's icons, search, and the code to copy (HTML with ui.css, Blade, an SVG
+ * file). The data comes from public/lucide/lucide-<version>.json (scripts/gen-icon-library.mjs).
  */
-import { tw } from "@/lib/ui-theme/tailwind";
-
 export interface Icon {
   name: string;
   /** The shapes inside <svg>: path, circle, rect, line, polyline, polygon, ellipse. */
@@ -127,7 +125,7 @@ export function searchIcons(icons: Icon[], query: string, category?: string | nu
 
 /* ---------- Code to copy ---------- */
 
-export type IconFormat = "html" | "blade" | "tailwind" | "svg";
+export type IconFormat = "html" | "blade" | "svg";
 export type IconColor = "text" | "primary" | "muted";
 export interface IconStyle {
   /** px */
@@ -139,21 +137,10 @@ export const DEFAULT_STYLE: IconStyle = { size: 20, stroke: 2, color: "text" };
 export const SIZES = [16, 20, 24, 32] as const;
 export const STROKES = [1, 1.5, 2, 2.5] as const;
 
-const TW_SIZE: Record<number, string> = {
-  16: "size-4",
-  20: "size-5",
-  24: "size-6",
-  32: "size-8",
-};
 const UI_COLOR: Record<IconColor, string> = {
   text: "",
   primary: "ui-text-primary",
   muted: "ui-text-muted",
-};
-const TW_COLOR: Record<IconColor, string> = {
-  text: "",
-  primary: "text-ui-primary-text",
-  muted: "text-ui-muted",
 };
 
 /** The shapes one per line, for code. */
@@ -173,10 +160,6 @@ export function iconCode(icon: Icon, format: IconFormat, s: IconStyle): string {
     case "html": {
       const cls = ["ui-icon", UI_COLOR[s.color]].filter(Boolean).join(" ");
       return `<svg class="${cls}"${uiSize(s.size)} ${attrs(s.stroke)} aria-hidden="true">\n${lines(icon.inner)}\n</svg>`;
-    }
-    case "tailwind": {
-      const cls = [TW_SIZE[s.size] ?? `size-[${s.size}px]`, "shrink-0", TW_COLOR[s.color]].filter(Boolean).join(" ");
-      return `<svg class="${cls}" ${attrs(s.stroke)} aria-hidden="true">\n${lines(icon.inner)}\n</svg>`;
     }
     case "svg":
       return `<svg xmlns="http://www.w3.org/2000/svg" width="${s.size}" height="${s.size}" ${attrs(s.stroke)}>\n${lines(icon.inner)}\n</svg>\n`;
@@ -204,10 +187,9 @@ export function buttonCode(icon: Icon, format: Exclude<IconFormat, "svg">, strok
     ].join("\n");
   }
   const i = `<svg ${attrs(stroke)} aria-hidden="true">${icon.inner}</svg>`;
-  const cls = (c: string) => (format === "tailwind" ? tw(c, "button") : c);
   return [
-    `<button type="button" class="${cls("ui-btn")}">${i}Add to cart</button>`,
-    `<button type="button" class="${cls("ui-btn ui-btn-outline")}">Checkout${i}</button>`,
-    `<button type="button" class="${cls("ui-btn ui-btn-icon")}" aria-label="Open cart" title="Open cart">${i}</button>`,
+    `<button type="button" class="ui-btn">${i}Add to cart</button>`,
+    `<button type="button" class="ui-btn ui-btn-outline">Checkout${i}</button>`,
+    `<button type="button" class="ui-btn ui-btn-icon" aria-label="Open cart" title="Open cart">${i}</button>`,
   ].join("\n");
 }

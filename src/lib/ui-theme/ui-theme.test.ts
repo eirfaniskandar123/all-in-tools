@@ -260,14 +260,6 @@ describe("an uploaded font", () => {
     expect(fontImport(s)).toBeNull();
   });
 
-  it("is at the top level in the Tailwind file too, not in a layer", () => {
-    const root = postcss.parse(uiCss(s, "tailwind"));
-    const faces: postcss.AtRule[] = [];
-    root.walkAtRules("font-face", (a) => void faces.push(a));
-    expect(faces).toHaveLength(3);
-    expect(faces.every((a) => a.parent === root)).toBe(true);
-  });
-
   it("survives the settings line, and the previews leave the files out", async () => {
     expect(readSettings(uiCss(s))).toEqual(s);
     const { previewCss } = await import("./library");
@@ -305,10 +297,6 @@ describe("your own colours", () => {
     expect(css).toMatch(/\.ui-btn-accent,\n\.ui-badge-accent,\n\.ui-alert-accent/);
     expect(css).toContain(".ui-btn-brand-2-700,");
     expect(css).toContain(".ui-text-brand-2 {");
-    const tw = uiCss(ACCENT, "tailwind");
-    expect(tw).toContain("--color-ui-accent: var(--ui-accent);");
-    expect(tw).toContain("--color-ui-on-brand-2-700: ");
-    expect(tw).toContain("--color-ui-accent-soft: ");
     expect(readSettings(css)!.extraColors).toEqual([{ name: "accent", hex: "#db2777" }, { name: "brand-2", hex: "#0d9488" }]);
   });
 
@@ -339,12 +327,10 @@ describe("your own colours", () => {
   it("the list of words ui.css uses is complete, so no colour name can clash", () => {
     const used = new Set<string>();
     for (const look of Object.keys(LOOKS) as (keyof typeof LOOKS)[]) {
-      for (const flavour of ["bootstrap", "tailwind"] as const) {
-        const css = uiCss({ ...withLook(DEFAULT_UI, look), dark: "device" }, flavour);
-        for (const m of css.matchAll(/--(?:color-)?ui-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
-        for (const m of css.matchAll(/\.(?:[a-z]+\\:)?ui-(?:btn|badge|alert|progress|avatar|toast|timeline-dot|text|bg|border)-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
-        for (const m of css.matchAll(/@utility [a-z]+-ui-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
-      }
+      const css = uiCss({ ...withLook(DEFAULT_UI, look), dark: "device" });
+      for (const m of css.matchAll(/--(?:color-)?ui-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
+      for (const m of css.matchAll(/\.(?:[a-z]+\\:)?ui-(?:btn|badge|alert|progress|avatar|toast|timeline-dot|text|bg|border)-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
+      for (const m of css.matchAll(/@utility [a-z]+-ui-([a-z0-9-]+)/g)) used.add(m[1].split("-")[0]);
     }
     const allowed = new Set<string>([...UI_COLORS, ...RESERVED_COLOR_WORDS]);
     // A colour name starts with a letter, so ui-text-2xl can never clash.

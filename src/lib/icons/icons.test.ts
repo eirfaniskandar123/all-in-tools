@@ -83,8 +83,7 @@ describe("code to copy", () => {
     expect(big).toContain('stroke-width="1.5"');
   });
 
-  it("Tailwind uses size and colour utilities; Blade only says what differs from the default", () => {
-    expect(iconCode(cart, "tailwind", { size: 24, stroke: 2, color: "muted" })).toMatch(/^<svg class="size-6 shrink-0 text-ui-muted"/);
+  it("Blade only says what differs from the default", () => {
     expect(iconCode(cart, "blade", { size: 20, stroke: 2, color: "text" })).toBe('<x-pt.icon name="shopping-cart" />');
     expect(iconCode(cart, "blade", { size: 16, stroke: 2.5, color: "primary" })).toBe('<x-pt.icon name="shopping-cart" size="16" stroke="2.5" class="ui-text-primary" />');
   });
@@ -96,12 +95,9 @@ describe("code to copy", () => {
     expect(bladeIconFile(cart).split("\n").filter(Boolean)).toHaveLength(cart.inner.match(/\/>/g)!.length);
   });
 
-  it("buttons: Blade uses x-pt.button, Tailwind has no ui- classes", () => {
+  it("buttons: Blade uses x-pt.button, HTML the ui- classes", () => {
     expect(buttonCode(cart, "blade")).toContain('<x-pt.button icon="shopping-cart" label="Open cart" />');
     expect(buttonCode(cart, "html")).toContain('class="ui-btn ui-btn-icon" aria-label="Open cart"');
-    const tw = buttonCode(cart, "tailwind");
-    expect(tw).not.toMatch(/class="([^"]* )?ui-btn/);
-    expect(tw).toContain("bg-ui-primary");
   });
 });
 

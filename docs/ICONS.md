@@ -10,9 +10,8 @@
 - **Copy** as:
   - **HTML**: `<svg class="ui-icon">`, for pages with ui.css. ui.css makes icons 1.25em, so sizes other than 20px go in a `style` (a style beats the class; `width` and `height` attributes don't).
   - **Blade**: `<x-pt.icon name="…" size="…" stroke="…" />`, plus the icon's file (`resources/views/icons/{name}.blade.php`, only the shapes) and, the first time, the `x-pt.icon` component.
-  - **Tailwind**: `size-5 shrink-0 text-ui-primary-text`, with the Tailwind ui.css tokens.
   - **SVG file**.
-- **In a button**: the icon in three ui.css buttons (before the text, after it, icon only with a label), previewed in the component library's current theme, with the code for Blade, HTML or Tailwind (via `tw()` from the Tailwind converter).
+- **In a button**: the icon in three ui.css buttons (before the text, after it, icon only with a label), previewed in the component library's current theme, with the code for Blade or HTML.
 - **Download** SVG, or PNG (256px, in the chosen colour).
 - `/icons#name` opens an icon; `#maker` opens the maker.
 - **Phones**: details open in a sheet from the bottom. It's rendered on `body` (a portal), because the page's entrance animation leaves a transform that would pin `position: fixed` to the page instead of the screen.

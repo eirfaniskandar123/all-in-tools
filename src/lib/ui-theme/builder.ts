@@ -1,15 +1,15 @@
 /**
  * Theme Builder's logic, kept apart from the page so it can be tested: reading files people
- * start from, readability checks, the preview's sample page, and settings for other frameworks.
+ * start from, readability checks and the preview's sample page.
  */
-import { importTheme, type ThemeInput } from "@/lib/theme-studio/palette";
+import { importTheme } from "@/lib/theme-studio/palette";
 import { parseTemplate, toPx, type TemplateInfo } from "@/lib/theme-studio/kit/template";
 import type { SavedTheme } from "@/lib/theme-studio/storage";
 import { readSettings, themeSurfaces } from "./css";
 import { UI_VERSION, readVersion, versionName } from "./versions";
 import { fromStudioTheme } from "./library";
 import { buildScale, contrast } from "./scale";
-import { UI_COLORS, UI_FONTS, cleanSettings, colorHex, colorNames, fontStack, type UiColor, type UiFontId, type UiSettings } from "./settings";
+import { UI_COLORS, UI_FONTS, cleanSettings, colorHex, colorNames, type UiColor, type UiFontId, type UiSettings } from "./settings";
 
 /** Files people open on the Start step are read in the browser; anything bigger isn't a theme file. */
 export const MAX_FILE_BYTES = 3_000_000;
@@ -124,15 +124,6 @@ export function darkerShade(hex: string): string {
   const { shades } = buildScale(hex);
   const pick = ([600, 700, 800, 900] as const).map((k) => shades[k]).find((h) => contrast(h, "#ffffff") >= 4.5 && contrast(h, "#ffffff") > contrast(hex, "#ffffff"));
   return pick ?? shades[800];
-}
-
-/** The theme as the older exporters (Tailwind, shadcn, Flutter …) want it. */
-export function toThemeInput(s: UiSettings): ThemeInput {
-  const neutral = ({ gray: "zinc", cool: "slate", warm: "stone", brand: "zinc" } as const)[s.neutral];
-  const builtIn = ["geist", "figtree", "nunito", "inter", "system"] as const;
-  const font = (builtIn as readonly string[]).includes(s.font) ? (s.font as (typeof builtIn)[number]) : "system";
-  const stack = fontStack(s);
-  return { name: s.name, brand: s.colors.primary, neutral, radius: +(s.radius / 16).toFixed(3), font, fontStack: font === s.font || !stack ? undefined : stack };
 }
 
 /* ---------- The preview page ---------- */

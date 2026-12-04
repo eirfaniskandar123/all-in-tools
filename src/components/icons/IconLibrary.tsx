@@ -20,7 +20,6 @@ const PAGE = 240;
 const FORMATS: [IconFormat, string][] = [
   ["html", "HTML"],
   ["blade", "Blade"],
-  ["tailwind", "Tailwind"],
   ["svg", "SVG file"],
 ];
 const COLOR_CLASS: Record<IconColor, string> = {
@@ -276,7 +275,6 @@ export function IconLibrary({
             <>
               Decorative icons keep <code className="font-mono text-foreground">aria-hidden=&quot;true&quot;</code>. If the icon stands alone, give its button an{" "}
               <code className="font-mono text-foreground">aria-label</code>.{prefs.format === "html" && " Needs ui.css."}
-              {prefs.format === "tailwind" && " The colours need the Tailwind ui.css."}
             </>
           )}
         </p>
@@ -291,7 +289,7 @@ export function IconLibrary({
         </div>
         <div className="overflow-hidden rounded-xl border border-border">
           <div className="flex items-center justify-between gap-2 border-b border-border bg-surface px-3 py-1">
-            <span className="text-[11.5px] text-muted-foreground">{btnFormat === "blade" ? "Blade" : btnFormat === "tailwind" ? "Tailwind" : "HTML"}</span>
+            <span className="text-[11.5px] text-muted-foreground">{btnFormat === "blade" ? "Blade" : "HTML"}</span>
             <CopyButton text={btnCode} label={`Copy the buttons with ${selected.name}`} />
           </div>
           <Code code={btnCode} />

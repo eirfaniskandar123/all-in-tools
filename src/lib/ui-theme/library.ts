@@ -4,7 +4,7 @@
  */
 import { radii, withKit, type StudioTheme } from "@/lib/theme-studio/kit/model";
 import type { SavedTheme } from "@/lib/theme-studio/storage";
-import { uiCss, type Flavour } from "./css";
+import { uiCss } from "./css";
 import { UI_VERSION } from "./versions";
 import { DEFAULT_UI, cleanSettings, withLook, type UiSettings } from "./settings";
 
@@ -26,8 +26,6 @@ export interface ShownTheme {
   on: boolean;
   /** The ui.css version the file was made with (see versions.ts). */
   version: number;
-  /** Bootstrap or Tailwind: the updated file comes in the same one. */
-  flavour: Flavour;
 }
 
 /** Tell the page (sidebar, What's new) that the shown ui.css changed. */
@@ -42,7 +40,6 @@ export function readShownTheme(raw: string | null): ShownTheme | null {
       themeId: typeof t.themeId === "string" && /^[w-]{1,40}$/.test(t.themeId) ? t.themeId : undefined,
       on: t.on !== false,
       version: typeof t.version === "number" && t.version >= 1 && t.version <= UI_VERSION ? Math.round(t.version) : UI_VERSION,
-      flavour: t.flavour === "tailwind" ? "tailwind" : "bootstrap",
     };
   } catch {
     return null;
@@ -50,9 +47,9 @@ export function readShownTheme(raw: string | null): ShownTheme | null {
 }
 
 /** Show this theme in the component library and the icon maker, in this tab (Theme Builder's hand-off). */
-export function showInLibrary(settings: UiSettings, themeId?: string, flavour: Flavour = "bootstrap") {
+export function showInLibrary(settings: UiSettings, themeId?: string) {
   try {
-    sessionStorage.setItem(SHOWN_THEME_KEY, JSON.stringify({ settings, themeId, on: true, version: UI_VERSION, flavour } satisfies ShownTheme));
+    sessionStorage.setItem(SHOWN_THEME_KEY, JSON.stringify({ settings, themeId, on: true, version: UI_VERSION } satisfies ShownTheme));
   } catch {
     /* storage blocked: the library opens in its default look */
   }

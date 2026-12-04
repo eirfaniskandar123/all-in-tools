@@ -162,7 +162,7 @@ test("sparklines in a table and in stat cards", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("the docs: charts draw in the previews, in Bootstrap and Tailwind, and the page says to add ui.js", async ({ page }) => {
+test("the docs: charts draw in the previews, and the page says to add ui.js", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/components/line-chart");
   await expect(page.getByRole("heading", { name: /Line chart/, level: 1 })).toBeVisible();
@@ -172,9 +172,6 @@ test("the docs: charts draw in the previews, in Bootstrap and Tailwind, and the 
   await slow(several.frameLocator("iframe").locator(".ui-chart-plot svg")).toBeVisible();
   await expect(several.frameLocator("iframe").locator(".ui-chart-legend li")).toHaveCount(3);
 
-  await page.getByRole("group", { name: "Framework" }).getByRole("button", { name: "Tailwind" }).click();
-  await several.scrollIntoViewIfNeeded();
-  await slow(several.frameLocator("iframe").locator(".ui-chart-plot svg")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Components" }).getByRole("link", { name: /Segmented bar/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
