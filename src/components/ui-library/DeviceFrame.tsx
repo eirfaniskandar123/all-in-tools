@@ -9,8 +9,9 @@ export type Device = keyof typeof DEVICE_WIDTHS;
 /**
  * A frame at its real width, scaled down to fit when the column is narrower. The page inside
  * still sees the full width, so screen-size classes switch exactly as they would on a device.
+ * With no width it fills the column (desktop), so switching widths keeps the same frame inside.
  */
-export function DeviceFrame({ width, children }: { width: number; children: React.ReactNode }) {
+export function DeviceFrame({ width, children, className }: { width?: number; children: React.ReactNode; className?: string }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(0);
@@ -24,13 +25,13 @@ export function DeviceFrame({ width, children }: { width: number; children: Reac
     if (inner.current) ro.observe(inner.current);
     return () => ro.disconnect();
   }, []);
-  const scale = avail && width > avail ? avail / width : 1;
+  const scale = width && avail && width > avail ? avail / width : 1;
   return (
     <div ref={outer} className="overflow-hidden" style={{ height: height * scale }}>
       <div
         ref={inner}
-        className="overflow-hidden rounded-lg ring-1 ring-border"
-        style={{ width, transform: scale < 1 ? `scale(${scale})` : undefined, transformOrigin: "top left", margin: scale < 1 ? 0 : "0 auto" }}
+        className={className ?? "overflow-hidden rounded-lg ring-1 ring-border"}
+        style={{ width: width ?? "100%", transform: scale < 1 ? `scale(${scale})` : undefined, transformOrigin: "top left", margin: scale < 1 ? 0 : "0 auto" }}
       >
         {children}
       </div>

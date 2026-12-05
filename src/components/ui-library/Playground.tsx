@@ -53,8 +53,8 @@ export function Playground({ lib }: { lib: Library }) {
   const width = WIDTHS[p.device];
 
   return (
-    <section id="playground" aria-labelledby="playground-h" className="scroll-mt-20 pt-8">
-      <h2 id="playground-h" className="text-xl font-semibold tracking-tight">
+    <section id="playground" aria-labelledby="playground-h" className="scroll-mt-20 pt-16">
+      <h2 id="playground-h" className="text-2xl font-semibold tracking-tight">
         Playground
       </h2>
       <p className="mb-3 mt-1 max-w-[68ch] text-muted-foreground">Build a button and see it in every state, and at phone, tablet and desktop width. The code below changes as you go.</p>
@@ -134,7 +134,16 @@ export function Playground({ lib }: { lib: Library }) {
             <pre className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere font-mono text-[12.5px] leading-relaxed text-zinc-300">
               <code dangerouslySetInnerHTML={{ __html: highlight(code) }} />
             </pre>
-            <CopyButton text={code} label={`Copy the playground ${lib.lang === "blade" ? "Blade" : "HTML"}`} />
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <div role="group" aria-label="Code to show" className="inline-flex gap-0.5 rounded-lg border border-border bg-card p-0.5">
+                {(["html", "blade"] as const).map((l) => (
+                  <button key={l} type="button" aria-pressed={lib.lang === l} onClick={() => lib.setLang(l)} className={cn("h-7 rounded-md px-2.5 text-xs font-medium", lib.lang === l ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                    {l === "html" ? "HTML" : "Blade"}
+                  </button>
+                ))}
+              </div>
+              <CopyButton text={code} label={`Copy the playground ${lib.lang === "blade" ? "Blade" : "HTML"}`} />
+            </div>
           </div>
         </div>
       </div>

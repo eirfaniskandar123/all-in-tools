@@ -14,14 +14,14 @@ export const TABLE: UiComponent = {
   name: "Table",
   group: "display",
   tag: "x-pt.table",
-  lede: "A table that stays readable on phones: it scrolls sideways, or turns into cards, or folds its less important columns away. Give it the column names, then loop over your rows. Columns with a key become sort links, and an empty table shows a message.",
+  lede: "A table that stays readable on phones, with sort links and an empty message.",
   uses: ["icon"],
   icons: ["arrow-up", "arrow-down", "chevrons-up-down"],
   examples: [
     {
       id: "basic",
       title: "Sort links and row actions",
-      text: "Give a column a key to make it sortable: <code>['total' =&gt; 'Total']</code> adds <code>?sort=total&amp;direction=asc</code>.",
+      text: "Give it the column names, then loop over your rows. A column with a key becomes a sort link: <code>['total' =&gt; 'Total']</code> adds <code>?sort=total&amp;direction=asc</code>.",
       blade: `<x-pt.table :headers="['Order', 'Customer', 'Status', 'total' => 'Total', '']" hover>\n    @foreach ($orders as $order)\n        <tr>\n            <td>#{{ $order->number }}</td>\n            <td>{{ $order->customer }}</td>\n            <td><x-pt.badge :color="$order->statusColor">{{ $order->status }}</x-pt.badge></td>\n            <td>RM {{ $order->total }}</td>\n            <td class="text-end"><x-pt.button variant="ghost" size="sm" icon="pencil" label="Edit order {{ $order->number }}" /></td>\n        </tr>\n    @endforeach\n</x-pt.table>`,
       html: `<div class="ui-table-wrap">\n  <table class="ui-table ui-table-hover">\n    <thead>\n      <tr>\n        <th scope="col">Order</th>\n        <th scope="col">Customer</th>\n        <th scope="col">Status</th>\n        <th scope="col" aria-sort="descending"><a href="?sort=total&amp;direction=asc" class="ui-table-sort">Total ${svg("arrow-down")}</a></th>\n        <th scope="col"><span class="visually-hidden">Actions</span></th>\n      </tr>\n    </thead>\n    <tbody>\n${ORDERS.map(
         ([n, c, s, col, t]) =>
@@ -31,27 +31,27 @@ export const TABLE: UiComponent = {
     {
       id: "empty",
       title: "No rows yet",
-      text: "With <code>empty</code>, a table without rows says so instead of showing only headings.",
+      text: "With <code>empty</code>, a table with no rows says so, instead of showing only its headings.",
       blade: `<x-pt.table :headers="['Order', 'Customer', 'Total']" empty="No orders yet. They'll show here when customers buy." />`,
       html: `<div class="ui-table-wrap">\n  <table class="ui-table">\n    <thead>\n      <tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Total</th></tr>\n    </thead>\n    <tbody>\n      <tr><td colspan="3" class="ui-table-empty">No orders yet. They'll show here when customers buy.</td></tr>\n    </tbody>\n  </table>\n</div>`,
     },
     ...TABLE_MOBILE,
   ],
   options: [
-    ["headers", "[]", "Column names. A column with a key is a sort link: ['Order', 'total' => 'Total']."],
-    ["empty", "none", "Message when there are no rows."],
+    ["headers", "[]", "The column names. A column with a key is a sort link: <code>['Order', 'total' => 'Total']</code>."],
+    ["empty", "none", "The message when there are no rows."],
     ["hover", "false", "Highlights the row under the pointer."],
     ["striped", "false", "Shades every other row."],
-    ["mobile", "none", "What it does on phones: cards, scroll (the first column stays) or columns (folds columns by priority). None scrolls sideways."],
-    ["priority", "[]", "With mobile=\"columns\": which columns fold away, by name: ['Date' => 2, 'Payment' => 3]. 3 folds first."],
-    ["compact", "false", "Shorter rows."],
-    ["height", "none", "A height like 20rem: the table scrolls inside it and the header stays in view."],
+    ["mobile", "none", "What it does on phones. <code>cards</code> makes each row a card, <code>scroll</code> keeps the first column in place, and <code>columns</code> folds columns away by priority. Without it, the table scrolls sideways."],
+    ["priority", "[]", "With <code>mobile=\"columns\"</code>, which columns fold away: <code>['Date' => 2, 'Payment' => 3]</code>. 3 folds first."],
+    ["compact", "false", "Makes the rows shorter."],
+    ["height", "none", "A height like <code>20rem</code>. The table scrolls inside it, and the header stays in view."],
   ],
   a11y: [
-    'Headings use <code>&lt;th scope="col"&gt;</code>, and the sorted column has <code>aria-sort</code>.',
-    "Give action columns a hidden heading, like Actions.",
-    "As cards, ui.js keeps the table's roles, so screen readers still read it as a table.",
-    "The fewer-columns button says what it shows (Show more: #1042) and whether it's open.",
+    '<b>Headings.</b> They use <code>&lt;th scope="col"&gt;</code>, and the sorted column has <code>aria-sort</code>.',
+    "<b>Action columns.</b> Give them a hidden heading, like Actions.",
+    "<b>Cards.</b> ui.js keeps the table's roles, so screen readers still read it as a table.",
+    "<b>Fewer columns.</b> The button says what it shows, like Show more: #1042, and whether it's open.",
   ],
   source: `{{-- Table that stays readable on phones (mobile="cards|scroll|columns"). Columns with a key are sort links. Docs: /components/table --}}
 @props(['headers' => [], 'empty' => null, 'hover' => false, 'striped' => false, 'compact' => false, 'mobile' => null, 'height' => null, 'priority' => []])
@@ -105,14 +105,14 @@ export const STAT: UiComponent = {
   name: "Stat card",
   group: "display",
   tag: "x-pt.stat",
-  lede: "A number for a dashboard, like today's sales, with a change that turns green or red by itself, and a small trend line if you like.",
+  lede: "A number for a dashboard, with its change and an optional trend line.",
   uses: ["icon", "sparkline"],
   icons: ["trending-up", "trending-down"],
   examples: [
     {
       id: "row",
       title: "A row of stats",
-      text: "A <code>change</code> that starts with a minus is red; anything else is green.",
+      text: "A <code>change</code> that starts with a minus turns red. Anything else is green.",
       blade: `<div class="row g-3">\n    <div class="col-sm-4"><x-pt.stat label="Sales today" value="RM 4,812" change="+12%" hint="vs yesterday" /></div>\n    <div class="col-sm-4"><x-pt.stat label="Orders" value="38" change="+4" /></div>\n    <div class="col-sm-4"><x-pt.stat label="Refunds" value="2" change="-1" /></div>\n</div>`,
       html: `<div class="row g-3">\n${[
         ["Sales today", "RM 4,812", "+12%", "vs yesterday"],
@@ -129,12 +129,12 @@ export const STAT: UiComponent = {
   options: [
     ["label", "required", "What the number is."],
     ["value", "required", "The number, already formatted."],
-    ["change", "none", 'The change since last time, like "+12%". A minus makes it red.'],
-    ["hint", "none", 'Small text after the change, like "vs last month".'],
-    ["href", "none", "Makes the card a link, for example to the full report."],
-    ["trend", "none", 'Numbers for a <a href="/components/sparkline">sparkline</a> across the bottom, oldest first, like sales per day. Needs ui.css and ui.js 2.2 or later.'],
+    ["change", "none", "The change since last time, like <code>+12%</code>. A minus makes it red."],
+    ["hint", "none", "Small text after the change, like vs last month."],
+    ["href", "none", "Makes the card a link, like to the full report."],
+    ["trend", "none", 'Numbers for a <a href="/components/sparkline">sparkline</a> across the bottom, oldest first. Needs ui.js 2.2 or later.'],
   ],
-  a11y: ["The change has an arrow icon as well as a colour, so it's clear without colour."],
+  a11y: ["<b>Not only colour.</b> The change has an arrow as well as a colour, so it's clear without colour."],
   source: `{{-- A dashboard number: <x-pt.stat label="Sales" value="RM 4,812" change="+12%" />. Docs: /components/stat --}}
 @props(['label', 'value', 'change' => null, 'hint' => null, 'href' => null, 'trend' => null])
 
@@ -166,12 +166,12 @@ export const AVATAR: UiComponent = {
   name: "Avatar",
   group: "display",
   tag: "x-pt.avatar",
-  lede: "A round picture of a person, or their initials when there's no picture.",
+  lede: "A person's picture in a circle, or their initials when there's no picture.",
   examples: [
     {
       id: "basic",
       title: "Initials, colours and sizes",
-      text: "Without <code>src</code> it shows the initials. Any colour; sizes <code>sm</code> and <code>lg</code>.",
+      text: "Without <code>src</code> it shows the initials, in any colour. The sizes are <code>sm</code> and <code>lg</code>.",
       blade: `<x-pt.avatar name="Aisyah Rahman" size="sm" />\n<x-pt.avatar name="Daniel Tan" color="success" />\n<x-pt.avatar name="Priya Nair" color="warning" size="lg" />`,
       html: `<div class="d-flex align-items-center gap-2">\n  <span class="ui-avatar ui-avatar-sm" role="img" aria-label="Aisyah Rahman">AR</span>\n  <span class="ui-avatar ui-avatar-success" role="img" aria-label="Daniel Tan">DT</span>\n  <span class="ui-avatar ui-avatar-warning ui-avatar-lg" role="img" aria-label="Priya Nair">PN</span>\n</div>`,
     },
@@ -184,12 +184,12 @@ export const AVATAR: UiComponent = {
     },
   ],
   options: [
-    ["name", "required", "The person's name: the initials and the picture's alt text."],
-    ["src", "none", "Picture address."],
-    ["size", "normal", "sm or lg."],
-    ["color", "primary", "Background colour for the initials."],
+    ["name", "required", "The person's name. It gives the initials and the picture's alt text."],
+    ["src", "none", "The picture's address."],
+    ["size", "normal", "<code>sm</code> or <code>lg</code>."],
+    ["color", "primary", "The background colour behind the initials."],
   ],
-  a11y: ['Initials have <code>role="img"</code> and the full name as their label; pictures have the name as alt text.'],
+  a11y: ['<b>Name.</b> Initials have <code>role="img"</code> with the full name as their label. A picture has the name as its alt text.'],
   source: `{{-- Round picture, or initials: <x-pt.avatar name="Aisyah Rahman" />. Docs: /components/avatar --}}
 @props(['name', 'src' => null, 'size' => null, 'color' => 'primary'])
 
@@ -212,12 +212,12 @@ export const DETAILS: UiComponent = {
   name: "Details list",
   group: "display",
   tag: "x-pt.details",
-  lede: "Labels and values side by side, for show pages like an order's details. Empty values show a dash.",
+  lede: "Labels and values side by side, for pages like an order's details.",
   examples: [
     {
       id: "basic",
       title: "In a card",
-      text: "Labels above values on phones, side by side from the <code>sm</code> width up.",
+      text: "Labels sit above values on phones, and beside them from the <code>sm</code> width up. An empty value shows a dash.",
       blade: `<x-pt.card title="Order #1042" style="max-width: 32rem">\n    <x-pt.details :items="[\n        'Customer' => 'Aisyah Rahman',\n        'Email' => 'aisyah@example.com',\n        'Delivery' => 'Pos Laju, ships tomorrow',\n        'Notes' => null,\n    ]" />\n</x-pt.card>`,
       html: `<div class="ui-card" style="max-width: 32rem">\n  <h3 class="ui-card-title">Order #1042</h3>\n  <dl class="ui-details">\n${[
         ["Customer", "Aisyah Rahman"],
@@ -229,8 +229,8 @@ export const DETAILS: UiComponent = {
         .join("\n")}\n  </dl>\n</div>`,
     },
   ],
-  options: [["items", "[]", "Label => value. For a badge or a link as a value, write the rows yourself in the slot."]],
-  a11y: ["It's a real description list (<code>&lt;dl&gt;</code>), so screen readers read each label with its value."],
+  options: [["items", "[]", "<code>label => value</code>. For a badge or a link as a value, write the rows yourself in the slot."]],
+  a11y: ["<b>Description list.</b> It's a real <code>&lt;dl&gt;</code>, so screen readers read each label with its value."],
   source: `{{-- Labels and values: <x-pt.details :items="['Customer' => $order->name]" />. Docs: /components/details --}}
 @props(['items' => []])
 
@@ -251,12 +251,12 @@ export const LIST_GROUP: UiComponent = {
   name: "List group",
   group: "display",
   tag: "x-pt.list-group",
-  lede: "A list in a box, for settings menus or short lists. Give it items, or write the lines yourself.",
+  lede: "A list in a box, for settings menus or short lists.",
   examples: [
     {
       id: "links",
       title: "Links",
-      text: "<code>active</code> marks the current one.",
+      text: "Give it items as <code>text => link</code>. <code>active</code> marks the current one.",
       blade: `<x-pt.list-group active="Profile" style="max-width: 20rem" :items="[\n    'Profile' => '/settings/profile',\n    'Password' => '/settings/password',\n    'Notifications' => '/settings/notifications',\n]" />`,
       html: `<div class="ui-list" style="max-width: 20rem">\n  <a href="/settings/profile" class="ui-list-item" aria-current="true">Profile</a>\n  <a href="/settings/password" class="ui-list-item">Password</a>\n  <a href="/settings/notifications" class="ui-list-item">Notifications</a>\n</div>`,
     },
@@ -269,11 +269,11 @@ export const LIST_GROUP: UiComponent = {
     },
   ],
   options: [
-    ["items", "[]", "Text => link (or a plain list of text)."],
+    ["items", "[]", "<code>text => link</code>, or a plain list of text."],
     ["active", "none", "The text of the current item."],
-    ["flush", "false", "No outer border, for use inside a card."],
+    ["flush", "false", "Leaves out the outer border, for use inside a card."],
   ],
-  a11y: ['The current link has <code>aria-current</code>.'],
+  a11y: ["<b>Current item.</b> Its link has <code>aria-current</code>."],
   source: `{{-- List in a box: <x-pt.list-group :items="['Profile' => '/profile']" />. Docs: /components/list-group --}}
 @props(['items' => [], 'active' => null, 'flush' => false])
 
@@ -308,19 +308,19 @@ export const ACCORDION: UiComponent = {
   name: "Accordion",
   group: "display",
   tag: "x-pt.accordion",
-  lede: "Sections that open and close, for FAQs or long forms. Fill it with x-pt.accordion-item. It uses Bootstrap's JavaScript.",
+  lede: "Sections that open and close, using Bootstrap's JavaScript.",
   uses: ["accordion-item"],
   examples: [
     {
       id: "basic",
       title: "FAQ",
-      text: "Click a question to open it. The arrow turns as it opens.",
+      text: "Fill it with <code>x-pt.accordion-item</code>. Click a question to open it, and the arrow turns.",
       blade: `<x-pt.accordion>\n${FAQ.map(([q, a], i) => `    <x-pt.accordion-item title="${q}"${i === 0 ? " open" : ""}>${a}</x-pt.accordion-item>`).join("\n")}\n</x-pt.accordion>`,
       html: `<div class="ui-accordion">\n${FAQ.map(([q, a], i) => accItem(`faq-${i + 1}`, q, a, i === 0)).join("\n")}\n</div>`,
     },
   ],
-  options: [["flush", "false", "No outer border, for use inside a card."]],
-  a11y: ["Each heading is a button with <code>aria-expanded</code> and <code>aria-controls</code>, so it works with the keyboard and screen readers."],
+  options: [["flush", "false", "Leaves out the outer border, for use inside a card."]],
+  a11y: ["<b>Keyboard.</b> Each heading is a button with <code>aria-expanded</code> and <code>aria-controls</code>, so it works with the keyboard and screen readers."],
   source: `{{-- Sections that open and close. Fill it with x-pt.accordion-item. Docs: /components/accordion --}}
 @props(['flush' => false])
 
@@ -335,7 +335,7 @@ export const ACCORDION_ITEM: UiComponent = {
   name: "Accordion item",
   group: "display",
   tag: "x-pt.accordion-item",
-  lede: "One section of an accordion. Anything can go inside, even a form.",
+  lede: "One section of an accordion, holding anything, even a form.",
   uses: ["icon"],
   icons: ["chevron-down"],
   examples: [
@@ -349,9 +349,9 @@ export const ACCORDION_ITEM: UiComponent = {
   ],
   options: [
     ["title", "required", "The heading you click."],
-    ["open", "false", "Open at the start."],
+    ["open", "false", "Shows it open at the start."],
   ],
-  a11y: ["The heading level is h3; use <code>heading=\"h2\"</code> to match your page."],
+  a11y: ["<b>Heading.</b> It's an <code>&lt;h3&gt;</code>. Use <code>heading=\"h2\"</code> to fit your page."],
   source: `{{-- One section of x-pt.accordion: <x-pt.accordion-item title="…">…</x-pt.accordion-item>. Docs: /components/accordion-item --}}
 @props(['title', 'open' => false, 'heading' => 'h3'])
 
@@ -396,8 +396,8 @@ export const TIMELINE: UiComponent = {
         .join("\n")}\n</ol>`,
     },
   ],
-  options: [["items", "[]", "Each item: ['title' => …, 'time' => …, 'text' => …, 'color' => …]. Only title is needed."]],
-  a11y: ["It's an ordered list, so screen readers say how many events there are."],
+  options: [["items", "[]", "One array per event: <code>['title' => …, 'time' => …, 'text' => …, 'color' => …]</code>. Only <code>title</code> is needed."]],
+  a11y: ["<b>Ordered list.</b> Screen readers say how many events there are."],
   source: `{{-- Events in order: <x-pt.timeline :items="$events" />. Docs: /components/timeline --}}
 @props(['items' => []])
 
@@ -425,13 +425,13 @@ export const EMPTY: UiComponent = {
   name: "Empty state",
   group: "display",
   tag: "x-pt.empty",
-  lede: "What to show when a list has nothing in it yet, with a button for the first step.",
+  lede: "What to show when a list is empty, with a button for the first step.",
   uses: ["icon"],
   examples: [
     {
       id: "basic",
       title: "No orders yet",
-      text: "A <code>title</code>, a sentence in the slot, and a button in the <code>action</code> slot.",
+      text: "Give it a <code>title</code>, a sentence in the slot, and a button in the <code>action</code> slot.",
       blade: `<x-pt.empty title="No orders yet" icon="inbox">\n    Orders show here when customers buy. Share your shop link to get the first one.\n    <x-slot:action>\n        <x-pt.button icon="copy">Copy shop link</x-pt.button>\n    </x-slot:action>\n</x-pt.empty>`,
       html: `<div class="ui-empty">\n  <div class="ui-empty-icon">${svg("inbox")}</div>\n  <h3 class="ui-empty-title">No orders yet</h3>\n  <p class="ui-empty-text">Orders show here when customers buy. Share your shop link to get the first one.</p>\n  ${btnHtml({ label: "Copy shop link", icon: "copy" })}\n</div>`,
     },
@@ -441,7 +441,7 @@ export const EMPTY: UiComponent = {
     ["icon", "inbox", "Any icon name."],
     ["action (slot)", "none", "A button for the first step."],
   ],
-  a11y: ["The icon is decorative; the title says what's going on."],
+  a11y: ["<b>Icon.</b> It's decorative. The title says what's going on."],
   source: `{{-- Nothing here yet: <x-pt.empty title="No orders yet">…</x-pt.empty>. Docs: /components/empty --}}
 @props(['title', 'icon' => 'inbox', 'action' => null])
 

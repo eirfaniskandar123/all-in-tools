@@ -212,14 +212,18 @@ export const DATA_TABLE: UiComponent = {
   tag: "x-pt.data-table",
   since: 6,
   script: true,
-  lede: "A table for admin pages: search, filters, sorting, ticking rows for bulk actions, and pages, in one component. It reads your Laravel paginator, keeps everything in the address bar, and turns into cards on phones.",
+  lede: "An admin table with search, filters, sorting and bulk actions.",
+  basic: {
+    text: "Give it your paginator and the columns. Each row is a normal <code>&lt;tr&gt;</code>, so you decide what goes in the cells. Search, sorting and pages are kept in the page address, so a filtered view can be shared as a link.",
+    code: "<x-pt.data-table id=\"orders\" :rows=\"$orders\" noun=\"orders\"\n    :columns=\"['number' => 'Order', 'customer' => 'Customer', 'total' => ['Total', 'align' => 'end']]\">\n    @foreach ($orders as $order)\n        <tr>\n            <td>#{{ $order->number }}</td>\n            <td>{{ $order->customer_name }}</td>\n            <td class=\"ui-num\">RM {{ $order->total }}</td>\n        </tr>\n    @endforeach\n</x-pt.data-table>",
+  },
   uses: ["table-toolbar", "column-picker", "filter-chips", "bulk-actions", "row-check", "table-footer", "person", "row-actions", "pagination", "icon"],
   icons: ICON_PROPS,
   examples: [
     {
       id: "orders",
       title: "Orders",
-      text: 'Search, the Status filter, sorting by a heading, ticking rows (the bar shows what to do with them), the ⋯ menu, rows per page and pages. Everything is in the address bar, so a filtered view is a link you can share. The ⋯ menu, column picker and select all need ui.js.',
+      text: "Search, filter by status, or tick a few rows to see the bulk bar.",
       blade: FULL_BLADE,
       html: FULL,
       column: true,
@@ -228,7 +232,7 @@ export const DATA_TABLE: UiComponent = {
     {
       id: "phone",
       title: "On a phone",
-      text: 'The same table on a phone: each order is a card with its tick box, number and ⋯ menu on top, and the toolbar\'s buttons wrap onto a second line. <code>mobile="scroll"</code> or <code>"columns"</code> instead, as on the <a href="/components/table#cards">Table</a>.',
+      text: 'Each row becomes a card, with its tick box and ⋯ menu on top. Set <code>mobile="scroll"</code> or <code>"columns"</code> for another layout, as on the <a href="/components/table#cards">Table</a>.',
       blade: FULL_BLADE,
       html: FULL,
       preview: `<div style="max-width: 24rem; margin: 0 auto">\n${FULL}\n</div>`,
@@ -236,8 +240,8 @@ export const DATA_TABLE: UiComponent = {
     },
     {
       id: "client",
-      title: "Small tables: search and sort in the browser",
-      text: 'For a short list that\'s all on the page (a team, a price list): <code>client</code> searches as you type and sorts when you click a heading, with no page load. Needs ui.js. Use the server for anything that has pages.',
+      title: "Search in the browser",
+      text: "For a short list that fits on one page, like a team. Add <code>client</code>, and search and sorting work with no page load.",
       blade: `<x-pt.data-table id="team" :rows="$members" client search="Search the team" noun="people" :per-page="[]"
     :columns="['name' => ['Name', 'sort' => true], 'role' => ['Role', 'sort' => true], 'orders' => ['Orders packed', 'sort' => true, 'align' => 'end']]">
     @foreach ($members as $member)
@@ -253,26 +257,26 @@ export const DATA_TABLE: UiComponent = {
     },
   ],
   options: [
-    ["id", "table", "Names the table's forms ({id}-find, {id}-bulk) and where the column picker remembers its choice. Give each table on a page its own."],
-    ["rows", "required", "What ->paginate() returned (or a collection, with client)."],
-    ["columns", "[]", "key => 'Name', or key => ['Name', 'sort' => true, 'align' => 'end', 'priority' => 2, 'hideable' => true]. A column named '' is the actions column."],
-    ["filters", "[]", "Filter menus: 'status' => ['Paid', 'Pending'] (or value => label). Sent as ?status[]=Paid."],
-    ["search", "Search", "The search box's placeholder; false for none. Sent as ?q=."],
-    ["selectable", "false", "A tick box on each row (x-pt.row-check) and the bulk bar."],
-    ["bulk-action", "this page", "Where the bulk bar posts: ids[] and the button's action."],
-    ["mobile", "cards", "On phones: cards, scroll or columns."],
-    ["noun", "rows", "What the rows are: Showing 1–10 of 248 orders."],
-    ["per-page", "[10, 25, 50]", "Rows per page to offer; [] for none."],
-    ["empty", "Nothing here yet.", "Message when there are no rows (searches get their own, with a way back)."],
-    ["client", "false", "Search and sort in the browser instead (needs ui.js)."],
-    ["actions slot", "none", "Buttons beside the search: links or type=\"button\", since the toolbar is a form."],
-    ["bulk slot", "none", "Buttons for the ticked rows: type=\"submit\" with a name and value."],
+    ["id", "table", "Names the table's forms, and where the column picker remembers its choice. Give each table on a page its own."],
+    ["rows", "required", "The paginator from <code>->paginate()</code>. With <code>client</code>, a collection."],
+    ["columns", "[]", "The columns to show: <code>'total' => 'Total'</code>. Add <code>'sort' => true</code> to make one sortable, <code>'align' => 'end'</code> for numbers, or <code>'hideable' => true</code> for the column picker. A column named <code>''</code> holds the row menu."],
+    ["filters", "[]", "A filter menu for each key: <code>'status' => ['Paid', 'Pending']</code>. It's sent as <code>?status[]=Paid</code>."],
+    ["search", "Search", "The search box's placeholder. <code>false</code> hides the box."],
+    ["selectable", "false", "Adds a tick box to each row, and the bulk bar."],
+    ["bulk-action", "this page", "Where the bulk bar sends the ticked rows, as <code>ids[]</code> and the button's <code>action</code>."],
+    ["mobile", "cards", "How it looks on phones: <code>cards</code>, <code>scroll</code> or <code>columns</code>."],
+    ["noun", "rows", "Names the rows in the footer: \"Showing 1–10 of 248 orders\"."],
+    ["per-page", "[10, 25, 50]", "The rows-per-page choices. <code>[]</code> hides the menu."],
+    ["empty", "Nothing here yet.", "The message when there are no rows. A search that finds nothing gets its own, with a way back."],
+    ["client", "false", "Searches and sorts in the browser, with no page load. Needs ui.js."],
+    ["actions slot", "none", "Buttons beside the search. Use links or <code>type=\"button\"</code>, since the toolbar is a form."],
+    ["bulk slot", "none", "Buttons for the ticked rows: <code>type=\"submit\"</code> with a <code>name</code> and <code>value</code>."],
   ],
   a11y: [
-    "The toolbar is a search form (<code>role=\"search\"</code>); every box has a label, also the hidden ones on the tick boxes.",
-    "Sorted columns have <code>aria-sort</code>; filter menus are fieldsets with a legend.",
-    "Menus are <code>&lt;details&gt;</code>: they open with Enter or Space, and ui.js closes them with Escape.",
-    "The bulk bar says how many are ticked, and select all is half-ticked when only some are.",
+    "<b>Search form.</b> The toolbar is marked as a search (<code>role=\"search\"</code>), and every field has a label, the tick boxes too.",
+    "<b>Sorting.</b> A sorted heading tells screen readers its direction, with <code>aria-sort</code>.",
+    "<b>Menus.</b> Filter menus open with Enter or Space, and close with Escape.",
+    "<b>Bulk bar.</b> It says how many rows are ticked. Select all shows a dash when only some are.",
   ],
   usage: USAGE,
   source: `{{-- A table for admin pages: search, filters, sorting, ticking rows and pages. Needs ui.js for select all, menus and the column picker. Docs: /components/data-table --}}
@@ -373,14 +377,14 @@ export const TABLE_TOOLBAR: UiComponent = {
   group: "tables",
   tag: "x-pt.table-toolbar",
   since: 6,
-  lede: "Search, filter menus and buttons above a table, as one GET form. It keeps the sort when you search, and goes back to page 1. Around your own table, or inside x-pt.data-table.",
+  lede: "Search, filter menus and buttons above a table, as one GET form.",
   uses: ["column-picker", "icon"],
   icons: ["search", "filter"],
   examples: [
     {
       id: "basic",
       title: "Search, a filter menu and buttons",
-      text: 'The filter menu is a <code>&lt;details&gt;</code>, so it opens without a script; Apply sends <code>?status[]=Paid&amp;status[]=Shipped</code>. Buttons in the slot are links (or <code>type="button"</code>), since the toolbar is a form.',
+      text: 'Use it around your own table, or inside <code>x-pt.data-table</code>. Searching keeps the sort and goes back to page 1. The filter menu is a <code>&lt;details&gt;</code>, so it opens without a script, and Apply sends <code>?status[]=Paid&amp;status[]=Shipped</code>. Buttons in the slot are links or <code>type="button"</code>, since the toolbar is a form.',
       blade: `<x-pt.table-toolbar id="orders" search="Search orders" :filters="['status' => ['Paid', 'Pending', 'Shipped', 'Refunded', 'Cancelled']]">
     <x-pt.button icon="plus" href="/orders/create">New order</x-pt.button>
 </x-pt.table-toolbar>`,
@@ -390,14 +394,14 @@ export const TABLE_TOOLBAR: UiComponent = {
     },
   ],
   options: [
-    ["id", "table", "The form is {id}-find; a footer's rows per page joins it."],
-    ["search", "Search", "Placeholder for ?q=; false for none."],
-    ["filters", "[]", "'status' => ['Paid', 'Pending'], or value => label."],
-    ["columns", "[]", "key => 'Name' for the column picker (x-pt.column-picker)."],
-    ["client", "false", "Search in the browser (with x-pt.data-table client)."],
+    ["id", "table", "Names the form <code>{id}-find</code>. A footer's rows per page joins it."],
+    ["search", "Search", "The placeholder for <code>?q=</code>. <code>false</code> hides the box."],
+    ["filters", "[]", "<code>'status' => ['Paid', 'Pending']</code>, or <code>value => label</code>."],
+    ["columns", "[]", "<code>key => 'Name'</code>, for the column picker."],
+    ["client", "false", "Searches in the browser, with <code>x-pt.data-table client</code>."],
     ["slot", "none", "Buttons on the right."],
   ],
-  a11y: ['A search form (<code>role="search"</code>) with a label for the box, hidden visually.', "Each filter menu is a fieldset with a legend."],
+  a11y: ['<b>Search form.</b> It has <code>role="search"</code>, and the box has a label that\'s hidden visually.', "<b>Filter menus.</b> Each is a fieldset with a legend."],
   source: `{{-- Search, filter menus and buttons above a table, as one GET form ({id}-find). Docs: /components/table-toolbar --}}
 @props(['id' => 'table', 'search' => 'Search', 'filters' => [], 'columns' => [], 'client' => false])
 
@@ -453,21 +457,21 @@ export const COLUMN_PICKER: UiComponent = {
   tag: "x-pt.column-picker",
   since: 6,
   script: true,
-  lede: "Lets people hide columns they don't need. ui.js hides them and remembers the choice for that table in the browser. Without ui.js it stays out of sight.",
+  lede: "Lets people hide the columns they don't need.",
   uses: ["icon"],
   icons: ["columns-3"],
   examples: [
     {
       id: "basic",
       title: "Show or hide columns",
-      text: 'Each box names a column by its <code>data-column</code> on the heading. The choice is kept per table (its <code>id</code>), so the page opens the same way next time.',
+      text: "Each box names a column by the <code>data-column</code> on its heading. ui.js hides the columns and remembers the choice per table, by its <code>id</code>, so the page opens the same way next time. Without ui.js the picker stays out of sight.",
       blade: `<x-pt.column-picker :columns="['date' => 'Date', 'payment' => 'Payment']" />`,
       html: columnPicker([["date", "Date"], ["payment", "Payment"]]),
       preview: `<div style="min-height: 9.5rem">${columnPicker([["date", "Date"], ["payment", "Payment"]]).replace(" hidden>", " open>")}</div>`,
     },
   ],
-  options: [["columns", "[]", "key => 'Name': the columns people may hide. The key matches data-column on the heading."]],
-  a11y: ["A fieldset of tick boxes with a legend; hidden columns are hidden for screen readers too."],
+  options: [["columns", "[]", "<code>key => 'Name'</code> for the columns people may hide. The key matches <code>data-column</code> on the heading."]],
+  a11y: ["<b>Fieldset.</b> The tick boxes sit in a fieldset with a legend. Hidden columns are hidden from screen readers too."],
   source: `{{-- Show or hide a table's columns; ui.js does it and remembers. Docs: /components/column-picker --}}
 @props(['columns' => []])
 
@@ -491,20 +495,20 @@ export const FILTER_CHIPS: UiComponent = {
   group: "tables",
   tag: "x-pt.filter-chips",
   since: 6,
-  lede: "The search and filters in use, each with a button to remove it, and Clear filters. It reads them from the address bar, so there's nothing to pass but the filter names.",
+  lede: "The search and filters in use, each with a button to remove it.",
   uses: ["icon"],
   icons: ["x"],
   examples: [
     {
       id: "basic",
       title: "Filters in use",
-      text: "Removing one keeps the others, the sort and rows per page, and goes back to page 1. Nothing shows when no filter is in use.",
+      text: "It reads them from the page address, so you only pass the filter names. Removing one keeps the others, the sort and rows per page, and goes back to page 1. Nothing shows when no filter is in use.",
       blade: `<x-pt.filter-chips :filters="['status' => ['Paid', 'Pending', 'Shipped', 'Refunded', 'Cancelled']]" />`,
       html: chips(),
     },
   ],
-  options: [["filters", "[]", "The same filters as the toolbar: 'status' => [...]. The search (?q=) gets a chip too."]],
-  a11y: ["Each remove button says what it removes (Remove Status: Paid)."],
+  options: [["filters", "[]", "The same filters as the toolbar: <code>'status' => [...]</code>. The search gets a chip too."]],
+  a11y: ["<b>Remove buttons.</b> Each says what it removes, like Remove Status: Paid."],
   source: `{{-- The search and filters in use, each removable, and Clear filters. Docs: /components/filter-chips --}}
 @props(['filters' => []])
 
@@ -538,13 +542,13 @@ export const BULK_ACTIONS: UiComponent = {
   tag: "x-pt.bulk-actions",
   since: 6,
   script: true,
-  lede: "What to do with the ticked rows. It's a POST form ({id}-bulk) that the row tick boxes belong to, so a button sends ids[] and its action. With ui.js it only shows while rows are ticked, says how many, and takes the toolbar's place.",
+  lede: "Buttons for the ticked rows, in a form the tick boxes belong to.",
   uses: [],
   examples: [
     {
       id: "basic",
       title: "With the ticked orders",
-      text: 'Put <code>type="submit"</code> buttons with a <code>name</code> and <code>value</code> in it. Your controller gets <code>ids[]</code> and <code>action</code>; check the user may change those rows. Ask before anything that can\'t be undone, like Delete here.',
+      text: 'Put <code>type="submit"</code> buttons with a <code>name</code> and <code>value</code> in it. Your controller gets <code>ids[]</code> and <code>action</code>, so check the user may change those rows. With ui.js the bar shows only while rows are ticked, and says how many. Ask before anything that can\'t be undone, like Delete here.',
       blade: `<x-pt.bulk-actions id="orders" action="/orders/bulk" noun="orders">
     <x-pt.button variant="outline" color="secondary" size="sm" type="submit" name="action" value="ship">Mark as shipped</x-pt.button>
     <x-pt.button variant="soft" color="danger" size="sm" type="submit" name="action" value="delete" onclick="return confirm('Delete the ticked orders?')">Delete</x-pt.button>
@@ -553,11 +557,11 @@ export const BULK_ACTIONS: UiComponent = {
     },
   ],
   options: [
-    ["id", "table", "The form is {id}-bulk; x-pt.row-check boxes belong to it."],
-    ["action", "this page", "Where the form posts."],
-    ["noun", "rows", "With the ticked orders (before ui.js counts them)."],
+    ["id", "table", "Names the form <code>{id}-bulk</code>. The <code>x-pt.row-check</code> boxes belong to it."],
+    ["action", "this page", "Where the form is sent."],
+    ["noun", "rows", "Names the rows, as in With the ticked orders, until ui.js counts them."],
   ],
-  a11y: ["The count is in the bar's first words, so it's read before the buttons."],
+  a11y: ["<b>Count first.</b> The bar starts with the count, so it's read before the buttons."],
   source: `{{-- What to do with the ticked rows: a POST form the row tick boxes belong to. ui.js shows it while rows are ticked. Docs: /components/bulk-actions --}}
 @props(['id' => 'table', 'action' => null, 'noun' => 'rows'])
 
@@ -576,13 +580,13 @@ export const ROW_CHECK: UiComponent = {
   group: "tables",
   tag: "x-pt.row-check",
   since: 6,
-  lede: "The tick box at the start of a row, for bulk actions. Inside x-pt.data-table it finds the table's bulk form by itself.",
+  lede: "The tick box at the start of a row, for bulk actions.",
   uses: [],
   examples: [
     {
       id: "basic",
       title: "In a row",
-      text: 'Give it the row\'s id and a label for screen readers. Elsewhere, give it the table\'s <code>id</code> too. A heading box with <code>data-ui-select-all</code> ticks every row (ui.js).',
+      text: "Give it the row's id and a label for screen readers. Inside <code>x-pt.data-table</code> it finds the bulk form by itself; elsewhere, give it the table's <code>id</code> too. A heading box with <code>data-ui-select-all</code> ticks every row, with ui.js.",
       blade: `<tr>
     <x-pt.row-check :value="$order->id" label="Select order {{ $order->number }}" />
     <td>#{{ $order->number }}</td>
@@ -591,11 +595,11 @@ export const ROW_CHECK: UiComponent = {
     },
   ],
   options: [
-    ["value", "required", "The row's id, sent as ids[]."],
-    ["label", "Select", "What a screen reader says: Select order #1052."],
-    ["id", "the table's", "The table's id, when it's not inside x-pt.data-table."],
+    ["value", "required", "The row's id, sent as <code>ids[]</code>."],
+    ["label", "Select", "What screen readers say, like Select order #1052."],
+    ["id", "the table's", "The table's id, when it's not inside <code>x-pt.data-table</code>."],
   ],
-  a11y: ["The label is hidden visually but read out."],
+  a11y: ["<b>Label.</b> It's hidden visually, but read out."],
   source: `{{-- A row's tick box for bulk actions. Inside x-pt.data-table it uses the table's id. Docs: /components/row-check --}}
 @aware(['id' => 'table'])
 @props(['value', 'label' => 'Select'])
@@ -610,24 +614,24 @@ export const PERSON: UiComponent = {
   group: "tables",
   tag: "x-pt.person",
   since: 6,
-  lede: "A person in a table cell (or anywhere): their initials, name and email. Long names and emails end with … instead of widening the column.",
+  lede: "A person's initials, name and email, for a table cell or anywhere else.",
   uses: [],
   examples: [
     {
       id: "basic",
       title: "Name and email",
-      text: 'The initials come from the name; pass <code>initials</code> or a <code>color</code> to change them.',
+      text: "The initials come from the name. Pass <code>initials</code> or a <code>color</code> to change them. A long name or email ends with … instead of widening the column.",
       blade: `<x-pt.person name="Aisyah Rahman" email="aisyah@kedaibatik.my" />`,
       html: person(ORDERS[0]),
     },
   ],
   options: [
     ["name", "required", "Their name."],
-    ["email", "none", "A second line in muted text."],
+    ["email", "none", "A second line, in muted text."],
     ["initials", "from the name", "What the circle shows."],
-    ["color", "primary", "The circle's colour, like success."],
+    ["color", "primary", "The circle's colour, like <code>success</code>."],
   ],
-  a11y: ["The initials are hidden from screen readers; the name is read once."],
+  a11y: ["<b>Read once.</b> The initials are hidden from screen readers, so the name is read only once."],
   source: `{{-- A person: initials, name and email. Docs: /components/person --}}
 @props(['name', 'email' => null, 'initials' => null, 'color' => null])
 
@@ -648,14 +652,14 @@ export const ROW_ACTIONS: UiComponent = {
   group: "tables",
   tag: "x-pt.row-actions",
   since: 6,
-  lede: "The ⋯ menu at the end of a row. It's a <details>, so it opens without a script; ui.js keeps it on screen over the table, closes it with Escape or a click elsewhere, and keeps only one open.",
+  lede: "The ⋯ menu at the end of a table row.",
   uses: ["icon"],
   icons: ["ellipsis"],
   examples: [
     {
       id: "basic",
       title: "View, edit and more",
-      text: 'Items are <code>&lt;a class="ui-dt-item"&gt;</code> (or buttons in a form); <code>ui-dt-item-danger</code> for the risky one, after an <code>&lt;hr&gt;</code>.',
+      text: 'Items are <code>&lt;a class="ui-dt-item"&gt;</code>, or buttons in a form. Put the risky one last, after an <code>&lt;hr&gt;</code>, with <code>ui-dt-item-danger</code>. It\'s a <code>&lt;details&gt;</code>, so it opens without a script. ui.js keeps it on screen, closes it with Escape or a click elsewhere, and keeps only one open.',
       blade: `<x-pt.row-actions label="Actions for order {{ $order->number }}">
     <a href="{{ route('orders.show', $order) }}" class="ui-dt-item"><x-pt.icon name="eye" />View</a>
     <a href="{{ route('orders.edit', $order) }}" class="ui-dt-item"><x-pt.icon name="pencil" />Edit</a>
@@ -667,10 +671,10 @@ export const ROW_ACTIONS: UiComponent = {
     },
   ],
   options: [
-    ["label", "Actions", "What the button says to screen readers: Actions for order #1052."],
+    ["label", "Actions", "What screen readers say for the button, like Actions for order #1052."],
     ["slot", "required", "The items."],
   ],
-  a11y: ["The ⋯ button has a label; the menu opens with Enter or Space and closes with Escape (ui.js)."],
+  a11y: ["<b>Keyboard.</b> The ⋯ button has a label. The menu opens with Enter or Space, and ui.js closes it with Escape."],
   source: `{{-- The ⋯ menu at the end of a row. ui.js keeps it on screen and closes it. Docs: /components/row-actions --}}
 @props(['label' => 'Actions'])
 
@@ -689,24 +693,24 @@ export const TABLE_FOOTER: UiComponent = {
   group: "tables",
   tag: "x-pt.table-footer",
   since: 6,
-  lede: "Under a table: Showing 1–10 of 248 orders, rows per page, and the pages. Rows per page joins the toolbar's form, so it keeps the search, filters and sort.",
+  lede: "The row count, rows per page and pages, under a table.",
   uses: ["pagination", "icon"],
   examples: [
     {
       id: "basic",
       title: "Count, rows per page, pages",
-      text: 'ui.js applies a new rows per page straight away; without it, it\'s sent with the next search. Read it in your controller as <code>per_page</code>, allowing only the numbers you offer.',
+      text: "Rows per page joins the toolbar's form, so it keeps the search, filters and sort. ui.js applies it straight away; without it, it's sent with the next search. Read it as <code>per_page</code> in your controller, and allow only the numbers you offer.",
       blade: `<x-pt.table-footer id="orders" :rows="$orders" noun="orders" :per-page="[10, 25, 50]" />`,
       html: footer(),
     },
   ],
   options: [
-    ["rows", "required", "What ->paginate() returned."],
-    ["id", "table", "The toolbar's form ({id}-find) that rows per page joins."],
-    ["per-page", "[10, 25, 50]", "The choices; [] for none."],
-    ["noun", "rows", "Showing 1–10 of 248 orders."],
+    ["rows", "required", "The paginator from <code>->paginate()</code>."],
+    ["id", "table", "The toolbar's form, <code>{id}-find</code>, that rows per page joins."],
+    ["per-page", "[10, 25, 50]", "The rows-per-page choices. <code>[]</code> hides the menu."],
+    ["noun", "rows", "Names the rows: Showing 1–10 of 248 orders."],
   ],
-  a11y: ["Rows per page is a labelled select; the pages are a nav with aria-current on this page."],
+  a11y: ["<b>Labels.</b> Rows per page is a labelled select, and the pages are a nav with <code>aria-current</code> on this page."],
   source: `{{-- Under a table: the count, rows per page and the pages. Docs: /components/table-footer --}}
 @props(['id' => 'table', 'rows', 'perPage' => [10, 25, 50], 'noun' => 'rows'])
 

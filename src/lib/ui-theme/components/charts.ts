@@ -127,20 +127,20 @@ ${prep}
 }
 
 const CHART_A11Y = [
-  "The numbers stay in a real table under the chart, out of sight, so screen readers read them instead of a picture.",
-  "<b>Show as table</b> swaps the chart for that table, for anyone who wants the exact numbers.",
-  "Tab to the chart, then use the arrow keys (Home and End too) to move through it. The tooltip follows and the values are read out.",
-  "Two or more series get a legend, so colour is never the only way to tell them apart.",
+  "<b>A real table.</b> The numbers stay in a table under the chart, out of sight, so screen readers read them instead of a picture.",
+  "<b>Show as table.</b> This button swaps the chart for that table, for anyone who wants the exact numbers.",
+  "<b>Keyboard.</b> Tab to the chart, then move through it with the arrow keys, Home and End. The tooltip follows, and the values are read out.",
+  "<b>Not only colour.</b> Two or more series get a legend, so colour is never the only way to tell them apart.",
 ];
 
 const CHART_OPTIONS = (type: "line" | "column"): [string, string, string][] => [
-  ["title", "none", "The chart's name, shown above it and read out first."],
+  ["title", "none", "The chart's name. It shows above the chart, and screen readers read it first."],
   ["note", "none", "Small text under the title, like the unit or the period."],
   ["labels", "required", type === "line" ? "The names along the bottom, like months or days." : "The names under the columns, like days or months."],
-  ["series", "required", "<code>['Online' => [...], 'In store' => [...]]</code>: one list of numbers per series, in the order of the labels. One series is fine."],
-  ...(type === "column" ? ([["stacked", "false", "Stack the series instead of side by side, so the column's height is the total."]] as [string, string, string][]) : []),
-  ["colors", "chart colours", "Give a series another colour: <code>['Online' => 'indigo']</code>, a theme colour or a hex code."],
-  ["prefix / suffix", "none", "Put around numbers in tooltips and labels, like <code>RM </code> or <code> sold</code>."],
+  ["series", "required", "One list of numbers per series, in the order of the labels: <code>['Online' => [...], 'In store' => [...]]</code>. One series is fine."],
+  ...(type === "column" ? ([["stacked", "false", "Stacks the series, so the column's height is the total."]] as [string, string, string][]) : []),
+  ["colors", "chart colours", "Another colour for a series: <code>['Online' => 'indigo']</code>, a theme colour or a hex code."],
+  ["prefix / suffix", "none", "Text around the numbers in tooltips and labels, like <code>RM </code> or <code> sold</code>."],
   ["head", "empty", "The heading of the label column in the table, like <code>Month</code>."],
   ["height", "260", "Height of the drawing, in pixels."],
 ];
@@ -175,10 +175,10 @@ export const LINE_CHART: UiComponent = {
   tag: "x-pt.line-chart",
   since: 3,
   script: true,
-  lede: "Change over time, like sales by month. Up to four lines; with more, split them into separate charts. Hover anywhere for every value at that point.",
+  lede: "Change over time, like sales by month, drawn from a plain table.",
   examples: [
-    example("one", "One line", "One series uses your main colour with a soft fill underneath. It needs no legend: the title says what it is. The last value is labelled at the end of the line.", SALES),
-    example("several", "Several lines", "Two or more series get the chart colours in order, a legend, and a label at the end of each line (when there's room and they don't overlap). The tooltip lists every series for that month.", CHANNELS),
+    example("one", "One line", "One series uses your main colour, with a soft fill underneath. It needs no legend, because the title says what it is. The last value is labelled at the end of the line.", SALES),
+    example("several", "Several lines", "Two or more series get the chart colours in order, a legend, and a label at the end of each line when there's room. The tooltip lists every series for that month. Keep it to four lines; split more into separate charts.", CHANNELS),
   ],
   options: CHART_OPTIONS("line"),
   a11y: CHART_A11Y,
@@ -207,7 +207,7 @@ export const COLUMN_CHART: UiComponent = {
   tag: "x-pt.column-chart",
   since: 3,
   script: true,
-  lede: "Compare amounts by day, week or month, side by side or stacked. Columns stay slim with rounded tops; hover a column for its numbers.",
+  lede: "Compare amounts by day, week or month, side by side or stacked.",
   examples: [
     example("grouped", "Side by side", "Each series gets its own column. Hover a day to see both weeks.", {
       type: "column",
@@ -248,12 +248,12 @@ export const BAR_CHART: UiComponent = {
   tag: "x-pt.bar-chart",
   since: 3,
   script: true,
-  lede: "Horizontal bars to rank things, largest first, with each value at the end of its bar. Good for long names, and the clearest way to compare parts of a whole.",
+  lede: "Horizontal bars that rank things, largest first, good for long names.",
   examples: [
     example(
       "ranked",
       "Ranked",
-      "Give <code>data</code> as name and number; Blade puts the largest first (<code>:sort=\"false\"</code> keeps your order). One colour, because the bars are the same kind of thing.",
+      "Give <code>data</code> as a name and a number per bar, and Blade puts the largest first. <code>:sort=\"false\"</code> keeps your order. The bars share one colour, because they're the same kind of thing.",
       {
         type: "bar",
         title: "Best sellers this month",
@@ -267,13 +267,13 @@ export const BAR_CHART: UiComponent = {
     ),
   ],
   options: [
-    ["title", "none", "The chart's name, shown above it and read out first."],
+    ["title", "none", "The chart's name. It shows above the chart, and screen readers read it first."],
     ["note", "none", "Small text under the title, like the unit."],
-    ["data", "required", "<code>['Batik shirt' => 182, ...]</code>: a name and a number per bar. Positive numbers."],
-    ["sort", "true", "Largest first. <code>:sort=\"false\"</code> keeps your order, for things with a natural order like age groups."],
+    ["data", "required", "A name and a number per bar: <code>['Batik shirt' => 182, ...]</code>. Use positive numbers."],
+    ["sort", "true", 'Puts the largest first. <code>:sort="false"</code> keeps your order, for things like age groups.'],
     ["name", "Value", "What the numbers are, for the tooltip and the table, like <code>Sold</code>."],
     ["color", "primary", "Another colour for the bars: a theme colour or a hex code."],
-    ["prefix / suffix", "none", "Put around the numbers, like <code>RM </code> or <code> sold</code>."],
+    ["prefix / suffix", "none", "Text around the numbers, like <code>RM </code> or <code> sold</code>."],
     ["head", "empty", "The heading of the name column in the table, like <code>Product</code>."],
     ["height", "36 per bar", "Height of the drawing, in pixels."],
   ],
@@ -324,20 +324,20 @@ export const SEGMENTED_BAR: UiComponent = {
   group: "charts",
   tag: "x-pt.segmented-bar",
   since: 3,
-  lede: "One whole split into up to six parts, like where orders came from. It does the job of a pie chart, but lengths are easier to compare than angles. CSS only, no script.",
+  lede: "One whole split into up to six parts, in place of a pie chart.",
   examples: [
-    { id: "tall", title: "With shares", text: "Each part shows its share when it fits; a part too narrow for it leaves it out (it's still in the tooltip and read out). The legend names the parts.", column: true, html: segHtml(ORDERS_FROM), blade: segBlade(ORDERS_FROM) },
-    { id: "thin", title: "Thin, above a list", text: "<code>thin</code> draws a slim bar with no text, above a list that gives each part's amount and share.", column: true, html: segHtml(STORAGE), blade: segBlade(STORAGE) },
+    { id: "tall", title: "With shares", text: "Lengths are easier to compare than a pie's angles. Each part shows its share when it fits; a part too narrow leaves it out, but it's still in the tooltip and read out. The legend names the parts. CSS only, no script.", column: true, html: segHtml(ORDERS_FROM), blade: segBlade(ORDERS_FROM) },
+    { id: "thin", title: "Thin, above a list", text: "<code>thin</code> draws a slim bar with no text, above a list of each part's amount and share.", column: true, html: segHtml(STORAGE), blade: segBlade(STORAGE) },
   ],
   options: [
     ["title", "none", "What's being split, shown above the bar."],
     ["note", "none", "Small text under the title, like the total."],
-    ["parts", "required", "<code>['Online' => 590, 'In store' => 398]</code>: a name and an amount per part. Up to six; put the rest in <code>Other</code>."],
-    ["thin", "false", "A slim bar with a list of amounts and shares under it, instead of shares on the bar and a legend."],
-    ["colors", "chart colours", "Give a part another colour: <code>['Online' => 'indigo']</code>."],
-    ["prefix / suffix", "none", "Put around the amounts, like <code>RM </code> or <code> GB</code>."],
+    ["parts", "required", "A name and an amount per part: <code>['Online' => 590, 'In store' => 398]</code>. Up to six; put the rest in <code>Other</code>."],
+    ["thin", "false", "A slim bar with a list of amounts and shares under it."],
+    ["colors", "chart colours", "Another colour for a part: <code>['Online' => 'indigo']</code>."],
+    ["prefix / suffix", "none", "Text around the amounts, like <code>RM </code> or <code> GB</code>."],
   ],
-  a11y: ["The bar has <code>role=\"img\"</code> and a label that reads every part and its share.", "Hovering a part shows its name, amount and share.", "The legend (or the list) names the parts, so colour isn't the only clue."],
+  a11y: ['<b>One picture.</b> The bar has <code>role="img"</code> and a label that reads every part and its share.', "<b>Tooltip.</b> Hovering a part shows its name, amount and share.", "<b>Not only colour.</b> The legend or the list names the parts."],
   source: `{{-- Segmented bar: <x-pt.segmented-bar title="Orders" :parts="['Online' => 590, 'In store' => 398]" />. Docs: /components/segmented-bar --}}
 @props(['title' => null, 'note' => null, 'parts' => [], 'thin' => false, 'colors' => [], 'prefix' => '', 'suffix' => ''])
 
@@ -414,12 +414,12 @@ export const METER_LIST: UiComponent = {
   group: "charts",
   tag: "x-pt.meter-list",
   since: 3,
-  lede: "Several rows, each measured against its own target or limit, like sales per branch. The track is a light step of the same colour, so each row reads at a glance. CSS only.",
+  lede: "Rows measured against their own target, like sales per branch.",
   examples: [
     {
       id: "targets",
       title: "Targets",
-      text: "A name, a meter and the figure per row. On a phone the meter moves under the name.",
+      text: "Each row has a name, a meter and the figure. The track is a light step of the same colour, so each row reads at a glance. On a phone the meter moves under the name. CSS only.",
       column: true,
       html: metersHtml(TARGETS, "Sales target, November", "RM "),
       blade: `<x-pt.meter-list title="Sales target, November" prefix="RM " :rows="[\n${TARGETS.map(([n, v, of]) => `    ['label' => '${n}', 'value' => ${v}, 'of' => ${of}],`).join("\n")}\n]" />`,
@@ -427,11 +427,11 @@ export const METER_LIST: UiComponent = {
   ],
   options: [
     ["title", "none", "What the rows measure."],
-    ["rows", "required", "<code>[['label' => 'Penang', 'value' => 26800, 'of' => 40000], ...]</code>: a name, the amount and its target or limit."],
+    ["rows", "required", "A name, the amount and its target per row: <code>[['label' => 'Penang', 'value' => 26800, 'of' => 40000], ...]</code>."],
     ["color", "primary", "Any colour, like <code>success</code>."],
-    ["prefix / suffix", "none", "Put around the target, like <code>RM </code>."],
+    ["prefix / suffix", "none", "Text around the target, like <code>RM </code>."],
   ],
-  a11y: ['Each meter has <code>role="meter"</code> with its value, so screen readers read "Penang, 67% of RM 40,000".'],
+  a11y: ['<b>Meters.</b> Each has <code>role="meter"</code> with its value, so screen readers read "Penang, 67% of RM 40,000".'],
   source: `{{-- Meter list: <x-pt.meter-list :rows="[['label' => 'Penang', 'value' => 26800, 'of' => 40000]]" />. Docs: /components/meter-list --}}
 @props(['title' => null, 'rows' => [], 'color' => 'primary', 'prefix' => '', 'suffix' => ''])
 
@@ -471,12 +471,12 @@ export const SPARKLINE: UiComponent = {
   tag: "x-pt.sparkline",
   since: 3,
   script: true,
-  lede: "A tiny line with no axis: the shape of the last few days or weeks, next to a number. For exact values, use a line chart. The Stat card has it built in as trend.",
+  lede: "A tiny trend line with no axis, beside the number it explains.",
   examples: [
     {
       id: "table",
       title: "In a table",
-      text: "One per row, next to the number it explains. The line is grey; the last point is your main colour.",
+      text: "One per row, next to its number. The line is grey, and the last point is your main colour. For exact values, use a line chart.",
       column: true,
       html: `<table class="ui-table">\n  <thead>\n    <tr><th scope="col">Page</th><th scope="col">Visits today</th><th scope="col">Last 12 days</th></tr>\n  </thead>\n  <tbody>\n${[
         ["/shop", VISITS],
@@ -520,12 +520,12 @@ export const SPARKLINE: UiComponent = {
     },
   ],
   options: [
-    ["values", "required", "The numbers, oldest first: an array or a collection."],
-    ["label", "a summary", 'What screen readers hear, like "Visits, from 120 to 204". By default: "Trend from 120 to 204".'],
-    ["color", "muted", "Colour of the line: a theme colour or a hex code."],
-    ["wide", "false", "Fill the width, like across the bottom of a card."],
+    ["values", "required", "The numbers, oldest first, as an array or a collection."],
+    ["label", "a summary", 'What screen readers hear, like "Visits, from 120 to 204". It defaults to "Trend from 120 to 204".'],
+    ["color", "muted", "The line's colour: a theme colour or a hex code."],
+    ["wide", "false", "Fills the width, like across the bottom of a card."],
   ],
-  a11y: ['It has <code>role="img"</code> and a label with where the line starts and ends. Put the exact number next to it, as in the examples.'],
+  a11y: ['<b>Label.</b> It has <code>role="img"</code> and a label with where the line starts and ends. Put the exact number beside it, as in the examples.'],
   source: `{{-- Sparkline: <x-pt.sparkline :values="[3, 5, 4, 8]" />. Needs ui.js once per page. Docs: /components/sparkline --}}
 @props(['values' => [], 'label' => null, 'color' => null, 'wide' => false])
 

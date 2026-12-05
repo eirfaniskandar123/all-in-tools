@@ -21,7 +21,10 @@ test("the component library: index, search, and a component's page", async ({ pa
   const errors = watchErrors(page);
   await page.goto("/components");
   await expect(page.getByRole("heading", { name: "Components", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Download ui.css (default look)" })).toHaveAttribute("href", "/ui.css");
+  // The overview: Theme Builder, then a card with a drawing for every component.
+  await expect(page.getByRole("main").getByRole("link", { name: /^Theme Builder/ })).toHaveAttribute("href", "/theme-builder");
+  await expect(page.locator('a[href^="/components/"] .pt-draw svg')).toHaveCount(63);
+  await expect(page.getByRole("main").getByRole("link", { name: /^Data table/ })).toContainText("Search, filters, sorting and bulk actions.");
   // Ctrl+K search finds components and their examples.
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox", { name: "Search tools, components and icons" }).fill("tab");
@@ -33,22 +36,37 @@ test("the component library: index, search, and a component's page", async ({ pa
   await expect(page.getByRole("heading", { name: "Text field", level: 1 })).toBeVisible();
   const example = page.getByRole("article", { name: "Text field: With an error" });
   await expect(example.frameLocator("iframe").locator(".ui-input.is-invalid")).toBeVisible();
-  // HTML first; Blade is one click away.
-  const codeToShow = page.getByRole("group", { name: "Code to show" });
+  // Preview first; the code is one click away, HTML first, Blade one more.
+  await example.getByRole("button", { name: "Code", exact: true }).click();
+  const codeToShow = example.getByRole("group", { name: "Code to show" });
   await expect(codeToShow.getByRole("button")).toHaveText(["HTML", "Blade"]);
-  await example.getByRole("button", { name: "HTML", exact: true }).click();
   await expect(example.locator("pre code")).toContainText('class="ui-input is-invalid"');
   await codeToShow.getByRole("button", { name: "Blade" }).click();
   await expect(example.locator("pre code")).toContainText("<x-pt.input");
   await example.getByRole("button", { name: /^Copy Blade/ }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("<x-pt.input");
-  // The page's choice is remembered for every example.
-  await codeToShow.getByRole("button", { name: "HTML" }).click();
+  // The choice is remembered for every example.
   const basic = page.getByRole("article", { name: "Text field: Basic" });
-  await basic.getByRole("button", { name: "HTML", exact: true }).click();
+  await basic.getByRole("button", { name: "Code", exact: true }).click();
+  await expect(basic.locator("pre code")).toContainText('<x-pt.input');
+  await basic.getByRole("group", { name: "Code to show" }).getByRole("button", { name: "HTML" }).click();
   await expect(basic.locator("pre code")).toContainText('class="ui-input"');
+  // Back to the preview: it's still there, the same height (it stays in the page while the code shows).
+  const frame = basic.locator("iframe");
+  await basic.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(frame).toBeVisible();
+  await expect.poll(() => frame.evaluate((f: HTMLIFrameElement) => f.contentDocument?.querySelectorAll(".ui-input").length ?? 0)).toBeGreaterThan(0);
+  // Tablet and phone widths, and Reload.
+  await basic.getByRole("button", { name: "Phone width" }).click();
+  await expect(basic.getByText("375px wide")).toBeVisible();
+  await expect.poll(() => frame.evaluate((f: HTMLIFrameElement) => f.contentWindow?.innerWidth)).toBe(375);
+  await basic.getByRole("button", { name: /^Reload the preview/ }).click();
+  await expect.poll(() => frame.evaluate((f: HTMLIFrameElement) => f.contentDocument?.querySelectorAll(".ui-input").length ?? 0)).toBeGreaterThan(0);
+  await basic.getByRole("button", { name: "Desktop width" }).click();
   await expect(page.getByRole("heading", { name: "Options" })).toBeVisible();
   await expect(page.getByText("resources/views/components/pt/input.blade.php").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ui.css (default look)" })).toHaveAttribute("href", "/ui.css");
   // The default look, until you open your own ui.css. No saved themes are offered here.
   await expect(page.getByRole("button", { name: "Use my ui.css…" })).toBeVisible();
   await expect(page.getByLabel("Theme for the examples")).toHaveCount(0);
@@ -123,7 +141,7 @@ test("Bootstrap only: no Tailwind file or switch, and a ui.css from the old Tail
 
   await page.goto("/components/button");
   await expect(page.getByRole("group", { name: "Framework" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Download ui.css (default look)" })).toHaveAttribute("href", "/ui.css");
+  await expect(page.getByRole("link", { name: "ui.css (default look)" })).toHaveAttribute("href", "/ui.css");
   await page.getByLabel("Open a ui.css file").setInputFiles({ name: "ui.css", mimeType: "text/css", buffer: Buffer.from(old) });
   await expect(page.getByLabel("Theme for the examples")).toHaveText("Wind shop");
   // Its settings are read; nothing says it's out of date (it's feature number 6).

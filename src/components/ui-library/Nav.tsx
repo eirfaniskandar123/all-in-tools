@@ -1,19 +1,19 @@
 "use client";
 
-import { Menu, Search, X } from "lucide-react";
+import { ChevronRight, LayoutGrid, Menu, Search, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { openSiteSearch } from "@/components/site/SiteSearch";
 import { GROUPS, UI_COMPONENTS } from "@/lib/ui-theme/components";
 import { UTILITY_PAGES, utilityHref } from "@/lib/ui-theme/utility-pages";
-import { UI_VERSION } from "@/lib/ui-theme/versions";
+import { UI_VERSION, versionName } from "@/lib/ui-theme/versions";
 import { cn } from "@/lib/utils";
+import { COMPONENT_ICONS } from "./component-icons";
 import { useShownVersion } from "./useLibrary";
 
 /** [label, href, id of the page (for aria-current), new in this version] */
 const GETTING_STARTED: [string, string, string, boolean][] = [
-  ["Introduction", "/components", "index", false],
-  ["Add ui.css", "/components#setup", "", false],
+  ["Add ui.css", "/components/install", "install", false],
   ["Using icons", "/components/icon", "", false],
   ["Using DataTables", "/components/datatables", "datatables", false],
   ["What's new", "/components/whats-new", "whats-new", true],
@@ -24,75 +24,113 @@ const UTILITIES: [string, string, string, number][] = [
   ...UTILITY_PAGES.map((p): [string, string, string, number] => [p.title, utilityHref(p.slug), `utilities/${p.slug}`, p.since]),
 ];
 
-const NewTag = () => <span className="rounded-full bg-primary/20 px-1.5 text-[10.5px] font-semibold leading-normal text-accent-foreground">New</span>;
-const NeedsDot = () => <span className="size-1.75 shrink-0 rounded-full bg-amber-400" title="Needs the updated ui.css" />;
+const NewDot = () => <span className="ml-auto size-1.5 shrink-0 rounded-full bg-primary" title={`New in ${versionName(UI_VERSION)}`} />;
+const NeedsDot = () => <span className="ml-auto size-1.75 shrink-0 rounded-full bg-amber-400" title="Needs the updated ui.css" />;
+
+/** Groups opened by hand, kept for the visit so moving between pages doesn't fold them away. */
+const OPEN_KEY = "purpletab:components-sidebar-open";
+
+interface Item {
+  label: string;
+  href: string;
+  id: string;
+  icon?: LucideIcon;
+  mark?: React.ReactNode;
+}
+interface Group {
+  key: string;
+  label: string;
+  items: Item[];
+}
 
 const itemCls = (on: boolean) =>
   cn(
-    "-ml-px flex items-center gap-1.5 border-l py-1 pl-3.5 text-sm transition-colors",
-    on ? "border-primary font-medium text-primary" : "border-transparent text-muted-foreground hover:border-muted-foreground hover:text-foreground",
+    "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13.5px] transition-colors",
+    on ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
   );
+
+function NavGroup({ g, open, onToggle, current, onPick }: { g: Group; open: boolean; onToggle: (open: boolean) => void; current?: string; onPick?: () => void }) {
+  return (
+    <details open={open} onToggle={(e) => e.currentTarget.open !== open && onToggle(e.currentTarget.open)} className="group/nav">
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground group-open/nav:text-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-3.5 shrink-0 transition-transform group-open/nav:rotate-90" aria-hidden="true" />
+        {g.label}
+        <span className="ml-auto font-mono text-[11px] font-normal text-muted-foreground">{g.items.length}</span>
+      </summary>
+      <ul className="mb-2 ml-[15px] mt-0.5 flex flex-col gap-px border-l border-border pl-2.5">
+        {g.items.map(({ label, href, id, icon: Icon, mark }) => {
+          const on = !!id && id === current;
+          return (
+            <li key={href + label}>
+              <Link href={href} onClick={onPick} aria-current={on ? "page" : undefined} className={itemCls(on)}>
+                {Icon && <Icon className={cn("size-3.75 shrink-0", on ? "text-primary" : "text-muted-foreground/80")} aria-hidden="true" />}
+                {label}
+                {mark}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
 
 function NavList({ current, filter, onPick }: { current?: string; filter: string; onPick?: () => void }) {
   const f = filter.trim().toLowerCase();
   const version = useShownVersion();
-  // "utilities" (or "shadow", "md:") finds the whole group, otherwise the pages by name.
-  const utilities = !f || "utilities".includes(f) || "screen sizes md: sm: lg: hover focus shadows corners".includes(f) ? UTILITIES : UTILITIES.filter(([label]) => label.toLowerCase().includes(f));
+  const mark = (since: number | undefined) => ((since ?? 1) > (version ?? UI_VERSION) ? <NeedsDot /> : since === UI_VERSION ? <NewDot /> : undefined);
+  const groups: Group[] = [
+    { key: "start", label: "Get started", items: GETTING_STARTED.map(([label, href, id, isNew]) => ({ label, href, id, mark: isNew ? <NewDot /> : undefined })) },
+    ...GROUPS.map((g) => ({
+      key: g.id,
+      label: g.label,
+      items: UI_COMPONENTS.filter((c) => c.group === g.id).map((c) => ({ label: c.name, href: `/components/${c.id}`, id: c.id, icon: COMPONENT_ICONS[c.id], mark: mark(c.since) })),
+    })),
+    { key: "utilities", label: "Utilities", items: UTILITIES.map(([label, href, id, since]) => ({ label, href, id, mark: mark(since) })) },
+  ];
+  // The group of the page you're on starts open; groups you open stay open for the visit.
+  const home = groups.find((g) => g.items.some((i) => i.id && i.id === current))?.key;
+  const [opened, setOpened] = useState<string[]>(home ? [home] : []);
+  useEffect(() => {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(OPEN_KEY) ?? "[]") as unknown;
+      if (Array.isArray(kept)) setOpened((o) => [...new Set([...o, ...kept.filter((k): k is string => typeof k === "string")])]);
+    } catch {
+      /* storage blocked: only the current group is open */
+    }
+  }, []);
+  const toggle = (key: string, open: boolean) => {
+    setOpened((o) => {
+      const next = open ? [...new Set([...o, key])] : o.filter((k) => k !== key);
+      try {
+        sessionStorage.setItem(OPEN_KEY, JSON.stringify(next));
+      } catch {
+        /* storage blocked: kept for this page */
+      }
+      return next;
+    });
+  };
+  // Filtering opens every group with a match and leaves out the rest. "utilities" finds the whole group.
+  const shown = groups
+    .map((g) => ({ ...g, items: !f || g.label.toLowerCase().includes(f) ? g.items : g.items.filter((i) => i.label.toLowerCase().includes(f) || i.id.includes(f)) }))
+    .filter((g) => g.items.length);
+  const total = UI_COMPONENTS.length;
+  const render = (g: Group) => <NavGroup key={g.key} g={g} open={!!f || opened.includes(g.key)} onToggle={(open) => !f && toggle(g.key, open)} current={current} onPick={onPick} />;
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-0.5">
+      {shown.filter((g) => g.key === "start").map(render)}
       {!f && (
-        <div>
-          <p className="mb-1.5 text-[13px] font-semibold">Getting started</p>
-          <ul className="flex flex-col border-l border-border">
-            {GETTING_STARTED.map(([label, href, id, isNew]) => (
-              <li key={label}>
-                <Link href={href} onClick={onPick} aria-current={id && id === current ? "page" : undefined} className={itemCls(!!id && id === current)}>
-                  {label}
-                  {isNew && <NewTag />}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Link href="/components" onClick={onPick} aria-current={current === "index" ? "page" : undefined} className={cn(itemCls(current === "index"), "text-sm font-medium")}>
+          <LayoutGrid className={cn("size-4 shrink-0", current === "index" ? "text-primary" : "")} aria-hidden="true" />
+          All components
+          <span className="ml-auto font-mono text-[11px] font-normal text-muted-foreground">{total}</span>
+        </Link>
       )}
-      {utilities.length > 0 && (
-        <div>
-          <p className="mb-1.5 text-[13px] font-semibold">Utilities</p>
-          <ul className="flex flex-col border-l border-border">
-            {utilities.map(([label, href, id, since]) => (
-              <li key={label}>
-                <Link href={href} onClick={onPick} aria-current={id === current ? "page" : undefined} className={itemCls(id === current)}>
-                  {label}
-                  {since > (version ?? UI_VERSION) ? <NeedsDot /> : since === UI_VERSION && <NewTag />}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {GROUPS.map((g) => {
-        const all = UI_COMPONENTS.filter((c) => c.group === g.id);
-        const list = all.filter((c) => !f || c.name.toLowerCase().includes(f) || c.id.includes(f));
-        if (!list.length) return null;
-        return (
-          <div key={g.id}>
-            <p className="mb-1.5 flex items-baseline gap-1.5 text-[13px] font-semibold">
-              {g.label}
-              <span className="font-mono text-[11px] font-normal text-muted-foreground">{all.length}</span>
-            </p>
-            <ul className="flex flex-col border-l border-border">
-              {list.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/components/${c.id}`} onClick={onPick} aria-current={c.id === current ? "page" : undefined} className={itemCls(c.id === current)}>
-                    {c.name}
-                    {(c.since ?? 1) > (version ?? UI_VERSION) ? <NeedsDot /> : c.since === UI_VERSION && <NewTag />}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+      <hr className="mx-1 my-2 border-border" />
+      {shown.filter((g) => g.key !== "start" && g.key !== "utilities").map(render)}
+      {shown.some((g) => g.key === "utilities") && <hr className="mx-1 my-2 border-border" />}
+      {shown.filter((g) => g.key === "utilities").map(render)}
+      {f && !shown.length && <p className="px-2 py-1.5 text-sm text-muted-foreground">Nothing matches “{filter.trim()}”.</p>}
     </div>
   );
 }
@@ -155,7 +193,7 @@ export function Sidebar({ current }: { current?: string }) {
         type="search"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
-        placeholder="Filter"
+        placeholder="Filter components"
         aria-label="Filter components"
         className="h-9 w-full rounded-lg border border-border bg-card pl-8 pr-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
@@ -198,7 +236,7 @@ export function Sidebar({ current }: { current?: string }) {
 }
 
 /** "On this page": the sections, with the one in view highlighted. `top` goes above it (the What's new card). */
-export function Toc({ items, top }: { items: [string, string][]; top?: React.ReactNode }) {
+export function Toc({ items, top }: { items: ([string, string] | [string, string, "sub"])[]; top?: React.ReactNode }) {
   const [active, setActive] = useState(items[0]?.[0]);
   useEffect(() => {
     const els = items.map(([id]) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
@@ -219,9 +257,9 @@ export function Toc({ items, top }: { items: [string, string][]; top?: React.Rea
         <nav aria-label="On this page">
           <p className="mb-2 text-[13px] font-semibold">On this page</p>
           <ul className="flex flex-col gap-0.5">
-            {items.map(([id, label]) => (
+            {items.map(([id, label, sub]) => (
               <li key={id}>
-                <a href={`#${id}`} className={cn("block py-0.5 text-[13px] transition-colors", active === id ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground")}>
+                <a href={`#${id}`} className={cn("block py-0.5 text-[13px] transition-colors", sub && "pl-3", active === id ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground")}>
                   {label}
                 </a>
               </li>

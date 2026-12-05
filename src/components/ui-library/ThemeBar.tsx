@@ -98,7 +98,7 @@ export function ThemeChoice({ lib, className, onOpened }: { lib: Library; classN
 }
 
 /** "Show in [Default look | your ui.css] · Light/Dark · HTML/Blade": every example on the page follows it. */
-export function ThemeBar({ lib, sticky = true }: { lib: Library; sticky?: boolean }) {
+export function ThemeBar({ lib, sticky = true, code = true }: { lib: Library; sticky?: boolean; /** The HTML/Blade switch (component pages have it on each example). */ code?: boolean }) {
   return (
     <div
       role="group"
@@ -112,9 +112,11 @@ export function ThemeBar({ lib, sticky = true }: { lib: Library; sticky?: boolea
         <ThemeChoice lib={lib} />
       </div>
       <Seg label="Light or dark examples" value={lib.mode} options={[["light", "Light"], ["dark", "Dark"]]} onChange={lib.setMode} />
-      <div className="ml-auto flex flex-wrap gap-2">
-        <Seg label="Code to show" value={lib.lang} options={[["html", "HTML"], ["blade", "Blade"]]} onChange={lib.setLang} />
-      </div>
+      {code && (
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Seg label="Code to show" value={lib.lang} options={[["html", "HTML"], ["blade", "Blade"]]} onChange={lib.setLang} />
+        </div>
+      )}
     </div>
   );
 }

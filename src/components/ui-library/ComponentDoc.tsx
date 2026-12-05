@@ -1,26 +1,28 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CircleAlert, Info } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, Download, Info } from "lucide-react";
 import Link from "next/link";
 import { GROUPS, UI_COMPONENTS, filesFor, type UiComponent } from "@/lib/ui-theme/components";
-import { iconFile, iconsIn } from "@/lib/ui-theme/components/icons";
-import { UI_VERSION, versionName } from "@/lib/ui-theme/versions";
+import { UI_RELEASE, UI_VERSION, versionName } from "@/lib/ui-theme/versions";
 import { CodeBox, CopyButton } from "./Code";
-import { DocExample } from "./DocExample";
-import { SearchButton, Sidebar, Toc } from "./Nav";
+import { DocExample, ExampleBox } from "./DocExample";
+import { FileBrowser } from "./FileBrowser";
+import { Sidebar, Toc } from "./Nav";
 import { Playground } from "./Playground";
-import { ScriptSetup, UI_JS_LINE, UI_JS_LINE_HTML } from "./ScriptSetup";
+import { CodeLine, ScriptSetup, UI_JS_LINE, UI_JS_LINE_HTML } from "./ScriptSetup";
 import { ThemeBar } from "./ThemeBar";
 import { useLibrary } from "./useLibrary";
 import { UpdateBanner, WhatsNewCard, WhatsNewLine } from "./WhatsNew";
 
 const LINK = `<link rel="stylesheet" href="{{ asset('css/ui.css') }}">`;
-const proseCode = "[&_code]:rounded [&_code]:border [&_code]:border-border [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-foreground";
+const LINK_HTML = `<link rel="stylesheet" href="css/ui.css">`;
+const proseCode =
+  "[&_a]:text-accent-foreground [&_a]:underline [&_a]:underline-offset-2 [&_code]:rounded [&_code]:border [&_code]:border-border [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-foreground";
 
-/** "Before you start": ui.css once, then copy. */
+/** "Before you start" on the Add ui.css page: ui.css once, then copy. */
 export function SetupNote({ html, both, script }: { html: boolean; both?: boolean; script?: boolean }) {
   const scriptLine = html ? UI_JS_LINE_HTML : UI_JS_LINE;
-  const line = html ? `<link rel="stylesheet" href="css/ui.css">` : LINK;
+  const line = html ? LINK_HTML : LINK;
   return (
     <div className="mt-5 flex gap-3 rounded-xl border border-primary/30 bg-accent/60 p-4 text-sm">
       <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -68,8 +70,8 @@ export function SetupNote({ html, both, script }: { html: boolean; both?: boolea
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 pt-10">
-      <h2 id={`${id}-h`} className="mb-3 text-xl font-semibold tracking-tight">
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 pt-16">
+      <h2 id={`${id}-h`} className="mb-3 text-2xl font-semibold tracking-tight">
         {title}
       </h2>
       {children}
@@ -77,38 +79,66 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-function Files({ c }: { c: UiComponent }) {
-  const files = filesFor(c);
-  const icons = [...new Set([...c.examples.flatMap((e) => iconsIn(e.blade)), ...files.flatMap((f) => [...iconsIn(f.source), ...(f.icons ?? [])])])];
+const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
+  <li className="relative pl-11">
+    <span className="absolute left-0 top-0 grid size-7 place-items-center rounded-full bg-accent font-mono text-[13px] text-accent-foreground">{n}</span>
+    {children}
+  </li>
+);
+
+const dl = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium hover:border-primary/60";
+
+/** What to add once, and which files to save. Components that need ui.js say so first. */
+function BeforeYouStart({ c, html }: { c: UiComponent; html: boolean }) {
+  const files = filesFor(c).length;
   return (
-    <Section id="files" title="Component files">
-      <p className={`mb-3 max-w-[68ch] text-muted-foreground ${proseCode}`}>
-        For Blade, save {files.length > 1 ? "these files" : "this file"} once in <code>resources/views/components/pt</code>. Then use <code>&lt;{c.tag}&gt;</code> anywhere. Plain HTML needs no files: copy the HTML from the examples.
-      </p>
-      <div className="flex flex-col gap-3">
-        {files.map((f) => (
-          <CodeBox key={f.id} title={`resources/views/components/pt/${f.id}.blade.php`} code={f.source} copyLabel={`Copy ${f.id}.blade.php`} maxHeight={420} />
-        ))}
-      </div>
-      {icons.length > 0 && (
-        <details className="mt-4 rounded-xl border border-border bg-card">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-            Icon files used on this page <span className="font-normal text-muted-foreground">({icons.join(", ")})</span>
-          </summary>
-          <div className="flex flex-col gap-3 border-t border-border p-4">
-            <p className={`text-sm text-muted-foreground ${proseCode}`}>
-              Save each as <code>resources/views/icons/name.blade.php</code>. Every other icon is on the{" "}
-              <Link href="/icons" className="font-medium text-primary hover:underline">
-                Icons page
-              </Link>
-              .
-            </p>
-            {icons.map((n) => (
-              <CodeBox key={n} title={`resources/views/icons/${n}.blade.php`} code={iconFile(n)} copyLabel={`Copy the ${n} icon`} />
-            ))}
-          </div>
-        </details>
+    <Section id="setup" title="Before you start">
+      {c.script && (
+        <p className="mb-5 flex max-w-[72ch] gap-3 rounded-xl border border-primary/35 bg-accent/50 px-4 py-3 text-[14.5px] text-muted-foreground">
+          <Info className="mt-1 size-4 shrink-0 text-primary" aria-hidden="true" />
+          <span>
+            <b className="font-medium text-foreground">This component needs ui.js</b> to work, as well as ui.css. Use ui.js {UI_RELEASE} or later: if you added an older one before, replace it.
+          </span>
+        </p>
       )}
+      <ol className="flex max-w-195 flex-col gap-7">
+        <Step n={1}>
+          <p className="mb-2.5">Add {c.script ? "ui.css and ui.js" : "ui.css"} to your layout, once{c.script ? "" : ", after Bootstrap"}.</p>
+          <div className="flex flex-col gap-2">
+            <CodeLine code={html ? LINK_HTML : LINK} label="Copy the ui.css line" />
+            {c.script && <CodeLine code={html ? UI_JS_LINE_HTML : UI_JS_LINE} label="Copy the ui.js line" />}
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <a href="/ui.css" download="ui.css" className={dl}>
+              <Download className="size-3.5" aria-hidden="true" /> ui.css (default look)
+            </a>
+            {c.script && (
+              <a href="/ui.js" download="ui.js" className={dl}>
+                <Download className="size-3.5" aria-hidden="true" /> ui.js {UI_RELEASE}
+              </a>
+            )}
+            <Link href="/theme-builder" className={dl}>
+              Your own look: Theme Builder
+            </Link>
+          </div>
+          {c.script && (
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Can&apos;t add a file? Paste the script instead</summary>
+              <div className="mt-3">
+                <ScriptSetup html={html} compact />
+              </div>
+            </details>
+          )}
+        </Step>
+        <Step n={2}>
+          <p className={`text-muted-foreground ${proseCode}`}>
+            <span className="text-foreground">
+              For Blade, save {files === 1 ? "the component file" : `the ${files} component files`} in <code>resources/views/components/pt</code>.
+            </span>{" "}
+            {files === 1 ? "It's" : "They're"} in <a href="#files">Component files</a> below. Plain HTML needs no files.
+          </p>
+        </Step>
+      </ol>
     </Section>
   );
 }
@@ -120,35 +150,36 @@ export function ComponentDoc({ id }: { id: string }) {
   const prev = UI_COMPONENTS[i - 1];
   const next = UI_COMPONENTS[i + 1];
   const group = GROUPS.find((g) => g.id === c.group)!;
-  const toc: [string, string][] = [
+  const [hero, ...rest] = c.examples;
+  const toc: ([string, string] | [string, string, "sub"])[] = [
+    [hero.id, hero.title],
+    ["setup", "Before you start"],
+    ...(c.basic ? ([["usage", "Usage"]] as [string, string][]) : []),
     ...(c.id === "button" ? ([["playground", "Playground"]] as [string, string][]) : []),
-    ...c.examples.map((e) => [e.id, e.title] as [string, string]),
-    ...(c.script ? ([["script", "ui.js"]] as [string, string][]) : []),
+    ...(rest.length ? ([["examples", "Examples"], ...rest.map((e) => [e.id, e.title, "sub"] as [string, string, "sub"])] as ([string, string] | [string, string, "sub"])[]) : []),
     ["options", "Options"],
     ["accessibility", "Accessibility"],
     ["files", "Component files"],
-    ...(c.usage ? ([["usage", "In a real page"]] as [string, string][]) : []),
   ];
   return (
-    <div className="mx-auto grid max-w-360 grid-cols-[minmax(0,1fr)] gap-x-10 px-4 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_12rem]">
+    <div className="mx-auto grid max-w-360 grid-cols-[minmax(0,1fr)] gap-x-10 px-4 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_12rem]">
       <Sidebar current={c.id} />
-      <main className="min-w-0 pb-20 pt-6">
-        <div className="mb-4 flex justify-end">
-          <SearchButton />
-        </div>
+      <main className="min-w-0 pb-24 pt-8 lg:pt-12">
         <WhatsNewLine lib={lib} />
-        <p className="text-sm font-medium text-primary">{group.label}</p>
-        <h1 className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl font-semibold tracking-tight sm:text-4xl">
-          {c.name}
-          {c.since === UI_VERSION && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">New in {versionName(UI_VERSION)}</span>}
-        </h1>
-        <p className="mt-2 max-w-[64ch] text-lg text-muted-foreground">{c.lede}</p>
-        <p className="mt-3">
-          <code className="rounded-md bg-muted px-2 py-1 font-mono text-sm">&lt;{c.tag}&gt;</code>
+        <p className="text-sm text-muted-foreground">
+          <Link href="/components" className="hover:text-foreground">
+            Components
+          </Link>{" "}
+          / {group.label}
         </p>
-        <SetupNote html={lib.lang === "html"} script={c.script} />
-        <div className="mt-6" />
-        <ThemeBar lib={lib} />
+        <h1 className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-4xl font-semibold tracking-tight sm:text-[2.6rem]">
+          {c.name}
+          {c.since === UI_VERSION && <span className="rounded-full bg-primary/20 px-2.5 py-0.5 text-xs font-semibold tracking-normal text-accent-foreground">New in {versionName(UI_VERSION)}</span>}
+        </h1>
+        <p className="mt-3 max-w-[64ch] text-lg text-muted-foreground">{c.lede}</p>
+
+        <div className="mt-8" />
+        <ThemeBar lib={lib} code={false} />
         <UpdateBanner lib={lib} />
         {lib.fileVersion !== null && lib.fileVersion < (c.since ?? 1) && (
           <p className="mt-4 flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100/90">
@@ -156,39 +187,58 @@ export function ComponentDoc({ id }: { id: string }) {
             Your ui.css ({versionName(lib.fileVersion)}) doesn&apos;t have the {c.name.toLowerCase()} yet. The previews show it with the updated file.
           </p>
         )}
-        {c.id === "button" && <Playground lib={lib} />}
-        {c.examples.map((e) => (
-          <DocExample key={e.id} c={c} e={e} lib={lib} />
-        ))}
 
-        {c.script && (
-          <Section id="script" title="ui.js, the script">
-            <ScriptSetup html={lib.lang === "html"} />
+        <section id={hero.id} aria-label={hero.title} className="scroll-mt-20 pt-6">
+          <ExampleBox c={c} e={hero} lib={lib} />
+          {hero.text && <p className={`mt-3 max-w-[66ch] text-sm text-muted-foreground ${proseCode}`} dangerouslySetInnerHTML={{ __html: hero.text }} />}
+        </section>
+
+        <BeforeYouStart c={c} html={lib.lang === "html"} />
+
+        {c.basic && (
+          <Section id="usage" title="Usage">
+            <p className={`mb-4 max-w-[66ch] text-muted-foreground ${proseCode}`} dangerouslySetInnerHTML={{ __html: c.basic.text }} />
+            <CodeBox title="Blade" code={c.basic.code} copyLabel="Copy the usage example" />
           </Section>
         )}
 
+        {c.id === "button" && <Playground lib={lib} />}
+
+        {rest.length > 0 && (
+          <section id="examples" aria-labelledby="examples-h" className="scroll-mt-20 pt-16">
+            <h2 id="examples-h" className="text-2xl font-semibold tracking-tight">
+              Examples
+            </h2>
+            {rest.map((e) => (
+              <DocExample key={e.id} c={c} e={e} lib={lib} />
+            ))}
+          </section>
+        )}
+
         <Section id="options" title="Options">
-          <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full min-w-130 text-left text-sm">
-              <thead className="bg-muted/60 text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-130 text-left text-[14.5px]">
+              <thead className="text-[13px] text-muted-foreground">
+                <tr className="border-b border-border">
+                  <th scope="col" className="py-2.5 pr-4 font-medium">
                     Option
                   </th>
-                  <th scope="col" className="px-3 py-2 font-medium">
+                  <th scope="col" className="py-2.5 pr-4 font-medium">
                     Default
                   </th>
-                  <th scope="col" className="px-3 py-2 font-medium">
+                  <th scope="col" className="py-2.5 font-medium">
                     What it does
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {c.options.map(([name, def, what]) => (
-                  <tr key={name} className="border-t border-border align-top">
-                    <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-foreground">{name}</td>
-                    <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{def}</td>
-                    <td className="px-3 py-2">{what}</td>
+                  <tr key={name} className="border-b border-border align-top">
+                    <td className="whitespace-nowrap py-3.5 pr-4">
+                      <code className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[12.5px] text-accent-foreground">{name}</code>
+                    </td>
+                    <td className="py-3.5 pr-4 font-mono text-[12.5px] text-muted-foreground">{def}</td>
+                    <td className={`py-3.5 text-muted-foreground ${proseCode}`} dangerouslySetInnerHTML={{ __html: what }} />
                   </tr>
                 ))}
               </tbody>
@@ -197,22 +247,21 @@ export function ComponentDoc({ id }: { id: string }) {
         </Section>
 
         <Section id="accessibility" title="Accessibility">
-          <ul className={`flex max-w-[68ch] list-disc flex-col gap-1.5 pl-5 text-muted-foreground ${proseCode}`}>
+          <ul className={`flex max-w-[70ch] flex-col gap-3 text-muted-foreground [&_b]:font-medium [&_b]:text-foreground ${proseCode}`}>
             {c.a11y.map((a) => (
               <li key={a} dangerouslySetInnerHTML={{ __html: a }} />
             ))}
           </ul>
         </Section>
 
-        <Files c={c} />
+        <Section id="files" title="Component files">
+          <p className={`mb-4 max-w-[68ch] text-muted-foreground ${proseCode}`}>
+            Save these in <code>resources/views/components/pt</code>, then use <code>&lt;{c.tag}&gt;</code> anywhere. Plain HTML needs no files: copy the HTML from the examples.
+          </p>
+          <FileBrowser c={c} />
+        </Section>
 
-        {c.usage && (
-          <Section id="usage" title="In a real page">
-            <CodeBox title="With data from your controller" code={c.usage} copyLabel="Copy the real page example" />
-          </Section>
-        )}
-
-        <nav aria-label="Next and previous" className="mt-14 grid grid-cols-2 gap-3 border-t border-border pt-6">
+        <nav aria-label="Next and previous" className="mt-16 grid grid-cols-2 gap-3 border-t border-border pt-6">
           {prev ? (
             <Link href={`/components/${prev.id}`} className="flex flex-col rounded-xl border border-border px-4 py-3 font-medium hover:border-primary/60">
               <span className="text-xs font-normal text-muted-foreground">Previous</span>

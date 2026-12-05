@@ -68,7 +68,7 @@ test("the Utilities page shows the gradients, and Theme Builder sets the theme g
   expect(errors).toEqual([]);
 });
 
-test("the components sidebar keeps its place from page to page, and shows the page you're on", async ({ page }) => {
+test("the components sidebar: groups open and close, the page you're on is open and in view, and opened groups stay open", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
   await page.goto("/components/sparkline");
   const nav = page.getByRole("navigation", { name: "Components" });
@@ -77,29 +77,39 @@ test("the components sidebar keeps its place from page to page, and shows the pa
     const [l, n] = await Promise.all([link.boundingBox(), nav.boundingBox()]);
     return !!l && !!n && l.y >= n.y && l.y + l.height <= n.y + n.height;
   };
-  // Far down the list, but in view when the page opens.
+  // Only the page's own group is open, and the page is marked and in view.
+  await expect(nav.getByRole("link", { name: "Sparkline", exact: true })).toHaveAttribute("aria-current", "page");
   await expect.poll(() => inView("Sparkline")).toBe(true);
-  const before = await nav.evaluate((el) => el.scrollTop);
-  expect(before).toBeGreaterThan(0);
+  await expect(nav.getByRole("link", { name: "Button", exact: true })).toBeHidden();
+  // Open another group: it stays open on the next page.
+  await nav.locator("summary", { hasText: "Actions" }).click();
+  await expect(nav.getByRole("link", { name: "Button", exact: true })).toBeVisible();
   await nav.getByRole("link", { name: "Meter list", exact: true }).click();
   await expect(page).toHaveURL(/\/components\/meter-list$/);
   await expect(page.getByRole("heading", { name: /Meter list/, level: 1 })).toBeVisible();
-  // The new page's sidebar is where the old one was.
-  expect(Math.abs((await nav.evaluate((el) => el.scrollTop)) - before)).toBeLessThan(4);
-  expect(await inView("Meter list")).toBe(true);
+  await expect(nav.getByRole("link", { name: "Button", exact: true })).toBeVisible();
+  await expect.poll(() => inView("Meter list")).toBe(true);
+  // The filter opens every group with a match.
+  await nav.getByRole("searchbox", { name: "Filter components" }).fill("chip");
+  await expect(nav.getByRole("link", { name: /^Filter chips/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Meter list", exact: true })).toHaveCount(0);
+  await nav.getByRole("searchbox", { name: "Filter components" }).fill("");
 
   // Phones: the drawer opens at the page you're on.
   await page.setViewportSize({ width: 390, height: 800 });
   await page.getByRole("button", { name: "All components" }).click();
   const drawer = page.getByRole("dialog", { name: "Components" });
   const link = drawer.getByRole("link", { name: "Meter list", exact: true });
+  await expect(link).toBeVisible();
   const [l, d] = await Promise.all([link.boundingBox(), drawer.boundingBox()]);
   expect(l!.y).toBeGreaterThanOrEqual(d!.y);
   expect(l!.y + l!.height).toBeLessThanOrEqual(d!.y + d!.height);
 });
 
 test("the components page explains class suggestions in VS Code, with settings that are valid JSON", async ({ page }) => {
+  // The old address moves to the Add ui.css page.
   await page.goto("/components#editor");
+  await expect(page).toHaveURL(/\/components\/install#editor$/);
   const section = page.locator("#editor");
   await expect(section.getByRole("heading", { name: "Class suggestions in VS Code" })).toBeVisible();
   await expect(section.getByRole("link", { name: "VS Code Marketplace" })).toHaveAttribute("href", /itemName=ecmel\.vscode-html-css$/);

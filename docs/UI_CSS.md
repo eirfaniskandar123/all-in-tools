@@ -34,7 +34,15 @@ Values that read other variables (the focus ring in the text colour, offset shad
 
 ## Component library (phase B)
 
-`/components` shows 54 components, each as a Blade component (`<x-pt.*>`, saved in `resources/views/components/pt/`) and as plain HTML. They live in `src/lib/ui-theme/components/`. The old kit's `<x-ui.*>` files keep working next to them.
+`/components` shows 63 components, each as a Blade component (`<x-pt.*>`, saved in `resources/views/components/pt/`) and as plain HTML. They live in `src/lib/ui-theme/components/`. The old kit's `<x-ui.*>` files keep working next to them.
+
+The docs pages (December 2026 redesign, text written to [WRITING.md](WRITING.md)):
+
+- **Sidebar** (`Nav.tsx`): a filter, then Get started, All components and one group per component group, each opening and closing. The page's own group starts open; groups opened by hand stay open for the visit (`purpletab:components-sidebar-open`). Each component has a Lucide icon (`component-icons.ts`).
+- **Overview** (`/components`, `ComponentGrid.tsx`): a Theme Builder card, then a card per component with a line drawing and one short line (`DRAWINGS` and `SUMMARIES` in `src/lib/ui-theme/overview.ts`; the drawing classes are `.pt-draw` in `globals.css`). Setup and the VS Code settings are on `/components/install` ("Add ui.css"); old `/components#setup` and `#editor` links go there.
+- **Component page** (`ComponentDoc.tsx`): name, one-line description, the first example as a large preview, Before you start (ui.css, plus ui.js when `script` is set), Usage (`basic`, when given), Examples, Options (HTML allowed), Accessibility (`<b>` lead-ins), Component files.
+- **Example box** (`ExampleBox` in `DocExample.tsx`): Preview and Code; the preview has desktop, tablet and phone widths (`DeviceFrame` at 768 and 375 px) and Reload (`replay`). The preview stays mounted while the code shows.
+- **Component files** (`FileBrowser.tsx`, data from `componentFiles` in `src/lib/ui-theme/component-files.ts`): grouped as this component, its parts, shared files (used by components outside this one), icons and the example controller, with "Download all (.zip)" (JSZip, loaded on click; the example isn't in the zip).
 
 - The code shows as HTML first (Blade is one click away); the choice is remembered (`purpletab:ui-library`, `v: 2` reset everyone to HTML once). Long lines wrap in every code box on the site; Copy copies the lines as they are.
 - HTML code (examples, the Playground, Icons, the home demo) is laid out one element per line by `formatHtml` (`src/lib/ui-theme/format-html.ts`): a button's icon and text get their own lines. It only breaks where a break can't change the drawing: where there was a space already, between blocks, at the edges of a block, and inside flex or grid containers (`UI_FLEX` and `BOOTSTRAP_FLEX`, kept in step with the CSS by a test). Running text stays on one line. `e2e/format-html.spec.ts` draws every example before and after formatting, with Bootstrap and with compiled Tailwind, and checks that nothing moves. `exampleSource` is the code before formatting.

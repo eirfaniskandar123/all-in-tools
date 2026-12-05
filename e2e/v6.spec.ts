@@ -128,6 +128,7 @@ test("the Data table page and the Table parts group", async ({ page }) => {
   await expect(frame.locator("[data-ui-bulk-count]")).toHaveText("1 selected");
   const nav = page.getByRole("navigation", { name: "Components" });
   await expect(nav.getByText("Table parts")).toBeVisible();
+  await nav.locator("summary", { hasText: "Table parts" }).click();
   await nav.getByRole("link", { name: /Table toolbar/ }).click();
   await expect(page.getByRole("heading", { name: /Table toolbar/, level: 1 })).toBeVisible();
   expect(errors).toEqual([]);

@@ -22,7 +22,7 @@ export const FIELD_END = `    @if ($help)
 export const ARIA = `@if ($message) aria-invalid="true" @endif @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif`;
 
 export const HELP: [string, string, string] = ["help", "none", "A small grey hint under the field."];
-export const ERROR: [string, string, string] = ["error", "none", "Show this error yourself. Normally the message comes from Laravel's validation by itself."];
+export const ERROR: [string, string, string] = ["error", "none", "An error to show yourself. Usually it comes from Laravel's validation."];
 
 /** A field in plain HTML: label, control, hint and error, wired together for screen readers. */
 export function fieldHtml(o: { id: string; label?: string; control: (aria: string) => string; help?: string; error?: string }): string {
@@ -58,12 +58,12 @@ export const INPUT: UiComponent = {
   name: "Text field",
   group: "forms",
   tag: "x-pt.input",
-  lede: "A label and a field that work with Laravel's validation. It keeps what the user typed after an error and shows the error under the field, so you don't write old() or @error yourself.",
+  lede: "A labelled field that shows Laravel's validation errors and keeps what was typed.",
   examples: [
     {
       id: "basic",
       title: "Basic",
-      text: "A label and a field. The <code>name</code> also gives the id, so clicking the label puts the cursor in the field.",
+      text: "A label and a field. The <code>name</code> also sets the id, so clicking the label puts the cursor in the field.",
       column: true,
       blade: `<x-pt.input name="name" label="Name" value="Aisyah Rahman" />`,
       html: stack(fieldHtml({ id: "name", label: "Name", control: input("text", "name", "Aisyah Rahman") })),
@@ -79,7 +79,7 @@ export const INPUT: UiComponent = {
     {
       id: "error",
       title: "With an error",
-      text: "After a failed validation this happens by itself. Here the error is set by hand to show it.",
+      text: "After a failed validation, the error and the old value show by themselves. You don't write <code>old()</code> or <code>@error</code>. Here the error is set by hand to show it.",
       column: true,
       blade: `<x-pt.input name="email" label="Email" type="email" value="aisyah@"\n    error="The email field must be a valid email address." />`,
       html: stack(fieldHtml({ id: "email", label: "Email", error: "The email field must be a valid email address.", control: input("email", "email", "aisyah@", " is-invalid") })),
@@ -87,7 +87,7 @@ export const INPUT: UiComponent = {
     {
       id: "addons",
       title: "Text before or after",
-      text: "<code>prefix</code> and <code>suffix</code> put a unit or currency next to the value.",
+      text: "<code>prefix</code> and <code>suffix</code> put a unit or currency beside the value.",
       column: true,
       blade: `<x-pt.input name="price" label="Price" type="number" prefix="RM" value="128.00" />\n<x-pt.input name="weight" label="Weight" type="number" suffix="kg" />`,
       html: stack(
@@ -109,20 +109,20 @@ export const INPUT: UiComponent = {
     },
   ],
   options: [
-    ["name", "required", "The field name. Also gives the id, old() and the error message. Arrays like items[0][qty] work."],
+    ["name", "required", "The field name. It also sets the id, <code>old()</code> and the error message. Arrays like <code>items[0][qty]</code> work."],
     ["label", "none", "Text above the field."],
-    ["type", "text", "text, email, password, number, date, time, tel, url…"],
-    ["value", "none", 'The starting value, for edit forms: :value="$order->email".'],
-    ["prefix", "none", "Text on the left, like RM or https://."],
-    ["suffix", "none", "Text on the right, like kg or .com."],
-    ["size", "normal", "sm or lg."],
+    ["type", "text", "<code>text</code>, <code>email</code>, <code>password</code>, <code>number</code>, <code>date</code>, <code>tel</code>, <code>url</code> and the rest."],
+    ["value", "none", 'The starting value, for edit forms: <code>:value="$order->email"</code>.'],
+    ["prefix", "none", "Text on the left, like <code>RM</code> or <code>https://</code>."],
+    ["suffix", "none", "Text on the right, like <code>kg</code> or <code>.com</code>."],
+    ["size", "normal", "<code>sm</code> or <code>lg</code>."],
     HELP,
     ERROR,
   ],
   a11y: [
-    "The label is linked to the field, so clicking it focuses the field and screen readers read it.",
-    "The hint and the error are linked with <code>aria-describedby</code>; a field with an error gets <code>aria-invalid</code>.",
-    "Password fields never refill after an error.",
+    "<b>Label.</b> It's linked to the field, so clicking it focuses the field and screen readers read it.",
+    "<b>Hint and error.</b> Both are linked with <code>aria-describedby</code>, and a field with an error gets <code>aria-invalid</code>.",
+    "<b>Passwords.</b> A password field never fills itself back in after an error.",
   ],
   source: `{{-- Text field with label and validation: <x-pt.input name="email" label="Email" />. Docs: /components/input --}}
 @props([
@@ -175,12 +175,12 @@ export const TEXTAREA: UiComponent = {
   name: "Text area",
   group: "forms",
   tag: "x-pt.textarea",
-  lede: "A text field for longer text, like notes or an address. Works with Laravel's validation, like the text field.",
+  lede: "A field for longer text, like notes or an address.",
   examples: [
     {
       id: "basic",
       title: "Basic",
-      text: "<code>rows</code> sets the starting height. People can make it taller.",
+      text: "<code>rows</code> sets the starting height. People can drag it taller.",
       column: true,
       blade: `<x-pt.textarea name="notes" label="Notes" rows="3" help="Only your team sees this." />`,
       html: stack(
@@ -203,8 +203,8 @@ export const TEXTAREA: UiComponent = {
       ),
     },
   ],
-  options: [["name", "required", "The field name, for old() and errors."], ["label", "none", "Text above the field."], ["value", "none", "The starting text."], ["rows", "3", "Starting height in lines."], HELP, ERROR],
-  a11y: ["The label, hint and error are linked to the field, like the text field."],
+  options: [["name", "required", "The field name, for <code>old()</code> and errors."], ["label", "none", "Text above the field."], ["value", "none", "The starting text."], ["rows", "3", "The starting height, in lines."], HELP, ERROR],
+  a11y: ["<b>Label, hint and error.</b> They're linked to the field, as on the text field."],
   source: `{{-- Text area: <x-pt.textarea name="notes" label="Notes" />. Docs: /components/textarea --}}
 @props(['name', 'label' => null, 'value' => null, 'rows' => 3, 'help' => null, 'error' => null])
 
@@ -227,12 +227,12 @@ export const SELECT: UiComponent = {
   name: "Dropdown",
   group: "forms",
   tag: "x-pt.select",
-  lede: "A dropdown to pick one option. Give it the options as a list, and it remembers the choice after a validation error.",
+  lede: "The browser's own dropdown, in your theme, for picking one option.",
   examples: [
     {
       id: "basic",
       title: "Basic",
-      text: 'Options as <code>value => text</code>. <code>placeholder</code> adds an empty first choice.',
+      text: "Give the options as <code>value => text</code>. <code>placeholder</code> adds an empty first choice.",
       column: true,
       blade: `<x-pt.select name="status" label="Status" placeholder="Choose a status"\n    :options="['pending' => 'Pending', 'paid' => 'Paid', 'shipped' => 'Shipped']" value="paid" />`,
       html: stack(
@@ -262,13 +262,13 @@ export const SELECT: UiComponent = {
   options: [
     ["name", "required", "The field name."],
     ["label", "none", "Text above the field."],
-    ["options", "[]", "An array of value => text."],
+    ["options", "[]", "The choices, as <code>value => text</code>."],
     ["value", "none", "The chosen value to start with."],
-    ["placeholder", "none", "An empty first option, like Choose a status."],
+    ["placeholder", "none", "An empty first choice, like Choose a status."],
     HELP,
     ERROR,
   ],
-  a11y: ["It's a real <code>&lt;select&gt;</code>, so it works with the keyboard and the phone's own picker."],
+  a11y: ["<b>Native.</b> It's a real <code>&lt;select&gt;</code>, so it works with the keyboard and the phone's own picker."],
   source: `{{-- Dropdown: <x-pt.select name="status" :options="$statuses" />. Docs: /components/select --}}
 @props(['name', 'label' => null, 'options' => [], 'value' => null, 'placeholder' => null, 'help' => null, 'error' => null])
 
@@ -309,25 +309,25 @@ export const CHECKBOX: UiComponent = {
   name: "Checkbox",
   group: "forms",
   tag: "x-pt.checkbox",
-  lede: "A yes-or-no choice with its label. After a validation error it stays the way the user left it.",
+  lede: "A yes-or-no choice with its label.",
   examples: [
     {
       id: "basic",
       title: "Basic",
-      text: "Click the box or the text.",
+      text: "Click the box or the text. After a validation error it stays the way it was left.",
       blade: `<x-pt.checkbox name="gift_wrap" label="Gift wrap this order" checked />\n<x-pt.checkbox name="newsletter" label="Send me offers" />`,
       html: `<div class="d-grid gap-2">\n  <label class="ui-check"><input type="checkbox" name="gift_wrap" value="1" checked> Gift wrap this order</label>\n  <label class="ui-check"><input type="checkbox" name="newsletter" value="1"> Send me offers</label>\n</div>`,
     },
     {
       id: "error",
       title: "With an error",
-      text: "For things people must agree to.",
+      text: "For things people must agree to, with the error under it.",
       blade: `<x-pt.checkbox name="terms" label="I agree to the terms" error="Please agree to the terms to continue." />`,
       html: `<div class="d-grid gap-1">\n  <label class="ui-check"><input type="checkbox" name="terms" value="1" class="is-invalid" aria-invalid="true" aria-describedby="terms-error"> I agree to the terms</label>\n  <p id="terms-error" class="ui-error">Please agree to the terms to continue.</p>\n</div>`,
     },
   ],
   options: [["name", "required", "The field name."], ["label", "required", "The text next to the box."], ["value", "1", "What's sent when it's ticked."], ["checked", "false", "Ticked to start with."], ERROR],
-  a11y: ["The text is part of the label, so clicking it ticks the box, and Space ticks it from the keyboard."],
+  a11y: ["<b>Label.</b> The text is part of the label, so clicking it ticks the box. Space ticks it from the keyboard."],
   source: `{{-- Checkbox: <x-pt.checkbox name="newsletter" label="Send me offers" />. Docs: /components/checkbox --}}
 @props(['name', 'label', 'value' => 1, 'checked' => false, 'error' => null])
 
@@ -352,18 +352,18 @@ export const SWITCH: UiComponent = {
   name: "Switch",
   group: "forms",
   tag: "x-pt.switch",
-  lede: "An on-off switch for settings that apply straight away, like email notifications.",
+  lede: "An on-off switch for settings that apply straight away.",
   examples: [
     {
       id: "basic",
       title: "Basic",
-      text: "Use a switch for settings, and a checkbox for choices in a form.",
+      text: "Use a switch for settings, like email notifications. Use a checkbox for choices in a form.",
       blade: `<x-pt.switch name="email_receipts" label="Email receipts" checked />\n<x-pt.switch name="sms_updates" label="SMS updates" />`,
       html: `<div class="d-grid gap-2">\n  <label class="ui-switch"><input type="checkbox" role="switch" name="email_receipts" value="1" checked> Email receipts</label>\n  <label class="ui-switch"><input type="checkbox" role="switch" name="sms_updates" value="1"> SMS updates</label>\n</div>`,
     },
   ],
   options: [["name", "required", "The field name."], ["label", "required", "The text next to the switch."], ["value", "1", "What's sent when it's on."], ["checked", "false", "On to start with."]],
-  a11y: ['It\'s a checkbox with <code>role="switch"</code>, so screen readers say "on" and "off".'],
+  a11y: ['<b>On and off.</b> It\'s a checkbox with <code>role="switch"</code>, so screen readers say "on" and "off".'],
   source: `{{-- Switch: <x-pt.switch name="email_receipts" label="Email receipts" />. Docs: /components/switch --}}
 @props(['name', 'label', 'value' => 1, 'checked' => false, 'error' => null])
 
@@ -381,12 +381,12 @@ export const RADIO: UiComponent = {
   name: "Radio group",
   group: "forms",
   tag: "x-pt.radio",
-  lede: "Pick one of a few options, all visible at once. For more than five options, use a dropdown.",
+  lede: "Pick one of a few options, all in view at once.",
   examples: [
     {
       id: "basic",
       title: "Basic",
-      text: "The <code>label</code> names the whole group.",
+      text: "The <code>label</code> names the whole group. For more than five options, use a dropdown.",
       blade: `<x-pt.radio name="delivery" label="Delivery"\n    :options="['standard' => 'Standard, 3 to 5 days', 'express' => 'Express, next day']" value="standard" />`,
       html: `<fieldset class="ui-field">\n  <legend class="ui-label">Delivery</legend>\n  <label class="ui-check"><input type="radio" name="delivery" value="standard" checked> Standard, 3 to 5 days</label>\n  <label class="ui-check"><input type="radio" name="delivery" value="express"> Express, next day</label>\n</fieldset>`,
     },
@@ -401,13 +401,13 @@ export const RADIO: UiComponent = {
   options: [
     ["name", "required", "The field name."],
     ["label", "none", "Names the whole group."],
-    ["options", "[]", "An array of value => text."],
+    ["options", "[]", "The choices, as <code>value => text</code>."],
     ["value", "none", "The chosen value to start with."],
-    ["inline", "false", "Options side by side."],
+    ["inline", "false", "Puts the options side by side."],
     HELP,
     ERROR,
   ],
-  a11y: ["The options sit in a <code>&lt;fieldset&gt;</code> with the label as its <code>&lt;legend&gt;</code>. Arrow keys move between them."],
+  a11y: ["<b>Group.</b> The options sit in a <code>&lt;fieldset&gt;</code>, with the label as its <code>&lt;legend&gt;</code>. Arrow keys move between them."],
   source: `{{-- Radio group: <x-pt.radio name="delivery" :options="$options" />. Docs: /components/radio --}}
 @props(['name', 'label' => null, 'options' => [], 'value' => null, 'inline' => false, 'help' => null, 'error' => null])
 

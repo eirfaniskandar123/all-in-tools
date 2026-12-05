@@ -445,6 +445,31 @@
 }
 
 
+/* Line drawings on the components overview (src/lib/ui-theme/overview.ts). */
+.pt-draw {
+  --draw-line: color-mix(in srgb, var(--muted-foreground) 42%, transparent);
+  --draw-text: color-mix(in srgb, var(--muted-foreground) 28%, transparent);
+  background-color: var(--surface);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--muted-foreground) 14%, transparent) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+}
+.pt-draw svg { overflow: visible; }
+.pt-draw .l { fill: none; stroke: var(--draw-line); stroke-width: 1.25; }
+.pt-draw .f { fill: var(--card); stroke: var(--draw-line); stroke-width: 1.25; }
+.pt-draw .a { fill: none; stroke: var(--primary); stroke-width: 1.5; }
+.pt-draw .af { fill: color-mix(in srgb, var(--primary) 16%, var(--card)); stroke: var(--primary); stroke-width: 1.5; }
+.pt-draw .as { fill: var(--primary); stroke: var(--primary); stroke-width: 1.25; }
+.pt-draw .t,
+.pt-draw .ta,
+.pt-draw .tw { fill: none; stroke-width: 3.2; stroke-linecap: round; }
+.pt-draw .t { stroke: var(--draw-text); }
+.pt-draw .ta { stroke: var(--primary); }
+.pt-draw .tw { stroke: var(--primary-foreground); }
+.pt-draw .dash { stroke-dasharray: 3 3; }
+.pt-draw .hi { transition: transform 0.35s var(--ease-out, ease); transform-box: fill-box; }
+.group:hover .pt-draw .hi,
+.group:focus-visible .pt-draw .hi { transform: translateY(-3px); }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -459,6 +484,9 @@
     animation: none !important;
   }
   .motion-lift:hover {
+    transform: none;
+  }
+  .group:hover .pt-draw .hi {
     transform: none;
   }
 }

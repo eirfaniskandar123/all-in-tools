@@ -131,7 +131,9 @@ test("What's new: the card on every page, hidden until the next version, and the
   await expect(page.getByRole("complementary", { name: "What's new" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("complementary", { name: "What's new" })).toHaveCount(0);
-  await page.getByRole("navigation", { name: "Components" }).getByRole("link", { name: /What's new/ }).click();
+  const nav = page.getByRole("navigation", { name: "Components" });
+  await nav.locator("summary", { hasText: "Get started" }).click();
+  await nav.getByRole("link", { name: /What's new/ }).click();
   await expect(page.getByRole("heading", { name: "What's new", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Select menu, Colour field and utilities" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Bootstrap only" })).toBeVisible();
