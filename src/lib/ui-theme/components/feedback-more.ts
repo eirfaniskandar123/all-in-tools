@@ -10,13 +10,13 @@ export const FLASH: UiComponent = {
   name: "Flash messages",
   group: "feedback",
   tag: "x-pt.flash",
-  lede: "Every flash message in one line: success, error, warning and info from the session, plus a note when the form has validation errors. The page layout already has it.",
+  lede: "Laravel's session messages in one line, shown once.",
   uses: ["alert"],
   examples: [
     {
       id: "basic",
       title: "After saving",
-      text: "In your controller: <code>return redirect()->route('orders.index')->with('success', 'Order #1042 is saved.');</code>",
+      text: "It shows success, error, warning and info messages from the session. The page layout already has it. In your controller: <code>return redirect()->route('orders.index')->with('success', 'Order #1042 is saved.');</code>",
       column: true,
       blade: `<x-pt.flash success="Order #1042 is saved." warning="Only 2 left in stock." />`,
       html: `<div class="d-grid gap-2">\n${alertHtml("success", "circle-check", "Order #1042 is saved.")}\n${alertHtml("warning", "triangle-alert", "Only 2 left in stock.")}\n</div>`,
@@ -24,7 +24,7 @@ export const FLASH: UiComponent = {
     {
       id: "errors",
       title: "When the form has errors",
-      text: "With validation errors it adds one line at the top, and each field shows its own error.",
+      text: "With validation errors, it adds one line at the top, and each field shows its own error.",
       column: true,
       blade: `<x-pt.flash />`,
       html: `<div class="d-grid gap-2">\n${alertHtml("danger", "circle-alert", "Please fix the 2 errors below.")}\n</div>`,
@@ -32,9 +32,9 @@ export const FLASH: UiComponent = {
   ],
   options: [
     ["success, error, warning, info", "from the session", "Show this text instead of the session message."],
-    ["summary", "true", 'Add "Please fix the errors below" when validation fails.'],
+    ["summary", "true", 'Adds "Please fix the errors below" when validation fails.'],
   ],
-  a11y: ['Errors use <code>role="alert"</code>, so screen readers read them straight away.'],
+  a11y: ['<b>Errors.</b> They use <code>role="alert"</code>, so screen readers read them straight away.'],
   source: `{{-- All flash messages from the session, and a validation summary: <x-pt.flash />. Docs: /components/flash --}}
 @props(['success' => null, 'error' => null, 'warning' => null, 'info' => null, 'summary' => true])
 
@@ -69,14 +69,14 @@ export const TOAST: UiComponent = {
   name: "Toast",
   group: "feedback",
   tag: "x-pt.toast",
-  lede: 'A small message in the corner of the screen that goes away by itself. Good for quick confirmations like "Saved" or "Copied".',
+  lede: "A short message in the corner that goes away by itself.",
   uses: ["icon", "button"],
   icons: ["circle-check", "circle-alert", "triangle-alert", "info", "bell", "x"],
   examples: [
     {
       id: "basic",
       title: "Colours",
-      text: "On a page it sits in the bottom-right corner and hides after 5 seconds. Here they're drawn in place.",
+      text: "For quick confirmations, like Saved or Copied. On a page it sits in the bottom-right corner and hides after 5 seconds. Here they're drawn in place.",
       column: true,
       blade: `<x-pt.toast color="success">Order #1042 is saved.</x-pt.toast>\n<x-pt.toast>Link copied.</x-pt.toast>`,
       html: `<div class="ui-toasts">\n  ${toastHtml("success", "circle-check", "Order #1042 is saved.")}\n</div>`,
@@ -93,13 +93,13 @@ export const TOAST: UiComponent = {
     },
   ],
   options: [
-    ["color", "none", "success, danger, warning or info: sets the icon and its colour."],
+    ["color", "none", "<code>success</code>, <code>danger</code>, <code>warning</code> or <code>info</code>. It sets the icon and its colour."],
     ["icon", "by colour", "Any icon name."],
-    ["session", "none", 'Show this flash message, like session="success".'],
+    ["session", "none", 'Shows this flash message, like <code>session="success"</code>.'],
     ["autohide", "true", "Hides it after 5 seconds."],
     ["fixed", "true", "Puts it in the bottom-right corner of the screen."],
   ],
-  a11y: ['It has <code>role="status"</code> and <code>aria-live="polite"</code>, so screen readers read it when they\'re free.', "It can be closed with its button before it hides."],
+  a11y: ['<b>Polite.</b> It has <code>role="status"</code> and <code>aria-live="polite"</code>, so screen readers read it when they\'re free.', "<b>Close button.</b> It can be closed before it hides."],
   source: `{{-- Toast: a small message that hides itself. <x-pt.toast color="success">Saved.</x-pt.toast>. Docs: /components/toast --}}
 @props(['color' => null, 'icon' => null, 'session' => null, 'autohide' => true, 'fixed' => true])
 
@@ -137,22 +137,22 @@ export const SKELETON: UiComponent = {
   name: "Loading placeholder",
   group: "feedback",
   tag: "x-pt.skeleton",
-  lede: "Grey bars in the shape of text, shown while content loads, so the page doesn't jump when it arrives.",
+  lede: "Grey shapes in place of content while it loads.",
   examples: [
     {
       id: "basic",
       title: "Lines, with an avatar",
-      text: "<code>lines</code> sets how many bars; <code>avatar</code> adds a circle. They pulse gently, or stay still when the device asks for less motion.",
+      text: "<code>lines</code> sets how many bars, and <code>avatar</code> adds a circle. The page doesn't jump when the content arrives. The bars pulse gently, or stay still when the device asks for less motion.",
       blade: `<x-pt.card style="max-width: 26rem">\n    <x-pt.skeleton :lines="3" avatar />\n</x-pt.card>`,
       html: `<div class="ui-card" style="max-width: 26rem">\n  <div class="d-flex gap-3" role="status">\n    <span class="visually-hidden">Loading…</span>\n    <span class="ui-skeleton ui-skeleton-circle flex-shrink-0" aria-hidden="true"></span>\n    <div class="d-grid gap-2 flex-grow-1" aria-hidden="true">\n${bars([100, 92, 76])}\n    </div>\n  </div>\n</div>`,
     },
   ],
   options: [
     ["lines", "3", "How many bars."],
-    ["avatar", "false", "A circle before the bars."],
+    ["avatar", "false", "Adds a circle before the bars."],
     ["label", "Loading…", "What's loading, for screen readers."],
   ],
-  a11y: ['It has <code>role="status"</code> and hidden text; the bars themselves are hidden from screen readers.'],
+  a11y: ['<b>Status.</b> It has <code>role="status"</code> and hidden text. The bars themselves are hidden from screen readers.'],
   source: `{{-- Loading placeholder bars: <x-pt.skeleton :lines="3" />. Docs: /components/skeleton --}}
 @props(['lines' => 3, 'avatar' => false, 'label' => 'Loading…'])
 
@@ -177,7 +177,7 @@ export const TOOLTIP: UiComponent = {
   name: "Tooltip",
   group: "feedback",
   tag: "x-pt.tooltip",
-  lede: "A short hint that appears when you point at or tab to something. It needs no JavaScript.",
+  lede: "A short hint on hover or keyboard focus, with no JavaScript.",
   uses: ["button"],
   examples: [
     {
@@ -190,9 +190,9 @@ export const TOOLTIP: UiComponent = {
   ],
   options: [
     ["text", "required", "The hint."],
-    ["placement", "top", "top or bottom."],
+    ["placement", "top", "<code>top</code> or <code>bottom</code>."],
   ],
-  a11y: ["It shows on keyboard focus as well as on hover.", "The hint is also in hidden text, so screen readers read it.", "Don't put anything important only in a tooltip: phones have no hover."],
+  a11y: ["<b>Keyboard.</b> It shows on focus as well as on hover.", "<b>Screen readers.</b> The hint is also in hidden text, so it's read out.", "<b>Phones.</b> They have no hover, so don't put anything important only in a tooltip."],
   source: `{{-- Tooltip without JavaScript: <x-pt.tooltip text="…">…</x-pt.tooltip>. Docs: /components/tooltip --}}
 @props(['text', 'placement' => 'top'])
 

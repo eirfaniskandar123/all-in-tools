@@ -8,12 +8,12 @@ export const FILE: UiComponent = {
   name: "File upload",
   group: "forms",
   tag: "x-pt.file",
-  lede: 'A file picker with a label. With preview, it shows the chosen image (or the current one, on edit forms) before the form is sent. Remember enctype="multipart/form-data" on the form.',
+  lede: "A file picker that can show the chosen image before the form is sent.",
   examples: [
     {
       id: "basic",
       title: "Image with a preview",
-      text: "<code>accept</code> limits what can be picked. <code>preview</code> shows the image as soon as it's chosen.",
+      text: "<code>accept</code> limits what can be picked, and <code>preview</code> shows the image as soon as it's chosen. Add <code>enctype=\"multipart/form-data\"</code> to the form.",
       column: true,
       blade: `<x-pt.file name="photo" label="Product photo" accept="image/*" preview help="JPG or PNG, up to 2 MB." />`,
       html: stack(
@@ -23,7 +23,7 @@ export const FILE: UiComponent = {
     {
       id: "error",
       title: "With an error",
-      text: "Errors from validation show by themselves, like a file that's too big.",
+      text: "Errors show by themselves, like a file that's too big.",
       column: true,
       blade: `<x-pt.file name="invoice" label="Invoice" accept=".pdf" error="The invoice must be a PDF." />`,
       html: stack(fieldHtml({ id: "invoice", label: "Invoice", error: "The invoice must be a PDF.", control: (aria) => `<input type="file" id="invoice" name="invoice" accept=".pdf" class="ui-input is-invalid"${aria}>` })),
@@ -32,13 +32,13 @@ export const FILE: UiComponent = {
   options: [
     ["name", "required", "The field name."],
     ["label", "none", "Text above the picker."],
-    ["accept", "none", 'Which files can be picked, like "image/*" or ".pdf".'],
-    ["preview", "false", "Show the chosen image under the picker."],
-    ["current", "none", "Image address to show before anything is picked, on edit forms."],
+    ["accept", "none", "Which files can be picked, like <code>image/*</code> or <code>.pdf</code>."],
+    ["preview", "false", "Shows the chosen image under the picker."],
+    ["current", "none", "The address of an image to show before anything is picked, on edit forms."],
     HELP,
     ERROR,
   ],
-  a11y: ["It's a real file input, so it works with the keyboard and the phone's own picker.", "The preview image has empty alt text: it repeats what the user just picked."],
+  a11y: ["<b>Native.</b> It's a real file input, so it works with the keyboard and the phone's own picker.", "<b>Preview.</b> The image has empty alt text, because it repeats what was just picked."],
   source: `{{-- File picker, with an optional image preview. The form needs enctype="multipart/form-data". Docs: /components/file --}}
 @props(['name', 'label' => null, 'preview' => false, 'current' => null, 'help' => null, 'error' => null])
 
@@ -67,7 +67,7 @@ export const RANGE: UiComponent = {
   name: "Range slider",
   group: "forms",
   tag: "x-pt.range",
-  lede: "A slider for a number between two values. The number shows next to the label as it moves.",
+  lede: "A slider for a number, with the value shown as it moves.",
   examples: [
     {
       id: "basic",
@@ -83,13 +83,13 @@ export const RANGE: UiComponent = {
   options: [
     ["name", "required", "The field name."],
     ["label", "none", "Text above the slider, with the value on the right."],
-    ["min", "0", "Smallest value."],
-    ["max", "100", "Largest value."],
+    ["min", "0", "The smallest value."],
+    ["max", "100", "The largest value."],
     ["step", "1", "How much one move changes it."],
-    ["value", "min", "Starting value."],
+    ["value", "min", "The starting value."],
     HELP,
   ],
-  a11y: ["Arrow keys move it one step; Page Up and Page Down move it further.", "The value is in an <code>&lt;output&gt;</code> tied to the slider."],
+  a11y: ["<b>Keyboard.</b> Arrow keys move it one step, and Page Up and Page Down move it further.", "<b>Value.</b> It's in an <code>&lt;output&gt;</code> tied to the slider."],
   source: `{{-- Slider with its value shown: <x-pt.range name="discount" label="Discount" />. Docs: /components/range --}}
 @props(['name', 'label' => null, 'min' => 0, 'max' => 100, 'step' => 1, 'value' => null, 'help' => null])
 
@@ -120,25 +120,25 @@ export const SEARCH: UiComponent = {
   name: "Search box",
   group: "forms",
   tag: "x-pt.search",
-  lede: "A search field and button for list pages. It sends ?q=… to the same page, keeps the search text, and keeps your other filters.",
+  lede: "A search field and button for list pages.",
   uses: ["button", "icon"],
   icons: ["search"],
   examples: [
     {
       id: "basic",
       title: "Above a list",
-      text: "Your controller reads <code>$request->q</code>. Other filters in the address, like <code>?status=paid</code>, stay; the page number resets.",
+      text: "It sends <code>?q=</code> to the same page, and your controller reads <code>$request->q</code>. Other filters in the address, like <code>?status=paid</code>, stay. The page number goes back to 1.",
       column: true,
       blade: `<x-pt.search placeholder="Search orders" />`,
       html: `<form method="GET" action="/orders" role="search" class="ui-search">\n  <label for="q" class="visually-hidden">Search orders</label>\n  <div class="ui-search-field">\n    ${svg("search")}\n    <input type="search" id="q" name="q" value="" placeholder="Search orders" class="ui-input">\n  </div>\n  ${btnHtml({ label: "Search", variant: "outline", color: "secondary", type: "submit" })}\n</form>`,
     },
   ],
   options: [
-    ["name", "q", "The query name: $request->q in your controller."],
-    ["placeholder", "Search", "Grey text in the empty field. Also its label for screen readers."],
+    ["name", "q", "The query name, read with <code>$request->q</code> in your controller."],
+    ["placeholder", "Search", "Grey text in the empty field. It's also the label for screen readers."],
     ["action", "this page", "Where to send the search."],
   ],
-  a11y: ['The form has <code>role="search"</code>, and the field has a hidden label.'],
+  a11y: ['<b>Search form.</b> The form has <code>role="search"</code>, and the field has a hidden label.'],
   source: `{{-- Search box that sends ?q= to the same page and keeps other filters. Docs: /components/search --}}
 @props(['name' => 'q', 'placeholder' => 'Search', 'action' => null])
 

@@ -83,25 +83,25 @@ export const ICON: UiComponent = {
   name: "Icon",
   group: "display",
   tag: "x-pt.icon",
-  lede: "A Lucide icon drawn as inline SVG, so it takes the text colour and size around it. Each icon you use is one small file in resources/views/icons, which you save once.",
+  lede: "A Lucide icon as inline SVG, in the text's colour and size.",
   examples: [
     {
       id: "basic",
       title: "Icons in text",
-      text: 'Icons are <b>1.25em</b>, so they grow with the text. They take the text colour: add <code>ui-text-success</code> or any colour class.',
+      text: "Icons are 1.25em, so they grow with the text, and they take the text colour. Add <code>ui-text-success</code> or any colour class to change it. Save each icon you use once, as a small file in <code>resources/views/icons</code>.",
       blade: `<p><x-pt.icon name="package" /> 3 items in this order</p>\n<p class="ui-text-success"><x-pt.icon name="circle-check" /> Paid</p>\n<p class="ui-text-danger"><x-pt.icon name="circle-alert" label="Problem" /> Payment failed</p>`,
       html: `<p>${svg("package")} 3 items in this order</p>\n<p class="ui-text-success">${svg("circle-check")} Paid</p>\n<p class="ui-text-danger"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Problem">${svg("circle-alert").replace(/^<svg[^>]*>|<\/svg>$/g, "")}</svg> Payment failed</p>`,
     },
   ],
   options: [
-    ["name", "required", "The icon's name, like check or trash-2. Its file must be in resources/views/icons."],
-    ["size", "1.25em", "A size in px, like 16 or 24 (or any CSS size, like 2em). Without it the icon follows the text size."],
-    ["stroke", "2", "Line thickness, like 1.5 or 2.5."],
-    ["label", "none", "Say what the icon means, when there's no text next to it that says so. Without a label the icon is hidden from screen readers."],
+    ["name", "required", "The icon's name, like <code>check</code> or <code>trash</code>. Its file must be in <code>resources/views/icons</code>."],
+    ["size", "1.25em", "A size in px, like <code>16</code> or <code>24</code>, or any CSS size like <code>2em</code>. Without it, the icon follows the text size."],
+    ["stroke", "2", "The line thickness, like <code>1.5</code> or <code>2.5</code>."],
+    ["label", "none", "What the icon means, when no text beside it says so. Without a label, screen readers skip the icon."],
   ],
   a11y: [
-    "Icons next to text are decorative, so they're hidden from screen readers (aria-hidden).",
-    "An icon that means something on its own needs a <code>label</code>: it gets role=\"img\" and an aria-label.",
+    "<b>Beside text.</b> The icon is decorative, so it's hidden from screen readers with <code>aria-hidden</code>.",
+    '<b>On its own.</b> Give it a <code>label</code>. It then gets <code>role="img"</code> and an <code>aria-label</code>.',
   ],
   source: ICON_COMPONENT_SOURCE,
 };
@@ -111,10 +111,10 @@ export const BUTTON: UiComponent = {
   name: "Button",
   group: "actions",
   tag: "x-pt.button",
-  lede: "Buttons and links that look like buttons. Five styles, any colour or shade in your theme, three sizes, icons and a loading state.",
+  lede: "Buttons, and links that look like buttons, in five styles and three sizes.",
   uses: ["icon"],
   examples: [
-    btnExample("styles", "Styles", "Five styles, from loud to quiet. Use <b>solid</b> for the main action on a page, <b>soft</b> or <b>outline</b> next to it, <b>ghost</b> in toolbars and tables, and <b>link</b> inside text.", [
+    btnExample("styles", "Styles", "Five styles, from loud to quiet. Use <b>solid</b> for the main action, <b>soft</b> or <b>outline</b> beside it, <b>ghost</b> in toolbars and <b>link</b> inside text.", [
       { label: "Solid" },
       { label: "Soft", variant: "soft" },
       { label: "Outline", variant: "outline" },
@@ -135,19 +135,19 @@ export const BUTTON: UiComponent = {
       { label: "Delete", variant: "outline", color: "danger" },
       { label: "Cancel", variant: "ghost", color: "danger" },
     ]),
-    btnExample("shades", "Shades", 'Each colour comes in shades from 50 to 950, like Tailwind. Use a darker shade for a stronger button: <code>color="primary-700"</code>.', [
+    btnExample("shades", "Shades", 'Each colour has shades from 50 to 950. A darker shade makes a stronger button: <code>color="primary-700"</code>.', [
       { label: "400", color: "primary-400" },
       { label: "500", color: "primary-500" },
       { label: "600", color: "primary-600" },
       { label: "700", color: "primary-700" },
       { label: "800", color: "primary-800" },
     ]),
-    btnExample("sizes", "Sizes", "<code>sm</code> for tables and toolbars, the normal size for forms, <code>lg</code> for the main call to action.", [
+    btnExample("sizes", "Sizes", "Use <code>sm</code> in tables and toolbars, the normal size in forms, and <code>lg</code> for the main call to action.", [
       { label: "Small", size: "sm" },
       { label: "Normal" },
       { label: "Large", size: "lg" },
     ]),
-    btnExample("responsive", "Size by screen width", 'Small on phones, large from tablets up: <code>size="sm" size-md="lg"</code>. Also <code>size-sm</code>, <code>size-lg</code> and <code>size-xl</code>.', [
+    btnExample("responsive", "Size by screen width", 'Small on phones and large from tablets up, with <code>size="sm" size-md="lg"</code>. There\'s also <code>size-sm</code>, <code>size-lg</code> and <code>size-xl</code>.', [
       { label: "New order", size: "sm", sizeMd: "lg", icon: "plus" },
     ]),
     btnExample("icons", "With an icon", 'Give it an <code>icon</code> name. It goes before the text, or after it with <code>icon-position="end"</code>.', [
@@ -156,18 +156,18 @@ export const BUTTON: UiComponent = {
       { label: "Next step", icon: "arrow-right", iconEnd: true, variant: "outline" },
       { label: "Download", icon: "download", variant: "ghost" },
     ]),
-    btnExample("icon-only", "Icon only", "For small actions in tables and toolbars. A <code>label</code> is required: screen readers read it, and it shows as a tooltip.", [
+    btnExample("icon-only", "Icon only", "For small actions in tables and toolbars. Give it a <code>label</code>: screen readers read it, and it shows as a tooltip.", [
       { label: "Edit", icon: "pencil", iconOnly: true, variant: "ghost" },
       { label: "Delete", icon: "trash-2", iconOnly: true, variant: "soft", color: "danger" },
       { label: "More", icon: "ellipsis", iconOnly: true, variant: "outline", size: "sm" },
       { label: "Add", icon: "plus", iconOnly: true },
     ]),
-    btnExample("loading", "Loading and disabled", "<code>loading</code> shows a spinner and stops double clicks while a form sends. <code>disabled</code> when the action isn't available yet.", [
+    btnExample("loading", "Loading and disabled", "<code>loading</code> shows a spinner and stops double clicks while a form sends. Use <code>disabled</code> when the action isn't available yet.", [
       { label: "Saving…", loading: true },
       { label: "Paying…", loading: true, variant: "soft", color: "success" },
       { label: "Not available", disabled: true, variant: "outline" },
     ]),
-    btnExample("block", "Full width", "<code>block</code> fills its box. Good on phones and in narrow cards, like a login form.", [
+    btnExample("block", "Full width", "<code>block</code> fills its box, which suits phones and narrow cards like a login form.", [
       { label: "Log in", block: true, type: "submit" },
       { label: "Create an account", block: true, variant: "ghost" },
     ], { column: true }),
@@ -177,23 +177,23 @@ export const BUTTON: UiComponent = {
     ]),
   ],
   options: [
-    ["variant", "solid", "solid, soft, outline, ghost or link."],
-    ["color", "primary", "primary, secondary, success, danger, warning, info, one of your own colours from Theme Builder, or a shade like primary-700."],
-    ["size", "normal", "sm or lg."],
-    ["size-sm, size-md, size-lg, size-xl", "none", "The size from that screen width up, e.g. size-md=\"lg\"."],
-    ["icon", "none", "An icon name, like plus. Needs x-pt.icon and the icon's file."],
-    ["icon-position", "start", "end puts the icon after the text."],
-    ["label", "none", "Text for screen readers when the button only has an icon. Required then."],
+    ["variant", "solid", "<code>solid</code>, <code>soft</code>, <code>outline</code>, <code>ghost</code> or <code>link</code>."],
+    ["color", "primary", "Any theme colour, one of your own from Theme Builder, or a shade like <code>primary-700</code>."],
+    ["size", "normal", "<code>sm</code> or <code>lg</code>."],
+    ["size-sm, size-md, size-lg, size-xl", "none", 'The size from that screen width up, like <code>size-md="lg"</code>.'],
+    ["icon", "none", "An icon before the text, like <code>plus</code>. Needs <code>x-pt.icon</code> and the icon's file."],
+    ["icon-position", "start", "<code>end</code> puts the icon after the text."],
+    ["label", "none", "What screen readers say for a button with only an icon. Needed then."],
     ["href", "none", "Makes it a link (<code>&lt;a&gt;</code>) that looks like a button."],
-    ["type", "button", 'Use type="submit" for the button that sends a form.'],
-    ["loading", "false", "Shows a spinner, and the button can't be clicked again."],
-    ["block", "false", "As wide as its box."],
+    ["type", "button", "<code>submit</code> for the button that sends a form."],
+    ["loading", "false", "Shows a spinner, and stops the button being clicked again."],
+    ["block", "false", "Makes it as wide as its box."],
   ],
   a11y: [
-    "It's a real <code>&lt;button&gt;</code> (or <code>&lt;a&gt;</code> with href), so Tab, Enter and Space work.",
-    "The focus ring shows for keyboard users only, in your theme's ring colour.",
-    "Loading buttons are disabled with <code>aria-busy=\"true\"</code>, so screen readers know something is happening.",
-    "Icon-only buttons need a <code>label</code>; it becomes the aria-label and the tooltip.",
+    "<b>Keyboard.</b> It's a real <code>&lt;button&gt;</code>, or an <code>&lt;a&gt;</code> with <code>href</code>, so Tab, Enter and Space work.",
+    "<b>Focus ring.</b> It shows for keyboard users only, in your theme's ring colour.",
+    '<b>Loading.</b> The button is disabled and has <code>aria-busy="true"</code>, so screen readers know something is happening.',
+    "<b>Icon only.</b> The <code>label</code> becomes the button's <code>aria-label</code> and its tooltip.",
   ],
   source: `{{-- Button: <x-pt.button>Save</x-pt.button>. Needs ui.css; icons need x-pt.icon. Docs: /components/button --}}
 @props([
