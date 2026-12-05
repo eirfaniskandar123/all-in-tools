@@ -13,7 +13,22 @@ export interface PreviewTheme {
 export const previewBody = (html: string) => (/^<nav class="navbar/.test(html) ? html : `<div class="p-4">${html}</div>`);
 
 /** A preview frame that only loads when it scrolls near the screen, so pages with many previews stay fast. */
-export function LazyFrame({ title, html, theme, minHeight = 96, stylesheets }: { title: string; html: string; theme: PreviewTheme; minHeight?: number; stylesheets?: string[] }) {
+export function LazyFrame({
+  title,
+  html,
+  theme,
+  minHeight = 96,
+  stylesheets,
+  replay,
+}: {
+  title: string;
+  html: string;
+  theme: PreviewTheme;
+  minHeight?: number;
+  stylesheets?: string[];
+  /** Change it to draw the preview again (the Reload button). */
+  replay?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -25,7 +40,7 @@ export function LazyFrame({ title, html, theme, minHeight = 96, stylesheets }: {
   }, [show]);
   return (
     <div ref={ref} style={{ minHeight }}>
-      {show && <BootstrapFrame title={title} body={previewBody(html)} themeCss={theme.css} mode={theme.mode} font={theme.font} fit minHeight={minHeight} stylesheets={stylesheets} />}
+      {show && <BootstrapFrame title={title} body={previewBody(html)} themeCss={theme.css} mode={theme.mode} font={theme.font} fit minHeight={minHeight} stylesheets={stylesheets} replay={replay} />}
     </div>
   );
 }

@@ -36,7 +36,8 @@ function loadComponents(): Promise<ComponentIndex> {
     ...UTILITY_PAGES.map((p) => ({ label: `Utilities: ${p.title}`, sub: p.sample, href: utilityHref(p.slug), example: false })),
     { label: "What's new", sub: "ui.css versions", href: "/components/whats-new", example: false },
     { label: "Using DataTables", sub: "DataTables (jQuery) in your theme", href: "/components/datatables", example: false },
-    { label: "Class suggestions in VS Code", sub: "Autocomplete for ui- classes in Blade and HTML", href: "/components#editor", example: false },
+    { label: "Add ui.css", sub: "Set up the components in Laravel and Bootstrap", href: "/components/install", example: false },
+    { label: "Class suggestions in VS Code", sub: "Autocomplete for ui- classes in Blade and HTML", href: "/components/install#editor", example: false },
   ]);
   return componentIndex;
 }

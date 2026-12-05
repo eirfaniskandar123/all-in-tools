@@ -54,7 +54,7 @@ export function DataTablesDoc() {
   const old = lib.fileVersion !== null && lib.fileVersion < 5;
   const theme = { css: lib.css, mode: lib.mode, font: lib.font };
   return (
-    <div className="mx-auto grid max-w-360 grid-cols-[minmax(0,1fr)] gap-x-10 px-4 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_12rem]">
+    <div className="mx-auto grid max-w-360 grid-cols-[minmax(0,1fr)] gap-x-10 px-4 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_12rem]">
       <Sidebar current="datatables" />
       <main className="min-w-0 pb-20 pt-6">
         <div className="mb-4 flex justify-end">

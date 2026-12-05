@@ -54,6 +54,8 @@ export interface UiComponent {
   uses?: string[];
   /** Icons the Blade file draws by itself (not given by the user), whose files are needed. */
   icons?: string[];
+  /** The shortest way to use it, for the Usage section: a sentence and Blade code. */
+  basic?: { text: string; code: string };
   /** A real page example with data from a controller (shown, never run). */
   usage?: string;
   /** The feature number of the ui.css that added it (see versions.ts); none means 1 (2.0). */

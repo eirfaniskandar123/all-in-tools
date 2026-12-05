@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { COMPONENT_ICONS } from "@/components/ui-library/component-icons";
+import { componentFiles } from "./component-files";
+import { UI_COMPONENTS, componentById, filesFor } from "./components";
+import { iconsIn } from "./components/icons";
+import { DRAWINGS, SUMMARIES } from "./overview";
+
+describe("the components overview and sidebar", () => {
+  it("every component has a drawing, a short description and a sidebar icon, and nothing else does", () => {
+    const ids = UI_COMPONENTS.map((c) => c.id).sort();
+    expect(Object.keys(DRAWINGS).sort()).toEqual(ids);
+    expect(Object.keys(SUMMARIES).sort()).toEqual(ids);
+    expect(Object.keys(COMPONENT_ICONS).sort()).toEqual(ids);
+  });
+
+  it("descriptions are one short sentence (docs/WRITING.md)", () => {
+    for (const [id, s] of Object.entries(SUMMARIES)) {
+      expect(s, id).toMatch(/^[A-Z].*\.$/);
+      expect(s.split(/\s+/).length, id).toBeLessThanOrEqual(10);
+      expect(s, id).not.toMatch(/\. [A-Z]/);
+    }
+  });
+
+  it("drawings are plain shapes in the drawing classes, with a part that lifts", () => {
+    for (const [id, svg] of Object.entries(DRAWINGS)) {
+      expect(svg, id).toMatch(/^<(rect|line|circle|path|g) /);
+      expect(svg, id).not.toMatch(/<(script|foreignObject|image|use)\b|on\w+=/i);
+      for (const m of svg.matchAll(/class="([^"]+)"/g)) for (const c of m[1].split(" ")) expect(["l", "f", "a", "af", "as", "t", "ta", "tw", "dash", "hi"], `${id}: ${c}`).toContain(c);
+      expect(svg, id).toContain('<g class="hi">');
+    }
+  });
+});
+
+describe("component files", () => {
+  it("the data table lists its own file first, its parts, the shared icon file, its icons and the example", () => {
+    const files = componentFiles(componentById("data-table")!);
+    expect(files[0]).toMatchObject({ section: "This component", path: "resources/views/components/pt/data-table.blade.php" });
+    // Parts only this component's tree uses.
+    expect(files.find((f) => f.label === "table-toolbar.blade.php")?.section).toBe("Its parts");
+    // icon.blade.php is used all over the library.
+    const icon = files.find((f) => f.label === "icon.blade.php")!;
+    expect(icon.section).toBe("Shared");
+    expect(icon.others).toBeGreaterThan(20);
+    expect(files.some((f) => f.path === "resources/views/icons/search.blade.php" && f.section === "Icons")).toBe(true);
+    expect(files.at(-1)).toMatchObject({ section: "Example", inZip: false });
+  });
+
+  it("for every component, the zip holds exactly its Blade files and the icons they draw", () => {
+    for (const c of UI_COMPONENTS) {
+      const parts = filesFor(c);
+      const icons = new Set([...c.examples.flatMap((e) => iconsIn(e.blade)), ...parts.flatMap((p) => [...iconsIn(p.source), ...(p.icons ?? [])])]);
+      const zip = componentFiles(c).filter((f) => f.inZip).map((f) => f.path).sort();
+      const want = [...parts.map((p) => `resources/views/components/pt/${p.id}.blade.php`), ...[...icons].map((n) => `resources/views/icons/${n}.blade.php`)].sort();
+      expect(zip, c.id).toEqual(want);
+      expect(new Set(zip).size, c.id).toBe(zip.length);
+    }
+  });
+
+  it("a component that needs no other file has one file", () => {
+    const divider = componentFiles(componentById("divider")!);
+    expect(divider.filter((f) => f.inZip)).toHaveLength(1);
+  });
+});

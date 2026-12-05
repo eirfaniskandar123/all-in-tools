@@ -24,7 +24,7 @@ const prose = "max-w-[68ch] text-muted-foreground [&_code]:rounded [&_code]:bord
 export function WhatsNewDoc() {
   const lib = useLibrary();
   return (
-    <div className="mx-auto grid max-w-360 grid-cols-[minmax(0,1fr)] gap-x-10 px-4 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_12rem]">
+    <div className="mx-auto grid max-w-360 grid-cols-[minmax(0,1fr)] gap-x-10 px-4 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_12rem]">
       <Sidebar current="whats-new" />
       <main className="min-w-0 pb-20 pt-6">
         <div className="mb-4 flex justify-end">

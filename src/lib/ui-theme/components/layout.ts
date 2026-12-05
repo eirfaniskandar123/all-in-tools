@@ -75,7 +75,7 @@ export const LAYOUT: UiComponent = {
     ["title", "app name", "Text in the browser tab."],
     ["nav (slot)", "none", "Links in the top bar. Use x-pt.nav-link."],
     ["actions (slot)", "none", "Buttons on the right of the top bar."],
-    ["head (slot)", "none", "Extra lines for <head>, like more CSS."],
+    ["head (slot)", "none", "Extra lines for <code>&lt;head&gt;</code>, like more CSS."],
   ],
   a11y: ["The page has one <code>&lt;main&gt;</code>, a language set from your app's locale, and a labelled light/dark button."],
   source: `{{-- The outside of every page: <x-pt.layout title="Orders">…</x-pt.layout>. Docs: /components/layout --}}

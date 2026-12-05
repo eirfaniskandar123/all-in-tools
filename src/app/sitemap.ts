@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Every tool and design kit page, /components included.
     ...LIVE_TOOLS.map((t) => ({ url: `${SITE_URL}/${t.slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
     ...COMPONENTS.map((c) => ({ url: `${SITE_URL}/components/${c.id}`, changeFrequency: "monthly" as const, priority: 0.5 })),
+    { url: `${SITE_URL}/components/install`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/components/utilities`, changeFrequency: "monthly", priority: 0.5 },
     ...UTILITY_PAGES.map((p) => ({ url: `${SITE_URL}${utilityHref(p.slug)}`, changeFrequency: "monthly" as const, priority: 0.5 })),
     { url: `${SITE_URL}/components/whats-new`, changeFrequency: "monthly", priority: 0.4 },

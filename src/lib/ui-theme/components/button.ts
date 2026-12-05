@@ -184,7 +184,7 @@ export const BUTTON: UiComponent = {
     ["icon", "none", "An icon name, like plus. Needs x-pt.icon and the icon's file."],
     ["icon-position", "start", "end puts the icon after the text."],
     ["label", "none", "Text for screen readers when the button only has an icon. Required then."],
-    ["href", "none", "Makes it a link (<a>) that looks like a button."],
+    ["href", "none", "Makes it a link (<code>&lt;a&gt;</code>) that looks like a button."],
     ["type", "button", 'Use type="submit" for the button that sends a form.'],
     ["loading", "false", "Shows a spinner, and the button can't be clicked again."],
     ["block", "false", "As wide as its box."],

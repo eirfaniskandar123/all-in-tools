@@ -166,7 +166,7 @@ test("the docs: charts draw in the previews, and the page says to add ui.js", as
   const errors = watchErrors(page);
   await page.goto("/components/line-chart");
   await expect(page.getByRole("heading", { name: /Line chart/, level: 1 })).toBeVisible();
-  await expect(page.getByText("This one also needs")).toBeVisible();
+  await expect(page.getByText("This component needs ui.js")).toBeVisible();
   const several = page.getByRole("article", { name: "Line chart: Several lines", exact: true });
   await several.scrollIntoViewIfNeeded();
   await slow(several.frameLocator("iframe").locator(".ui-chart-plot svg")).toBeVisible();
